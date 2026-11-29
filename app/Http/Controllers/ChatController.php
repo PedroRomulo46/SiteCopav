@@ -68,7 +68,7 @@ class ChatController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($chat->mensagens_gerais_status !== 'inativo') {
+            if (($chat->mensagens_gerais_status ?? 'inativo') !== 'inativo') {
                 return false;
             }
 
@@ -225,6 +225,7 @@ class ChatController extends Controller
         $conversas = $chats->map(function ($chat) use ($usuario) {
 
             $ehCliente = $this->ehCliente($chat, $usuario);
+            $ehReal = $this->ehParticipanteReal($chat, $usuario);
 
             $participante = $ehCliente
                 ? (
@@ -256,7 +257,7 @@ class ChatController extends Controller
 
             // Enquanto não houver aprovação, as mensagens gerais
             // não aparecem nos contadores nem no histórico.
-            $naoLidasGerais = $mensagensGeraisAtivas
+            $naoLidasGerais = ($mensagensGeraisAtivas && $ehReal)
                 ? (clone $consultaGerais)->count()
                 : 0;
 
@@ -281,7 +282,8 @@ class ChatController extends Controller
             $assuntos = $chat->assuntos->map(function ($assunto) use (
                 $chat,
                 $usuario,
-                $campoLeitura
+                $campoLeitura,
+                $ehReal
             ) {
 
                 $consulta = Mensagem::where('chat_id', $chat->id)
@@ -294,7 +296,7 @@ class ChatController extends Controller
                     $consulta->where('id', '>', $ultimaLeitura);
                 }
 
-                $naoLidas = (clone $consulta)->count();
+                $naoLidas = $ehReal ? (clone $consulta)->count() : 0;
 
                 $ultimaMensagem = $chat->mensagens()
                     ->where('assunto_chat_id', $assunto->id)
@@ -486,50 +488,83 @@ class ChatController extends Controller
         return view('chat.show', compact('chat', 'assuntos'));
     }
 
-    /**
-     * Marca como lidas as mensagens gerais ou de um assunto.
-     */
-    private function marcarComoLida(Chat $chat, $usuario, ?int $assuntoId = null): void
+    private function campoLeitura(Chat $chat, $usuario): string
     {
-        $mensagens = $chat->mensagens();
-
-        if ($assuntoId !== null) {
-            $assunto = $chat->assuntos()->findOrFail($assuntoId);
-
-            $ultimaMensagemId = $mensagens
-                ->where('assunto_chat_id', $assunto->id)
-                ->max('id');
-
-            if (!$ultimaMensagemId) {
-                return;
-            }
-
-            $campo = $this->ehCliente($chat, $usuario)
-                ? 'cliente_ultima_leitura_id'
-                : 'fornecedor_ultima_leitura_id';
-
-            $assunto->update([
-                $campo => $ultimaMensagemId,
-            ]);
-
-            return;
-        }
-
-        $ultimaMensagemId = $mensagens
-            ->whereNull('assunto_chat_id')
-            ->max('id');
-
-        if (!$ultimaMensagemId) {
-            return;
-        }
-
-        $campo = $this->ehCliente($chat, $usuario)
+        return $this->ehCliente($chat, $usuario)
             ? 'cliente_ultima_leitura_id'
             : 'fornecedor_ultima_leitura_id';
+    }
 
-        $chat->update([
-            $campo => $ultimaMensagemId,
+    /**
+     * Avança o ponteiro de leitura de um contexto (geral ou assunto).
+     * - Nunca recua o ponteiro (requisições paralelas são seguras).
+     * - Só avança até $ateId, que é o que o usuário realmente viu.
+     * - Administradores apenas consultam: não alteram leitura.
+     */
+    private function marcarComoLida(
+        Chat $chat,
+        $usuario,
+        ?int $assuntoId = null,
+        ?int $ateId = null
+    ): void {
+        if (!$this->ehParticipanteReal($chat, $usuario)) {
+            return;
+        }
+
+        $consulta = Mensagem::where('chat_id', $chat->id);
+
+        if ($assuntoId !== null) {
+            $consulta->where('assunto_chat_id', $assuntoId);
+        } else {
+            $consulta->whereNull('assunto_chat_id');
+        }
+
+        if ($ateId !== null) {
+            $consulta->where('id', '<=', $ateId);
+        }
+
+        $novoId = $consulta->max('id');
+
+        if (!$novoId) {
+            return;
+        }
+
+        $campo = $this->campoLeitura($chat, $usuario);
+
+        $alvo = $assuntoId !== null
+            ? AssuntoChat::where('chat_id', $chat->id)->where('id', $assuntoId)
+            : Chat::where('id', $chat->id);
+
+        $alvo->where(function ($q) use ($campo, $novoId) {
+            $q->whereNull($campo)->orWhere($campo, '<', $novoId);
+        })->update([$campo => $novoId]);
+    }
+
+    /**
+     * Marca como lido um contexto até o maior ID que o usuário viu.
+     */
+    public function marcarLidas(Request $request, Chat $chat)
+    {
+        $usuario = $request->user();
+
+        abort_unless($this->verificarParticipante($chat, $usuario), 403);
+
+        $dados = $request->validate([
+            'assunto_chat_id' => ['nullable', 'integer'],
+            'ate_id' => ['required', 'integer', 'min:1'],
         ]);
+
+        $assuntoId = $dados['assunto_chat_id'] ?? null;
+
+        if ($assuntoId !== null) {
+            $chat->assuntos()->findOrFail($assuntoId);
+        } elseif (($chat->mensagens_gerais_status ?? 'inativo') !== 'ativo') {
+            return response()->json(['success' => true]);
+        }
+
+        $this->marcarComoLida($chat, $usuario, $assuntoId, (int) $dados['ate_id']);
+
+        return response()->json(['success' => true]);
     }
 
     /**
@@ -580,52 +615,42 @@ class ChatController extends Controller
             ]);
         }
 
-        /*
-        * IDENTIFICA O CAMPO DE LEITURA DO USUÁRIO
-        */
-        $campoLeitura = $this->ehCliente($chat, $usuario)
-            ? 'cliente_ultima_leitura_id'
-            : 'fornecedor_ultima_leitura_id';
+        $ehParticipanteReal = $this->ehParticipanteReal($chat, $usuario);
+        $campoLeitura = $this->campoLeitura($chat, $usuario);
 
-        /*
-        * RECUPERA A ÚLTIMA LEITURA ANTES DE ATUALIZÁ-LA
-        */
         $ultimaLeitura = $assunto
             ? $assunto->$campoLeitura
             : $chat->$campoLeitura;
 
-        /*
-        * IDENTIFICA AS MENSAGENS NÃO LIDAS DESTE CONTEXTO
-        */
-        $consultaNaoLidas = $chat->mensagens()
-            ->where('usuario_id', '!=', $usuario->id);
+        $mensagensNaoLidas = 0;
+        $primeiraMensagemNaoLidaId = null;
 
-        if ($assuntoId !== null) {
-            $consultaNaoLidas->where('assunto_chat_id', $assuntoId);
-        } else {
-            $consultaNaoLidas->whereNull('assunto_chat_id');
+        // Administrador só consulta: sem contador e sem divisor.
+        if ($ehParticipanteReal) {
+            $consultaNaoLidas = $chat->mensagens()
+                ->where('usuario_id', '!=', $usuario->id);
+
+            if ($assuntoId !== null) {
+                $consultaNaoLidas->where('assunto_chat_id', $assuntoId);
+            } else {
+                $consultaNaoLidas->whereNull('assunto_chat_id');
+            }
+
+            if ($ultimaLeitura !== null) {
+                $consultaNaoLidas->where('id', '>', $ultimaLeitura);
+            }
+
+            $mensagensNaoLidas = (clone $consultaNaoLidas)->count();
+
+            $primeiraMensagemNaoLidaId = $mensagensNaoLidas > 0
+                ? (clone $consultaNaoLidas)->orderBy('id')->value('id')
+                : null;
         }
 
-        if ($ultimaLeitura !== null) {
-            $consultaNaoLidas->where('id', '>', $ultimaLeitura);
-        }
+        // Garante que a primeira não lida esteja na janela devolvida.
+        $limite = min(200, max(50, $mensagensNaoLidas + 10));
 
-        $mensagensNaoLidas = (clone $consultaNaoLidas)->count();
-
-        $primeiraMensagemNaoLidaId = $mensagensNaoLidas > 0
-            ? (clone $consultaNaoLidas)->orderBy('id')->value('id')
-            : null;
-
-        /*
-        * AGORA SIM: ATUALIZA O ÚLTIMO ID LIDO
-        */
-        $this->marcarComoLida($chat, $usuario, $assuntoId);
-
-        /*
-        * RECUPERA O HISTÓRICO
-        */
-        $query = $chat->mensagens()
-            ->with('usuario:id,nome');
+        $query = $chat->mensagens()->with('usuario:id,nome');
 
         if ($assuntoId !== null) {
             $query->where('assunto_chat_id', $assuntoId);
@@ -633,13 +658,27 @@ class ChatController extends Controller
             $query->whereNull('assunto_chat_id');
         }
 
-        $mensagens = $query
-            ->latest()
-            ->limit(50)
+        $historico = $query
+            ->latest('id')
+            ->limit($limite)
             ->get()
             ->reverse()
-            ->values()
-            ->map(fn ($mensagem) => [
+            ->values();
+
+        // Marca como lido somente o que está sendo devolvido.
+        $this->marcarComoLida(
+            $chat,
+            $usuario,
+            $assuntoId,
+            $historico->last()?->id
+        );
+
+        return response()->json([
+            'chat_id' => $chat->id,
+            'assunto_chat_id' => $assuntoId,
+            'mensagens_nao_lidas' => $mensagensNaoLidas,
+            'primeira_mensagem_nao_lida_id' => $primeiraMensagemNaoLidaId,
+            'mensagens' => $historico->map(fn ($mensagem) => [
                 'id' => $mensagem->id,
                 'chat_id' => $mensagem->chat_id,
                 'assunto_chat_id' => $mensagem->assunto_chat_id,
@@ -647,17 +686,7 @@ class ChatController extends Controller
                 'nome' => $mensagem->usuario->nome ?? 'Participante',
                 'conteudo' => $mensagem->conteudo,
                 'created_at' => $mensagem->created_at->utc()->toISOString(),
-            ]);
-
-        return response()->json([
-            'chat_id' => $chat->id,
-            'assunto_chat_id' => $assuntoId,
-
-            // Informações necessárias para o divisor.
-            'mensagens_nao_lidas' => $mensagensNaoLidas,
-            'primeira_mensagem_nao_lida_id' => $primeiraMensagemNaoLidaId,
-
-            'mensagens' => $mensagens,
+            ])->values(),
         ]);
     }
 
@@ -668,7 +697,7 @@ class ChatController extends Controller
     {
         $usuario = $request->user();
 
-        abort_unless($this->verificarParticipante($chat, $usuario), 403);
+        abort_unless($this->ehParticipanteReal($chat, $usuario), 403);
 
         $dados = $request->validate([
             'conteudo' => ['required', 'string', 'max:5000'],
@@ -713,10 +742,8 @@ class ChatController extends Controller
         $mensagem->load('usuario');
 
         /*
-        * Ao enviar uma mensagem, o contexto é considerado lido.
         * Isso também atualiza o último ID lido no banco de dados.
         */
-        $this->marcarComoLida($chat, $usuario, $assuntoId);
 
         broadcast(new MensagemEnviada($mensagem))->toOthers();
 
