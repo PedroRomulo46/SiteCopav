@@ -524,12 +524,36 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('contador-outras').textContent = `(${quantidadeOutras})`;
     }
 
+    const pesoStatusOutras = {
+        pendente: 0,
+        recusada: 1,
+        cancelada: 2,
+        aceita: 3
+    };
+
+    function ordenarSecaoOutras() {
+        const cards = Array.from(propostasOutras.querySelectorAll('[id^="card-proposta-"]'));
+        cards.sort((a, b) => {
+            const pesoA = pesoStatusOutras[a.dataset.status || 'pendente'] ?? 9;
+            const pesoB = pesoStatusOutras[b.dataset.status || 'pendente'] ?? 9;
+            if (pesoA !== pesoB) return pesoA - pesoB;
+
+            const idA = Number((a.id || '').replace('card-proposta-', '')) || 0;
+            const idB = Number((b.id || '').replace('card-proposta-', '')) || 0;
+            return idB - idA;
+        });
+        cards.forEach(card => propostasOutras.appendChild(card));
+    }
+
     function distribuirCard(card, status) {
         const destino = status === 'aceita'
             ? propostasAceitas
             : propostasOutras;
 
         destino.appendChild(card);
+        if (destino === propostasOutras) {
+            ordenarSecaoOutras();
+        }
         atualizarSecoes();
     }
 

@@ -12,9 +12,15 @@ class Mensagem extends Model
     protected $fillable = [
         'chat_id',
         'assunto_chat_id',
+        'proposta_id',
         'usuario_id',
         'conteudo',
     ];
+
+    public function proposta(): BelongsTo
+    {
+        return $this->belongsTo(Proposta::class, 'proposta_id');
+    }
 
     public function chat(): BelongsTo
     {

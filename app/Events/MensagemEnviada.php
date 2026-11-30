@@ -16,7 +16,7 @@ class MensagemEnviada implements ShouldBroadcastNow
     public function __construct(
         public Mensagem $mensagem
     ) {
-        $this->mensagem->loadMissing('usuario', 'chat');
+        $this->mensagem->loadMissing('usuario', 'chat', 'proposta.negociacao.oferta.produto');
     }
 
     public function broadcastOn(): array
@@ -33,10 +33,22 @@ class MensagemEnviada implements ShouldBroadcastNow
 
     public function broadcastWith(): array
     {
+        $proposta = $this->mensagem->proposta;
+
         return [
             'id' => $this->mensagem->id,
             'chat_id' => $this->mensagem->chat_id,
             'assunto_chat_id' => $this->mensagem->assunto_chat_id,
+            'proposta_id' => $this->mensagem->proposta_id,
+            'proposta' => $proposta ? [
+                'id' => $proposta->id,
+                'negociacao_id' => $proposta->negociacao_id,
+                'valor' => (float) $proposta->valor,
+                'quantidade' => (float) $proposta->quantidade,
+                'unidade' => $proposta->negociacao?->oferta?->unidade ?? '',
+                'produto' => $proposta->negociacao?->oferta?->produto?->nome ?? 'Proposta',
+                'status' => $proposta->status,
+            ] : null,
             'usuario_id' => $this->mensagem->usuario_id,
             'nome' => $this->mensagem->usuario->nome ?? 'Participante',
             'conteudo' => $this->mensagem->conteudo,

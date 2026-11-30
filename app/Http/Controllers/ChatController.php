@@ -6,6 +6,7 @@ use App\Models\Chat;
 use App\Models\Mensagem;
 use App\Models\Negociacao;
 use App\Models\AssuntoChat;
+use App\Models\Proposta;
 use App\Events\MensagemEnviada;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -650,7 +651,7 @@ class ChatController extends Controller
         // Garante que a primeira não lida esteja na janela devolvida.
         $limite = min(200, max(50, $mensagensNaoLidas + 10));
 
-        $query = $chat->mensagens()->with('usuario:id,nome');
+        $query = $chat->mensagens()->with(['usuario:id,nome', 'proposta.negociacao.oferta.produto']);
 
         if ($assuntoId !== null) {
             $query->where('assunto_chat_id', $assuntoId);
@@ -682,6 +683,16 @@ class ChatController extends Controller
                 'id' => $mensagem->id,
                 'chat_id' => $mensagem->chat_id,
                 'assunto_chat_id' => $mensagem->assunto_chat_id,
+                'proposta_id' => $mensagem->proposta_id,
+                'proposta' => $mensagem->proposta ? [
+                    'id' => $mensagem->proposta->id,
+                    'negociacao_id' => $mensagem->proposta->negociacao_id,
+                    'valor' => (float) $mensagem->proposta->valor,
+                    'quantidade' => (float) $mensagem->proposta->quantidade,
+                    'unidade' => $mensagem->proposta->negociacao?->oferta?->unidade ?? '',
+                    'produto' => $mensagem->proposta->negociacao?->oferta?->produto?->nome ?? 'Proposta',
+                    'status' => $mensagem->proposta->status,
+                ] : null,
                 'usuario_id' => $mensagem->usuario_id,
                 'nome' => $mensagem->usuario->nome ?? 'Participante',
                 'conteudo' => $mensagem->conteudo,
@@ -702,6 +713,7 @@ class ChatController extends Controller
         $dados = $request->validate([
             'conteudo' => ['required', 'string', 'max:5000'],
             'assunto_chat_id' => ['nullable', 'integer'],
+            'proposta_id' => ['nullable', 'integer', 'exists:propostas,id'],
         ]);
 
         $assuntoId = $dados['assunto_chat_id'] ?? null;
@@ -719,15 +731,48 @@ class ChatController extends Controller
             );
         }
 
+        $propostaId = $dados['proposta_id'] ?? null;
+        $proposta = null;
+
+        if ($propostaId !== null) {
+            if ($assuntoId === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Só é possível mencionar propostas aceitas em assuntos de negociação.',
+                ], 422);
+            }
+
+            $assunto = $chat->assuntos()
+                ->with('negociacoes')
+                ->findOrFail($assuntoId);
+
+            $negociacaoIdsDoAssunto = $assunto->negociacoes->pluck('id');
+
+            $proposta = Proposta::with('negociacao.oferta.produto')
+                ->whereKey($propostaId)
+                ->whereIn('negociacao_id', $negociacaoIdsDoAssunto)
+                ->where('status', 'aceita')
+                ->first();
+
+            if (! $proposta) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Apenas propostas aceitas das negociações deste assunto podem ser mencionadas.',
+                ], 422);
+            }
+        }
+
         $mensagem = DB::transaction(function () use (
             $chat,
             $usuario,
             $dados,
-            $assuntoId
+            $assuntoId,
+            $proposta
         ) {
             $mensagem = Mensagem::create([
                 'chat_id' => $chat->id,
                 'assunto_chat_id' => $assuntoId,
+                'proposta_id' => $proposta?->id,
                 'usuario_id' => $usuario->id,
                 'conteudo' => trim($dados['conteudo']),
             ]);
@@ -739,7 +784,7 @@ class ChatController extends Controller
             return $mensagem;
         });
 
-        $mensagem->load('usuario');
+        $mensagem->load('usuario', 'proposta.negociacao.oferta.produto');
 
         /*
         * Isso também atualiza o último ID lido no banco de dados.
@@ -747,12 +792,24 @@ class ChatController extends Controller
 
         broadcast(new MensagemEnviada($mensagem))->toOthers();
 
+        $propostaFormatada = $mensagem->proposta ? [
+            'id' => $mensagem->proposta->id,
+            'negociacao_id' => $mensagem->proposta->negociacao_id,
+            'valor' => (float) $mensagem->proposta->valor,
+            'quantidade' => (float) $mensagem->proposta->quantidade,
+            'unidade' => $mensagem->proposta->negociacao?->oferta?->unidade ?? '',
+            'produto' => $mensagem->proposta->negociacao?->oferta?->produto?->nome ?? 'Proposta',
+            'status' => $mensagem->proposta->status,
+        ] : null;
+
         return response()->json([
             'success' => true,
             'mensagem' => [
                 'id' => $mensagem->id,
                 'chat_id' => $mensagem->chat_id,
                 'assunto_chat_id' => $mensagem->assunto_chat_id,
+                'proposta_id' => $mensagem->proposta_id,
+                'proposta' => $propostaFormatada,
                 'usuario_id' => $mensagem->usuario_id,
                 'nome' => $usuario->nome,
                 'conteudo' => $mensagem->conteudo,
@@ -765,7 +822,7 @@ class ChatController extends Controller
      * Abre ou cria uma conversa a partir de uma negociação aceita.
      * Mantém um ponto de entrada para negociações antigas e novas.
      */
-    public function abrirNegociacao(Negociacao $negociacao)
+    public function abrirNegociacao(Request $request, Negociacao $negociacao)
     {
         $usuario = auth()->user();
 
@@ -806,6 +863,14 @@ class ChatController extends Controller
             ]);
 
             $assunto->negociacoes()->attach($negociacao->id);
+        }
+
+        if ($request->filled('mencionar_proposta')) {
+            return redirect()->route('chat.show', [
+                'chat' => $chat->id,
+                'assunto_chat_id' => $assunto->id,
+                'mencionar_proposta' => (int) $request->query('mencionar_proposta'),
+            ]);
         }
 
         return redirect()->route('chat.show', $chat)

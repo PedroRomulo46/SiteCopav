@@ -250,6 +250,11 @@ class NegociacaoController extends Controller
             'oferta.produto',
             'oferta.fornecedor',
             'cliente',
+            'propostas' => function ($query) {
+                $query->orderByRaw("CASE WHEN status = 'pendente' THEN 0 ELSE 1 END")
+                    ->latest('id');
+            },
+            'propostas.usuario',
         ]);
 
         event(new NegociacaoCriada($negociacao));

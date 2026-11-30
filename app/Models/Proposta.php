@@ -31,4 +31,9 @@ class Proposta extends Model
     {
         return $this->belongsTo(User::class, 'usuario_id');
     }
+
+    public function mensagens()
+    {
+        return $this->hasMany(Mensagem::class, 'proposta_id');
+    }
 }
