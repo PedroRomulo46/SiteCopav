@@ -18,6 +18,8 @@ class Fornecedor extends Model
         'cidade',
         'estado',
         'status',
+        'latitude',
+        'longitude',
     ];
 
     public function usuario()

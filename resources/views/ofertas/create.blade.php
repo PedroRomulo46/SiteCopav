@@ -63,47 +63,53 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             {{-- Produto --}}
-            <div>
+            <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                     Produto:
                 </label>
 
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <div class="dropdown dropdown-bottom w-full">
-                        <div
-                            tabindex="0"
-                            role="button"
-                            class="flex items-center justify-between w-full p-3
-                                bg-white dark:bg-[#161f30] border {{ $errors->has('produto_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-200 dark:border-[#273449]' }} rounded-box
-                                shadow-sm text-gray-700 dark:text-gray-200
-                                hover:border-gray-300 dark:hover:border-slate-600
-                                cursor-pointer transition-colors">
-
-                            <span id="produtoSelecionado" class="truncate">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div
+                        x-data="{ aberto: false }"
+                        @click.outside="aberto = false"
+                        class="relative flex-1 min-w-0"
+                    >
+                        <button
+                            type="button"
+                            @click="aberto = !aberto"
+                            class="flex items-center justify-between w-full h-[46px] px-3
+                                bg-white dark:bg-[#161f30] border {{ $errors->has('produto_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-md
+                                shadow-sm text-sm text-gray-700 dark:text-gray-200
+                                hover:border-gray-400 dark:hover:border-slate-600
+                                cursor-pointer transition-colors"
+                        >
+                            <span id="produtoSelecionado" class="truncate text-left">
                                 {{ old('produto_id') ? ($produtos->firstWhere('id', old('produto_id'))->nome ?? 'Selecione o produto') : 'Selecione o produto' }}
                             </span>
 
-                            <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0">
+                            <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0 ml-2">
                                 expand_more
                             </span>
-                        </div>
+                        </button>
 
                         <ul
-                            tabindex="0"
-                            class="dropdown-content menu bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-box
-                                z-50 w-full p-2 shadow-xl mt-1
-                                border border-gray-100 dark:border-[#273449] max-h-60 overflow-y-auto">
-
+                            x-show="aberto"
+                            x-cloak
+                            class="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-lg
+                                z-50 w-full p-1.5 shadow-xl
+                                border border-gray-200 dark:border-[#273449] max-h-60 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800"
+                        >
                             @foreach($produtos as $produto)
                                 <li>
-                                    <a
-                                        href="#"
+                                    <button
+                                        type="button"
                                         data-produto-id="{{ $produto->id }}"
                                         data-produto-nome="{{ $produto->nome }}"
-                                        onclick="selecionarProduto(event, this)"
-                                        class="hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md">
+                                        @click="selecionarProdutoAlpine($el); aberto = false"
+                                        class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                                    >
                                         {{ $produto->nome }} - {{ $produto->categoria->nome ?? 'Sem Categoria' }}
-                                    </a>
+                                    </button>
                                 </li>
                             @endforeach
                         </ul>
@@ -114,7 +120,8 @@
                     {{-- Criar novo produto --}}
                     <a
                         href="{{ route('produtos.create') }}"
-                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-amber-800 dark:text-amber-300 bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-colors font-semibold text-sm whitespace-nowrap shrink-0">
+                        class="inline-flex items-center justify-center gap-1.5 h-[46px] px-4 rounded-lg text-amber-800 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition-colors font-semibold text-sm whitespace-nowrap shrink-0"
+                    >
                         <span class="material-symbols-outlined text-lg leading-none">
                             add_circle
                         </span>
@@ -137,7 +144,7 @@
                     min="0"
                     value="{{ old('quantidade') }}"
                     required
-                    class="w-full p-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('quantidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('quantidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Valor --}}
@@ -154,59 +161,65 @@
                     min="0"
                     value="{{ old('valor') }}"
                     required
-                    class="w-full p-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('valor') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('valor') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Unidade --}}
-            <div>
+            <div
+                x-data="{ aberto: false }"
+                @click.outside="aberto = false"
+                class="relative"
+            >
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                     Unidade:
                 </label>
 
-                <div class="dropdown dropdown-bottom w-full">
-                    <div
-                        tabindex="0"
-                        role="button"
-                        class="flex items-center justify-between w-full p-3
-                            bg-white dark:bg-[#161f30] border {{ $errors->has('unidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-200 dark:border-[#273449]' }} rounded-box
-                            shadow-sm text-gray-700 dark:text-gray-200
-                            hover:border-gray-300 dark:hover:border-slate-600
-                            cursor-pointer transition-colors">
+                <button
+                    type="button"
+                    @click="aberto = !aberto"
+                    class="flex items-center justify-between w-full h-[46px] px-3
+                        bg-white dark:bg-[#161f30] border {{ $errors->has('unidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-md
+                        shadow-sm text-sm text-gray-700 dark:text-gray-200
+                        hover:border-gray-400 dark:hover:border-slate-600
+                        cursor-pointer transition-colors"
+                >
+                    <span id="unidadeSelecionada">
+                        {{ $unidadesLabel[$unidadeAntiga] ?? ($unidadeAntiga !== '' ? ucfirst($unidadeAntiga) : 'Selecione a unidade') }}
+                    </span>
 
-                        <span id="unidadeSelecionada">
-                            {{ $unidadesLabel[$unidadeAntiga] ?? ($unidadeAntiga !== '' ? ucfirst($unidadeAntiga) : 'Selecione a unidade') }}
-                        </span>
+                    <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0 ml-2">
+                        expand_more
+                    </span>
+                </button>
 
-                        <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0">
-                            expand_more
-                        </span>
-                    </div>
+                <ul
+                    x-show="aberto"
+                    x-cloak
+                    class="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-lg
+                        z-50 w-full p-1.5 shadow-xl border border-gray-200 dark:border-[#273449] divide-y divide-gray-100 dark:divide-slate-800"
+                >
+                    <li>
+                        <button
+                            type="button"
+                            @click="selecionarUnidadeAlpine('kg', 'Kg'); aberto = false"
+                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                        >
+                            Kg
+                        </button>
+                    </li>
 
-                    <ul
-                        tabindex="0"
-                        class="dropdown-content menu bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-box z-50 w-full p-2 shadow-xl mt-1 border border-gray-100 dark:border-[#273449]">
+                    <li>
+                        <button
+                            type="button"
+                            @click="selecionarUnidadeAlpine('saca', 'Saca'); aberto = false"
+                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                        >
+                            Saca
+                        </button>
+                    </li>
+                </ul>
 
-                        <li>
-                            <a
-                                href="#"
-                                onclick="selecionarUnidade(event, 'kg', 'Kg')"
-                                class="hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md">
-                                Kg
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                href="#"
-                                onclick="selecionarUnidade(event, 'saca', 'Saca')"
-                                class="hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md">
-                                Saca
-                            </a>
-                        </li>
-                    </ul>
-
-                    <input type="hidden" name="unidade" id="unidade" value="{{ old('unidade') }}" required>
-                </div>
+                <input type="hidden" name="unidade" id="unidade" value="{{ old('unidade') }}" required>
             </div>
 
             {{-- Valor total --}}
@@ -220,7 +233,7 @@
                     id="valor_total"
                     readonly
                     value="R$ 0,00"
-                    class="w-full p-3 bg-gray-50 dark:bg-[#161f30]/70 border border-gray-300 dark:border-[#273449] rounded-md shadow-sm text-sm text-gray-700 dark:text-gray-200 font-semibold cursor-not-allowed">
+                    class="w-full h-[46px] px-3 bg-gray-50 dark:bg-[#161f30]/70 border border-gray-300 dark:border-[#273449] rounded-md shadow-sm text-sm text-gray-700 dark:text-gray-200 font-semibold cursor-not-allowed">
             </div>
 
             {{-- Data de início --}}
@@ -235,7 +248,7 @@
                     id="data_inicio"
                     value="{{ old('data_inicio', now()->format('Y-m-d')) }}"
                     min="{{ now()->format('Y-m-d') }}"
-                    class="w-full p-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_inicio') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_inicio') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Localização --}}
@@ -250,7 +263,7 @@
                     id="localizacao"
                     value="{{ old('localizacao') }}"
                     placeholder="Ex: Icapuí - CE"
-                    class="p-3 w-full rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('localizacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('localizacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Data de término --}}
@@ -265,56 +278,61 @@
                     id="data_validade"
                     value="{{ old('data_validade') }}"
                     min="{{ old('data_inicio', now()->format('Y-m-d')) }}"
-                    class="w-full p-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_validade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_validade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
-        </div>
 
-        {{-- Status --}}
-        <div class="mt-4">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
-                Status:
-            </label>
+            {{-- Status --}}
+            <div
+                x-data="{ aberto: false }"
+                @click.outside="aberto = false"
+                class="relative"
+            >
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+                    Status:
+                </label>
 
-            <div class="dropdown dropdown-bottom w-full">
-                <div
-                    tabindex="0"
-                    role="button"
-                    class="flex items-center justify-between w-full p-3
-                        bg-white dark:bg-[#161f30] border {{ $errors->has('status') ? 'border-red-500 dark:border-red-400' : 'border-gray-200 dark:border-[#273449]' }} rounded-box
-                        shadow-sm text-gray-700 dark:text-gray-200
-                        hover:border-gray-300 dark:hover:border-slate-600
-                        cursor-pointer transition-colors">
-
+                <button
+                    type="button"
+                    @click="aberto = !aberto"
+                    class="flex items-center justify-between w-full h-[46px] px-3
+                        bg-white dark:bg-[#161f30] border {{ $errors->has('status') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-md
+                        shadow-sm text-sm text-gray-700 dark:text-gray-200
+                        hover:border-gray-400 dark:hover:border-slate-600
+                        cursor-pointer transition-colors"
+                >
                     <span id="statusSelecionado">
                         {{ old('status') === 'rascunho' ? 'Rascunho' : 'Publicada' }}
                     </span>
 
-                    <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0">
+                    <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0 ml-2">
                         expand_more
                     </span>
-                </div>
+                </button>
 
                 <ul
-                    tabindex="0"
-                    class="dropdown-content menu bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-box
-                        z-50 w-full p-2 shadow-xl mt-1 border border-gray-100 dark:border-[#273449]">
-
+                    x-show="aberto"
+                    x-cloak
+                    class="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-lg
+                        z-50 w-full p-1.5 shadow-xl border border-gray-200 dark:border-[#273449] divide-y divide-gray-100 dark:divide-slate-800"
+                >
                     <li>
-                        <a
-                            href="#"
-                            onclick="selecionarStatus(event, 'rascunho', 'Rascunho')"
-                            class="hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md">
+                        <button
+                            type="button"
+                            @click="selecionarStatusAlpine('rascunho', 'Rascunho'); aberto = false"
+                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                        >
                             Rascunho
-                        </a>
+                        </button>
                     </li>
 
                     <li>
-                        <a
-                            href="#"
-                            onclick="selecionarStatus(event, 'publicada', 'Publicada')"
-                            class="hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md">
+                        <button
+                            type="button"
+                            @click="selecionarStatusAlpine('publicada', 'Publicada'); aberto = false"
+                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                        >
                             Publicada
-                        </a>
+                        </button>
                     </li>
                 </ul>
 
@@ -382,48 +400,24 @@
 
     atualizarValorTotal();
 
-    function selecionarProduto(event, element) {
-        event.preventDefault();
-
+    function selecionarProdutoAlpine(element) {
         const id = element.dataset.produtoId || '';
         const nome = element.dataset.produtoNome || 'Selecione o produto';
 
         document.getElementById('produto_id').value = id;
         document.getElementById('produtoSelecionado').textContent = nome;
-
-        fecharDropdown(event);
     }
 
-    function selecionarUnidade(event, valor, nome) {
-        event.preventDefault();
-
+    function selecionarUnidadeAlpine(valor, nome) {
         document.getElementById('unidade').value = valor;
         document.getElementById('unidadeSelecionada').textContent = nome;
-
-        fecharDropdown(event);
     }
 
-    function selecionarStatus(event, valor, nome) {
-        event.preventDefault();
-
+    function selecionarStatusAlpine(valor, nome) {
         document.getElementById('status').value = valor;
         document.getElementById('statusSelecionado').textContent = nome;
 
         atualizarDataInicio();
-
-        fecharDropdown(event);
-    }
-
-    function fecharDropdown(event) {
-        const dropdown = event.target.closest('.dropdown');
-
-        if (dropdown) {
-            const botao = dropdown.querySelector('[role="button"]');
-
-            if (botao) {
-                botao.blur();
-            }
-        }
     }
 
     dataInicio.addEventListener('change', function () {

@@ -38,8 +38,9 @@
     $usuarioLogado = auth()->user();
 
     $isAdmin = auth()->check() && $usuarioLogado->isAdmin();
-    $isFornecedor = auth()->check() && $usuarioLogado->isFornecedor();
-    $isCliente = auth()->check() && $usuarioLogado->isCliente();
+    $jaTemCadastroFornecedor = auth()->check() && ($usuarioLogado->isFornecedor() || $usuarioLogado->fornecedor !== null);
+    $isFornecedor = auth()->check() && $jaTemCadastroFornecedor;
+    $isCliente = auth()->check() && ! $isFornecedor && ! $isAdmin && $usuarioLogado->isCliente();
 
     $hasGestaoPanel = $isFornecedor || $isAdmin;
 

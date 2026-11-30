@@ -1,6 +1,21 @@
 @extends('layouts.layout')
 @section('title', 'Menu Fornecedor')
 
+@push('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <style>
+        #mapa-perfil-fornecedor {
+            width: 100%;
+            height: 340px;
+            z-index: 1;
+        }
+        html.tema-escuro .leaflet-tile-pane,
+        html[data-theme="dark"] .leaflet-tile-pane {
+            filter: brightness(0.82) contrast(1.08) saturate(0.85);
+        }
+    </style>
+@endpush
+
 @section('conteudo')
 
 @php
@@ -50,13 +65,13 @@
         ->values();
 
     $ofertasDestaque = collect($principaisOfertas ?? ($fornecedor->relationLoaded('ofertas') ? $fornecedor->ofertas->take(6) : []));
+
+    $temCoordenadasPerfil = !is_null($fornecedor->latitude) && !is_null($fornecedor->longitude);
 @endphp
 
 {{-- Breadcrumbs com setas garantidas via ícone --}}
 <nav class="flex items-center text-sm mb-6 text-gray-600 dark:text-gray-400" aria-label="Breadcrumb">
     <ol class="inline-flex items-center space-x-2">
-
-        {{-- Item 1: Início --}}
         <li class="inline-flex items-center">
             <a
                 href="{{ route('home') }}"
@@ -66,7 +81,6 @@
             </a>
         </li>
 
-        {{-- Item 2: Página Atual --}}
         <li class="inline-flex items-center space-x-2">
             <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
             <span class="font-semibold text-gray-800 dark:text-gray-100 leading-none">
@@ -187,6 +201,40 @@
 
     </div>
 
+    {{-- Localização no OpenStreetMap --}}
+    <section class="w-full bg-white dark:bg-[#111827] rounded-xl shadow-md border border-gray-200 dark:border-[#273449] p-6 sm:p-8 text-left space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[#236350] dark:text-emerald-400">location_on</span>
+                    <span>Localização no mapa</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                    {{ $fornecedor->endereco }}{{ $fornecedor->cidade ? ', ' . $fornecedor->cidade : '' }}{{ $fornecedor->estado ? ' - ' . $fornecedor->estado : '' }}
+                </p>
+            </div>
+
+            @if($podeGerenciarFornecedor)
+                <a
+                    href="{{ route('fornecedores.edit', $fornecedor) }}"
+                    class="text-xs font-semibold text-[#236350] dark:text-emerald-400 hover:underline shrink-0"
+                >
+                    Ajustar localização no mapa
+                </a>
+            @endif
+        </div>
+
+        @if($temCoordenadasPerfil)
+            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-[#273449]">
+                <div id="mapa-perfil-fornecedor"></div>
+            </div>
+        @else
+            <div class="rounded-xl border border-dashed border-gray-200 dark:border-[#273449] p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                Este fornecedor ainda não definiu um ponto exato no mapa.
+            </div>
+        @endif
+    </section>
+
     {{-- Tags de Categorias em Foco (apenas selecionadas) --}}
     <section class="w-full bg-white dark:bg-[#111827] rounded-xl shadow-md border border-gray-200 dark:border-[#273449] p-6 sm:p-8 text-left">
         <div class="flex items-center justify-between gap-2 mb-4">
@@ -286,5 +334,31 @@
     </section>
 
 </div>
+
+@if($temCoordenadasPerfil)
+    @push('scripts')
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const lat = {{ (float) $fornecedor->latitude }};
+                const lng = {{ (float) $fornecedor->longitude }};
+
+                const mapa = L.map('mapa-perfil-fornecedor').setView([lat, lng], 15);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                }).addTo(mapa);
+
+                L.marker([lat, lng])
+                    .addTo(mapa)
+                    .bindPopup(`<strong>{{ e($fornecedor->nome) }}</strong><br><small>{{ e($fornecedor->endereco) }}</small>`)
+                    .openPopup();
+
+                setTimeout(() => mapa.invalidateSize(), 120);
+            });
+        </script>
+    @endpush
+@endif
 
 @endsection
