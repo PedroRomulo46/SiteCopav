@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/chat/{chat}/mensagens-gerais/solicitar', [ChatController::class, 'solicitarMensagensGerais'])
         ->whereNumber('chat')
         ->name('chat.mensagens-gerais.solicitar');
+    Route::post('/chat/{chat}/lidas', [ChatController::class, 'marcarLidas'])
+        ->name('chat.lidas');
     Route::post('/chat/{chat}/mensagens-gerais/aprovar', [ChatController::class, 'aprovarMensagensGerais'])
         ->whereNumber('chat')
         ->name('chat.mensagens-gerais.aprovar');
