@@ -92,7 +92,7 @@
                 class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all cursor-pointer"
             >
                 <span class="material-symbols-outlined text-base leading-none">map</span>
-                <span>OpenStreetMap</span>
+                <span>Minha Localização</span>
             </button>
         </div>
     </div>
@@ -116,7 +116,7 @@
         <input type="hidden" id="latitude" name="latitude" value="{{ $latInicial }}">
         <input type="hidden" id="longitude" name="longitude" value="{{ $lngInicial }}">
 
-        {{-- ABA 1: DADOS DO FORNECEDOR --}}
+        {{-- DADOS DO FORNECEDOR --}}
         <div x-show="abaAtiva === 'dados'" class="space-y-5">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
@@ -237,7 +237,7 @@
             @endif
         </div>
 
-        {{-- ABA 2: OPENSTREETMAP --}}
+        {{-- OPENSTREETMAP --}}
         <div x-show="abaAtiva === 'mapa'" x-cloak class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gray-50 dark:bg-[#161f30] p-4 rounded-xl border border-gray-200 dark:border-[#273449]">
                 <div>

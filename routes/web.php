@@ -12,12 +12,12 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DemandaController;
 use App\Http\Controllers\OfertaDiretaController;
 use App\Http\Controllers\ChatController;
-use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\PagamentoController;
 use App\Http\Controllers\BuscaController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ComentarioController;
+use App\Http\Controllers\admin\AdminDashboardController;
 use App\Http\Controllers\Admin\FornecedorMapaController;
 
 // =========================================================================

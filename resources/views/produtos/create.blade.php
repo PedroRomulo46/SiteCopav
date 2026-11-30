@@ -70,7 +70,7 @@
                     value="{{ old('nome') }}"
                     placeholder="Ex: Milho Verde"
                     required
-                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('nome') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('nome') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Categoria --}}
@@ -83,7 +83,7 @@
                     name="categoria_id"
                     id="categoria_id"
                     required
-                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('categoria_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('categoria_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
 
                     <option value="">
                         Selecione a categoria
@@ -110,7 +110,7 @@
                     name="unidade"
                     id="unidade"
                     required
-                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('unidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('unidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
 
                     <option value="">
                         Selecione a unidade
@@ -159,7 +159,7 @@
                     name="imagem"
                     id="imagem"
                     accept="image/jpeg,image/png,image/jpg,image/webp"
-                    class="file-input w-full rounded-lg bg-white dark:bg-[#161f30] text-gray-700 dark:text-gray-200 border {{ $errors->has('imagem') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3 py-2 text-sm rounded-lg bg-white dark:bg-[#161f30] text-gray-700 dark:text-gray-200 border {{ $errors->has('imagem') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 dark:file:bg-emerald-950/60 file:text-[#236350] dark:file:text-emerald-300 hover:file:bg-emerald-100 dark:hover:file:bg-emerald-900/60 cursor-pointer">
 
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                     JPG, PNG ou WEBP. Máximo de 2 MB.
@@ -178,7 +178,7 @@
                 id="descricao"
                 rows="5"
                 placeholder="Descreva o produto, suas características e informações importantes..."
-                class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('descricao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">{{ old('descricao') }}</textarea>
+                class="w-full p-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('descricao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">{{ old('descricao') }}</textarea>
         </div>
 
         {{-- Botões --}}

@@ -1,11 +1,13 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\admin;
 
+use App\Http\Controllers\Controller;
 use App\Models\Demanda;
 use App\Models\Fornecedor;
 use App\Models\Negociacao;
 use App\Models\Oferta;
+use App\Models\User;
 
 class AdminDashboardController extends Controller
 {
@@ -13,8 +15,14 @@ class AdminDashboardController extends Controller
     {
         abort_unless(auth()->user()?->isAdmin(), 403, 'Acesso restrito ao administrador.');
 
-        // Métricas e dados estratégicos para o painel da Cooperativa
+        // Totais gerais exibidos nos cards do painel
+        $totalUsuarios = User::count();
         $totalFornecedores = Fornecedor::count();
+        $totalOfertas = Oferta::count();
+        $totalDemandas = Demanda::count();
+        $totalNegociacoes = Negociacao::count();
+
+        // Métricas e listas estratégicas para o painel da Cooperativa
         $totalDemandasAbertas = Demanda::where('status', 'aberta')->count();
         $totalNegociacoesEmAndamento = Negociacao::where('status', 'em_negociacao')->count();
 
@@ -22,7 +30,11 @@ class AdminDashboardController extends Controller
         $ultimasOfertasFornecedores = Oferta::with(['produto', 'fornecedor'])->latest()->take(5)->get();
 
         return view('admin.dashboard', compact(
+            'totalUsuarios',
             'totalFornecedores',
+            'totalOfertas',
+            'totalDemandas',
+            'totalNegociacoes',
             'totalDemandasAbertas',
             'totalNegociacoesEmAndamento',
             'demandasRecentes',
