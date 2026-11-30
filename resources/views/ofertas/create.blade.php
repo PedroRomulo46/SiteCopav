@@ -77,8 +77,8 @@
                         <button
                             type="button"
                             @click="aberto = !aberto"
-                            class="flex items-center justify-between w-full h-[46px] px-3
-                                bg-white dark:bg-[#161f30] border {{ $errors->has('produto_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-md
+                            class="flex items-center justify-between w-full h-12 px-3.5
+                                bg-white dark:bg-[#161f30] border {{ $errors->has('produto_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-lg
                                 shadow-sm text-sm text-gray-700 dark:text-gray-200
                                 hover:border-gray-400 dark:hover:border-slate-600
                                 cursor-pointer transition-colors"
@@ -106,7 +106,7 @@
                                         data-produto-id="{{ $produto->id }}"
                                         data-produto-nome="{{ $produto->nome }}"
                                         @click="selecionarProdutoAlpine($el); aberto = false"
-                                        class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                                        class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
                                     >
                                         {{ $produto->nome }} - {{ $produto->categoria->nome ?? 'Sem Categoria' }}
                                     </button>
@@ -120,7 +120,7 @@
                     {{-- Criar novo produto --}}
                     <a
                         href="{{ route('produtos.create') }}"
-                        class="inline-flex items-center justify-center gap-1.5 h-[46px] px-4 rounded-lg text-amber-800 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition-colors font-semibold text-sm whitespace-nowrap shrink-0"
+                        class="inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-lg text-amber-800 dark:text-amber-300 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition-colors font-semibold text-sm whitespace-nowrap shrink-0"
                     >
                         <span class="material-symbols-outlined text-lg leading-none">
                             add_circle
@@ -144,7 +144,7 @@
                     min="0"
                     value="{{ old('quantidade') }}"
                     required
-                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('quantidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('quantidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Valor --}}
@@ -161,7 +161,7 @@
                     min="0"
                     value="{{ old('valor') }}"
                     required
-                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('valor') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('valor') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Unidade --}}
@@ -177,8 +177,8 @@
                 <button
                     type="button"
                     @click="aberto = !aberto"
-                    class="flex items-center justify-between w-full h-[46px] px-3
-                        bg-white dark:bg-[#161f30] border {{ $errors->has('unidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-md
+                    class="flex items-center justify-between w-full h-12 px-3.5
+                        bg-white dark:bg-[#161f30] border {{ $errors->has('unidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-lg
                         shadow-sm text-sm text-gray-700 dark:text-gray-200
                         hover:border-gray-400 dark:hover:border-slate-600
                         cursor-pointer transition-colors"
@@ -202,7 +202,7 @@
                         <button
                             type="button"
                             @click="selecionarUnidadeAlpine('kg', 'Kg'); aberto = false"
-                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                            class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
                         >
                             Kg
                         </button>
@@ -212,7 +212,7 @@
                         <button
                             type="button"
                             @click="selecionarUnidadeAlpine('saca', 'Saca'); aberto = false"
-                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                            class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
                         >
                             Saca
                         </button>
@@ -233,7 +233,7 @@
                     id="valor_total"
                     readonly
                     value="R$ 0,00"
-                    class="w-full h-[46px] px-3 bg-gray-50 dark:bg-[#161f30]/70 border border-gray-300 dark:border-[#273449] rounded-md shadow-sm text-sm text-gray-700 dark:text-gray-200 font-semibold cursor-not-allowed">
+                    class="w-full h-12 px-3.5 bg-gray-50 dark:bg-[#161f30]/70 border border-gray-300 dark:border-[#273449] rounded-lg shadow-sm text-sm text-gray-700 dark:text-gray-200 font-semibold cursor-not-allowed">
             </div>
 
             {{-- Data de início --}}
@@ -248,7 +248,7 @@
                     id="data_inicio"
                     value="{{ old('data_inicio', now()->format('Y-m-d')) }}"
                     min="{{ now()->format('Y-m-d') }}"
-                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_inicio') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_inicio') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Localização --}}
@@ -263,7 +263,7 @@
                     id="localizacao"
                     value="{{ old('localizacao') }}"
                     placeholder="Ex: Icapuí - CE"
-                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('localizacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('localizacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Data de término --}}
@@ -278,7 +278,7 @@
                     id="data_validade"
                     value="{{ old('data_validade') }}"
                     min="{{ old('data_inicio', now()->format('Y-m-d')) }}"
-                    class="w-full h-[46px] px-3 rounded-md text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_validade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-1 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_validade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Status --}}
@@ -294,8 +294,8 @@
                 <button
                     type="button"
                     @click="aberto = !aberto"
-                    class="flex items-center justify-between w-full h-[46px] px-3
-                        bg-white dark:bg-[#161f30] border {{ $errors->has('status') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-md
+                    class="flex items-center justify-between w-full h-12 px-3.5
+                        bg-white dark:bg-[#161f30] border {{ $errors->has('status') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} rounded-lg
                         shadow-sm text-sm text-gray-700 dark:text-gray-200
                         hover:border-gray-400 dark:hover:border-slate-600
                         cursor-pointer transition-colors"
@@ -319,7 +319,7 @@
                         <button
                             type="button"
                             @click="selecionarStatusAlpine('rascunho', 'Rascunho'); aberto = false"
-                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                            class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
                         >
                             Rascunho
                         </button>
@@ -329,7 +329,7 @@
                         <button
                             type="button"
                             @click="selecionarStatusAlpine('publicada', 'Publicada'); aberto = false"
-                            class="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                            class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
                         >
                             Publicada
                         </button>

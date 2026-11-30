@@ -37,14 +37,6 @@
                 Gerencie os recursos da plataforma e visualize a distribuição geográfica dos fornecedores.
             </p>
         </div>
-
-        <a
-            href="{{ route('admin.fornecedores.mapa') }}"
-            class="btn-copav inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95 shrink-0"
-        >
-            <span class="material-symbols-outlined text-xl leading-none">map</span>
-            <span>Ver Mapa de Fornecedores</span>
-        </a>
     </div>
 
     {{-- Cards de Resumo --}}
