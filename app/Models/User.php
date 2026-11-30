@@ -17,6 +17,8 @@ class User extends Authenticatable
         'email',
         'password',
         'imagem',
+        'user_type',
+        'is_admin',
     ];
 
     protected $hidden = [
@@ -50,7 +52,14 @@ class User extends Authenticatable
 
     public function isFornecedor(): bool
     {
-        return $this->user_type === 'fornecedor' && $this->fornecedor !== null;
+        if ($this->user_type !== 'fornecedor') {
+            return false;
+        }
+
+        $fornecedor = $this->fornecedor()->first();
+
+        return $fornecedor !== null
+            && ($fornecedor->status ?? 'ativo') === 'ativo';
     }
 
     public function isCliente(): bool

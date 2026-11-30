@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Fornecedor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class FornecedorController extends Controller
 {
@@ -52,13 +53,14 @@ class FornecedorController extends Controller
         $dados['status'] = 'ativo';
         $dados['estado'] = strtoupper($dados['estado']);
 
-        Fornecedor::create($dados);
+        $fornecedor = Fornecedor::create($dados);
 
         if (! $user->isAdmin()) {
             $user->update(['user_type' => 'fornecedor']);
         }
 
         $user->unsetRelation('fornecedor');
+        Auth::setUser($user->fresh());
 
         return redirect()
             ->route('ofertas.create')

@@ -551,14 +551,12 @@
         @yield('conteudo')
     </main>
 
-    {{-- Chat flutuante global do COPAV --}}
+        {{-- Chat flutuante global do COPAV --}}
     @unless(View::hasSection('chat_layout'))
     @auth
-      <div
-          id="copav-chat-global"
-          class="fixed bottom-5 right-5 z-100"
-          x-init="inicializarChat()"
-          x-data="{
+      <script>
+      window.chatFlutuante = function () {
+          return {
               chatAberto: false,
               conversas: [],
               carregando: false,
@@ -568,21 +566,20 @@
               assuntoSelecionadoId: null,
               cardNegociacaoAberto: false,
               mensagens: [],
-              marcadorNovasMensagens: {
-                  primeiraId: null,
-                  quantidade: 0
-              },
+              marcadorNovasMensagens: { primeiraId: null, quantidade: 0 },
               carregandoMensagens: false,
               erroMensagens: '',
               mensagemNova: '',
               enviandoMensagem: false,
               usuarioId: {{ (int) auth()->id() }},
-              csrfToken: '{{ csrf_token() }}',
-              urlConversas: '{{ route('chat.conversas') }}',
+              csrfToken: @json(csrf_token()),
+              urlConversas: @json(route('chat.conversas')),
               totalNaoLidas: 0,
               chatIdAtivo: null,
               canaisInscritos: [],
               chaveEstadoChat: 'sitecopav_chat_estado_{{ auth()->id() }}',
+              requisicaoMensagens: 0,
+              eventosPendentes: [],
 
               salvarEstadoChat() {
                   sessionStorage.setItem(this.chaveEstadoChat, JSON.stringify({
@@ -592,14 +589,37 @@
                   }));
               },
 
-              abrirChat() {
-                this.chatAberto = !this.chatAberto;
-                this.salvarEstadoChat();
+              chaveDaMensagem(mensagem) {
+                  return mensagem.assunto_chat_id
+                      ? `${mensagem.chat_id}:${mensagem.assunto_chat_id}`
+                      : `${mensagem.chat_id}:geral`;
+              },
 
-                if (this.chatAberto && !this.conversasCarregadas) {
-                    this.carregarConversas();
-                }
-            },
+              chaveAtual() {
+                  if (this.chatIdAtivo === null) return null;
+
+                  return this.assuntoSelecionadoId === null
+                      ? `${this.chatIdAtivo}:geral`
+                      : `${this.chatIdAtivo}:${this.assuntoSelecionadoId}`;
+              },
+
+              abrirChat() {
+                  this.chatAberto = !this.chatAberto;
+                  this.salvarEstadoChat();
+
+                  if (!this.chatAberto) return;
+
+                  if (!this.conversasCarregadas) {
+                      this.carregarConversas();
+                      return;
+                  }
+
+                  // Reabriu com uma conversa selecionada: recarrega para trazer
+                  // o que chegou enquanto a janela estava fechada.
+                  if (this.conversaSelecionada) {
+                      this.abrirConversa(this.conversaSelecionada, this.assuntoSelecionadoId);
+                  }
+              },
 
               async carregarConversas() {
                   if (this.carregando) return;
@@ -633,347 +653,403 @@
                       this.carregando = false;
                   }
               },
-              
-            async inicializarChat() {
-                await this.carregarConversas();
 
-                const estadoSalvo = sessionStorage.getItem(this.chaveEstadoChat);
+              async inicializarChat() {
+                  await this.carregarConversas();
 
-                if (!estadoSalvo) return;
+                  const estadoSalvo = sessionStorage.getItem(this.chaveEstadoChat);
 
-                try {
-                    const estado = JSON.parse(estadoSalvo);
+                  if (!estadoSalvo) return;
 
-                    this.chatAberto = Boolean(estado.chatAberto);
+                  try {
+                      const estado = JSON.parse(estadoSalvo);
 
-                    // Se a janela estava fechada, não restaura o histórico.
-                    // Isso evita marcar mensagens recebidas como lidas
-                    // apenas porque a página foi recarregada ou acessada novamente.
-                    if (!this.chatAberto) {
-                        this.conversaSelecionada = null;
-                        this.chatIdAtivo = null;
-                        this.assuntoSelecionadoId = null;
-                        this.mensagens = [];
-                        return;
-                    }
+                      this.chatAberto = Boolean(estado.chatAberto);
 
-                    if (estado.chatId === null || estado.chatId === undefined) {
-                        return;
-                    }
+                      // Janela fechada: não restaura o histórico, para não marcar
+                      // como lidas mensagens que o usuário não viu.
+                      if (!this.chatAberto) {
+                          this.conversaSelecionada = null;
+                          this.chatIdAtivo = null;
+                          this.assuntoSelecionadoId = null;
+                          this.mensagens = [];
+                          return;
+                      }
 
-                    const conversa = this.conversas.find(
-                        item => Number(item.chat_id) === Number(estado.chatId)
-                    );
+                      if (estado.chatId === null || estado.chatId === undefined) {
+                          return;
+                      }
 
-                    if (!conversa) {
-                        sessionStorage.removeItem(this.chaveEstadoChat);
-                        return;
-                    }
+                      const conversa = this.conversas.find(
+                          item => Number(item.chat_id) === Number(estado.chatId)
+                      );
 
-                    const assuntoExiste = estado.assuntoId === null ||
-                        conversa.assuntos?.some(
-                            item => Number(item.id) === Number(estado.assuntoId)
-                        );
+                      if (!conversa) {
+                          sessionStorage.removeItem(this.chaveEstadoChat);
+                          return;
+                      }
 
-                    if (!assuntoExiste) {
-                        sessionStorage.removeItem(this.chaveEstadoChat);
-                        return;
-                    }
+                      const assuntoExiste = estado.assuntoId === null ||
+                          conversa.assuntos?.some(
+                              item => Number(item.id) === Number(estado.assuntoId)
+                          );
 
-                    // Só carrega o histórico quando a janela estava aberta.
-                    await this.abrirConversa(conversa, estado.assuntoId);
+                      if (!assuntoExiste) {
+                          sessionStorage.removeItem(this.chaveEstadoChat);
+                          return;
+                      }
 
-                } catch (erro) {
-                    console.error('Erro ao restaurar o chat:', erro);
-                    sessionStorage.removeItem(this.chaveEstadoChat);
-                }
-            },
+                      await this.abrirConversa(conversa, estado.assuntoId);
+
+                  } catch (erro) {
+                      console.error('Erro ao restaurar o chat:', erro);
+                      sessionStorage.removeItem(this.chaveEstadoChat);
+                  }
+              },
 
               atualizarTotalNaoLidas() {
-                  this.totalNaoLidas = this.conversas.reduce(
-                      (total, conversa) => {
-                          const naoLidasGerais = Number(
-                              conversa.mensagens_gerais?.mensagens_nao_lidas || 0
-                          );
+                  this.totalNaoLidas = this.conversas.reduce((total, conversa) => {
+                      const naoLidasGerais = Number(
+                          conversa.mensagens_gerais?.mensagens_nao_lidas || 0
+                      );
 
-                          const naoLidasAssuntos = (conversa.assuntos || []).reduce(
-                              (subtotal, assunto) =>
-                                  subtotal + Number(assunto.mensagens_nao_lidas || 0),
-                              0
-                          );
+                      const naoLidasAssuntos = (conversa.assuntos || []).reduce(
+                          (subtotal, assunto) =>
+                              subtotal + Number(assunto.mensagens_nao_lidas || 0),
+                          0
+                      );
 
-                          return total + naoLidasGerais + naoLidasAssuntos;
-                      },
-                      0
-                  );
+                      return total + naoLidasGerais + naoLidasAssuntos;
+                  }, 0);
               },
 
               inscreverCanalGlobal(chatId) {
-                if (!window.Echo || !chatId) return;
+                  if (!window.Echo || !chatId) return;
 
-                chatId = Number(chatId);
+                  chatId = Number(chatId);
 
-                if (this.canaisInscritos.includes(chatId)) return;
+                  if (this.canaisInscritos.includes(chatId)) return;
 
-                this.canaisInscritos.push(chatId);
+                  this.canaisInscritos.push(chatId);
 
-                window.Echo.private(`chat.${chatId}`)
-                    .listen('.mensagem.enviada', mensagem => {
-                        this.receberMensagem(mensagem);
-                    })
-                    .listen('.mensagens.gerais.atualizadas', evento => {
-                        const conversa = this.conversas.find(
-                            item => Number(item.chat_id) === Number(evento.chat_id)
-                        );
+                  window.Echo.private(`chat.${chatId}`)
+                      .listen('.mensagem.enviada', mensagem => {
+                          this.receberMensagem(mensagem);
+                      })
+                      .listen('.mensagens.gerais.atualizadas', evento => {
+                          const conversa = this.conversas.find(
+                              item => Number(item.chat_id) === Number(evento.chat_id)
+                          );
 
-                        if (!conversa) return;
+                          if (!conversa) return;
 
-                        // Atualiza o estado da autorização.
-                        conversa.mensagens_gerais_status = evento.status;
+                          conversa.mensagens_gerais_status = evento.status;
 
-                        // Mantém também os dados do contexto sincronizados.
-                        if (conversa.mensagens_gerais) {
-                            conversa.mensagens_gerais.status = evento.status;
-                        }
+                          if (conversa.mensagens_gerais) {
+                              conversa.mensagens_gerais.status = evento.status;
+                          }
 
-                        // Atualiza os dados complementares recebidos pelo evento.
-                        conversa.mensagens_gerais_solicitado_por = evento.solicitado_por;
-                        conversa.mensagens_gerais_solicitada_em = evento.solicitada_em;
-                        conversa.mensagens_gerais_aprovado_por = evento.aprovado_por;
-                        conversa.mensagens_gerais_ativada_em = evento.ativada_em;
+                          conversa.mensagens_gerais_solicitado_por = evento.solicitado_por;
+                          conversa.mensagens_gerais_solicitada_em = evento.solicitada_em;
+                          conversa.mensagens_gerais_aprovado_por = evento.aprovado_por;
+                          conversa.mensagens_gerais_ativada_em = evento.ativada_em;
 
-                        // Se o contexto deixou de estar disponível, não o mantém aberto.
-                        if (
-                            evento.status !== 'ativo' &&
-                            Number(this.chatIdAtivo) === Number(evento.chat_id) &&
-                            this.assuntoSelecionadoId === null
-                        ) {
-                            this.conversaSelecionada = null;
-                            this.chatIdAtivo = null;
-                            this.assuntoSelecionadoId = null;
-                            this.mensagens = [];
-                            this.mensagemNova = '';
-                            this.salvarEstadoChat();
-                        }
+                          if (
+                              evento.status !== 'ativo' &&
+                              Number(this.chatIdAtivo) === Number(evento.chat_id) &&
+                              this.assuntoSelecionadoId === null
+                          ) {
+                              this.conversaSelecionada = null;
+                              this.chatIdAtivo = null;
+                              this.assuntoSelecionadoId = null;
+                              this.mensagens = [];
+                              this.mensagemNova = '';
+                              this.salvarEstadoChat();
+                          }
 
-                        this.atualizarTotalNaoLidas();
-                    });
-            },
-    
-            receberMensagem(mensagem) {
-                const conversa = this.conversas.find(
-                    item => Number(item.chat_id) === Number(mensagem.chat_id)
-                );
+                          this.atualizarTotalNaoLidas();
+                      });
+              },
 
-                if (!conversa) return;
+              // Eventos de contextos que não estão mais abertos viram contador.
+              redistribuirPendentes(manterChave = null) {
+                  const restantes = [];
 
-                const assuntoId = mensagem.assunto_chat_id
-                    ? Number(mensagem.assunto_chat_id)
-                    : null;
+                  this.eventosPendentes.forEach(mensagem => {
+                      if (manterChave && this.chaveDaMensagem(mensagem) === manterChave) {
+                          restantes.push(mensagem);
+                          return;
+                      }
 
-                let contexto;
+                      if (Number(mensagem.usuario_id) === Number(this.usuarioId)) return;
 
-                if (assuntoId === null) {
-                    contexto = conversa.mensagens_gerais;
-                } else {
-                    contexto = conversa.assuntos?.find(
-                        item => Number(item.id) === assuntoId
-                    );
-                }
+                      const conversa = this.conversas.find(
+                          item => Number(item.chat_id) === Number(mensagem.chat_id)
+                      );
 
-                if (!contexto) return;
+                      const contexto = mensagem.assunto_chat_id
+                          ? conversa?.assuntos?.find(
+                              item => Number(item.id) === Number(mensagem.assunto_chat_id)
+                          )
+                          : conversa?.mensagens_gerais;
 
-                // Atualiza a última mensagem do contexto.
-                contexto.ultima_mensagem = mensagem.conteudo;
-                contexto.ultima_mensagem_usuario = mensagem.usuario_id;
-                contexto.ultima_mensagem_data = mensagem.created_at;
+                      if (contexto) {
+                          contexto.mensagens_nao_lidas =
+                              Number(contexto.mensagens_nao_lidas || 0) + 1;
+                      }
+                  });
 
-                // Atualiza a última mensagem geral da conversa.
-                conversa.ultima_mensagem = mensagem.conteudo;
-                conversa.ultima_mensagem_usuario = mensagem.usuario_id;
-                conversa.ultima_mensagem_data = mensagem.created_at;
-                conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+                  this.eventosPendentes = restantes;
+              },
 
-                // Mensagens próprias não geram notificações.
-                if (Number(mensagem.usuario_id) === Number(this.usuarioId)) {
-                    return;
-                }
+              // Junta ao histórico o que chegou ao vivo durante o carregamento.
+              mesclarPendentes() {
+                  const chave = this.chaveAtual();
+                  let mesclou = 0;
 
-                const mesmoContexto =
-                    this.chatAberto &&
-                    Number(this.chatIdAtivo) === Number(mensagem.chat_id) &&
-                    (
-                        (this.assuntoSelecionadoId === null && assuntoId === null) ||
-                        Number(this.assuntoSelecionadoId) === Number(assuntoId)
-                    );
+                  this.eventosPendentes.forEach(mensagem => {
+                      if (this.chaveDaMensagem(mensagem) !== chave) return;
 
-                if (mesmoContexto) {
+                      if (this.mensagens.some(
+                          item => Number(item.id) === Number(mensagem.id)
+                      )) return;
 
-                    // Guarda a posição do usuário antes de inserir a mensagem.
-                    const estavaPertoDoFinal = this.estaPertoDoFinal();
+                      this.mensagens.push(mensagem);
+                      mesclou++;
 
-                    // Se já existe divisor, aumenta sua quantidade.
-                    if (this.marcadorNovasMensagens.primeiraId !== null) {
-                        this.marcadorNovasMensagens.quantidade++;
-                    }
+                      if (
+                          this.marcadorNovasMensagens.primeiraId !== null &&
+                          Number(mensagem.usuario_id) !== Number(this.usuarioId)
+                      ) {
+                          this.marcadorNovasMensagens.quantidade++;
+                      }
+                  });
 
-                    this.adicionarMensagem(mensagem);
+                  this.eventosPendentes = [];
 
-                    // Só acompanha automaticamente se o usuário estava no final.
-                    if (estavaPertoDoFinal) {
-                        this.$nextTick(() => this.rolarHistorico(true));
-                    }
+                  if (mesclou > 0) {
+                      this.mensagens.sort((a, b) => Number(a.id) - Number(b.id));
+                  }
 
-                } else {
+                  return mesclou;
+              },
 
-                    // Mensagem recebida em outro contexto.
-                    contexto.mensagens_nao_lidas =
-                        Number(contexto.mensagens_nao_lidas || 0) + 1;
-                }
+              receberMensagem(mensagem) {
+                  const conversa = this.conversas.find(
+                      item => Number(item.chat_id) === Number(mensagem.chat_id)
+                  );
 
-                this.atualizarTotalNaoLidas();
-            },
+                  if (!conversa) return;
 
+                  const assuntoId = mensagem.assunto_chat_id
+                      ? Number(mensagem.assunto_chat_id)
+                      : null;
+
+                  const contexto = assuntoId === null
+                      ? conversa.mensagens_gerais
+                      : conversa.assuntos?.find(item => Number(item.id) === assuntoId);
+
+                  if (!contexto) return;
+
+                  contexto.ultima_mensagem = mensagem.conteudo;
+                  contexto.ultima_mensagem_usuario = mensagem.usuario_id;
+                  contexto.ultima_mensagem_data = mensagem.created_at;
+
+                  conversa.ultima_mensagem = mensagem.conteudo;
+                  conversa.ultima_mensagem_usuario = mensagem.usuario_id;
+                  conversa.ultima_mensagem_data = mensagem.created_at;
+                  conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+
+                  // Mensagens próprias não geram notificações.
+                  if (Number(mensagem.usuario_id) === Number(this.usuarioId)) {
+                      return;
+                  }
+
+                  const mesmoContexto =
+                      this.chatAberto &&
+                      this.chaveAtual() === this.chaveDaMensagem(mensagem);
+
+                  if (mesmoContexto) {
+                      // O histórico ainda está carregando: guarda para mesclar depois.
+                      if (this.carregandoMensagens) {
+                          this.eventosPendentes.push(mensagem);
+                          return;
+                      }
+
+                      if (this.mensagens.some(
+                          item => Number(item.id) === Number(mensagem.id)
+                      )) {
+                          return;
+                      }
+
+                      const estavaPertoDoFinal = this.estaPertoDoFinal();
+
+                      if (this.marcadorNovasMensagens.primeiraId !== null) {
+                          this.marcadorNovasMensagens.quantidade++;
+                      }
+
+                      this.adicionarMensagem(mensagem);
+
+                      if (estavaPertoDoFinal) {
+                          this.$nextTick(() => this.rolarHistorico(true));
+                      }
+
+                      // A mensagem foi exibida: avisa o servidor.
+                      this.marcarContextoAtualComoLido();
+
+                  } else {
+                      contexto.mensagens_nao_lidas =
+                          Number(contexto.mensagens_nao_lidas || 0) + 1;
+                  }
+
+                  this.atualizarTotalNaoLidas();
+              },
 
               async abrirConversa(conversa, assuntoId = null) {
-                const statusGeral =
-                    conversa.mensagens_gerais_status ||
-                    conversa.mensagens_gerais?.status ||
-                    'inativo';
+                  const statusGeral =
+                      conversa.mensagens_gerais_status ||
+                      conversa.mensagens_gerais?.status ||
+                      'inativo';
 
-                if (assuntoId === null && statusGeral !== 'ativo') {
-                    this.conversaSelecionada = null;
-                    this.chatIdAtivo = null;
-                    this.assuntoSelecionadoId = null;
-                    this.mensagens = [];
-                    this.salvarEstadoChat();
-                    return;
-                }
+                  if (assuntoId === null && statusGeral !== 'ativo') {
+                      this.conversaSelecionada = null;
+                      this.chatIdAtivo = null;
+                      this.assuntoSelecionadoId = null;
+                      this.mensagens = [];
+                      this.salvarEstadoChat();
+                      return;
+                  }
 
-                this.conversaSelecionada = conversa;
-                this.assuntoSelecionadoId =
-                    assuntoId === null ? null : Number(assuntoId);
+                  const numeroRequisicao = ++this.requisicaoMensagens;
 
-                this.cardNegociacaoAberto = false;
-                this.mensagens = [];
-                this.marcadorNovasMensagens = {
-                    primeiraId: null,
-                    quantidade: 0
-                };
-                this.erroMensagens = '';
-                this.carregandoMensagens = true;
-                this.chatIdAtivo = Number(conversa.chat_id);
-                this.salvarEstadoChat();
+                  this.conversaSelecionada = conversa;
+                  this.assuntoSelecionadoId =
+                      assuntoId === null ? null : Number(assuntoId);
 
-                const lista = this.$refs.listaMensagens;
+                  this.cardNegociacaoAberto = false;
+                  this.mensagens = [];
+                  this.marcadorNovasMensagens = { primeiraId: null, quantidade: 0 };
+                  this.erroMensagens = '';
+                  this.carregandoMensagens = true;
+                  this.chatIdAtivo = Number(conversa.chat_id);
+                  this.redistribuirPendentes(this.chaveAtual());
+                  this.salvarEstadoChat();
 
-                if (lista) {
-                    lista.style.visibility = 'hidden';
-                    lista.scrollTop = 0;
-                }
+                  const lista = this.$refs.listaMensagens;
 
-                try {
-                    const url = new URL(
-                        `/chat/${conversa.chat_id}/mensagens`,
-                        window.location.origin
-                    );
+                  if (lista) {
+                      lista.style.visibility = 'hidden';
+                      lista.scrollTop = 0;
+                  }
 
-                    if (this.assuntoSelecionadoId !== null) {
-                        url.searchParams.set(
-                            'assunto_chat_id',
-                            this.assuntoSelecionadoId
-                        );
-                    }
+                  try {
+                      const url = new URL(
+                          `/chat/${conversa.chat_id}/mensagens`,
+                          window.location.origin
+                      );
 
-                    const resposta = await fetch(url, {
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
+                      if (this.assuntoSelecionadoId !== null) {
+                          url.searchParams.set('assunto_chat_id', this.assuntoSelecionadoId);
+                      }
 
-                    const dados = await resposta.json();
+                      const resposta = await fetch(url, {
+                          headers: {
+                              'Accept': 'application/json',
+                              'X-Requested-With': 'XMLHttpRequest'
+                          }
+                      });
 
-                    if (!resposta.ok) {
-                        throw new Error(
-                            dados.message || 'Não foi possível carregar as mensagens.'
-                        );
-                    }
+                      const dados = await resposta.json();
 
-                    this.inscreverCanalGlobal(dados.chat_id);
-                    this.mensagens = dados.mensagens || [];
+                      // Outra conversa foi aberta enquanto esta carregava.
+                      if (numeroRequisicao !== this.requisicaoMensagens) return;
 
-                  this.marcadorNovasMensagens = {
-                      primeiraId: dados.primeira_mensagem_nao_lida_id
-                          ? Number(dados.primeira_mensagem_nao_lida_id)
-                          : null,
-  
-                      quantidade: Number(dados.mensagens_nao_lidas || 0)
-                  };
+                      if (!resposta.ok) {
+                          throw new Error(
+                              dados.message || 'Não foi possível carregar as mensagens.'
+                          );
+                      }
 
-                    // Zera somente o contador do contexto aberto.
-                    if (this.assuntoSelecionadoId === null) {
-                        if (conversa.mensagens_gerais) {
-                            conversa.mensagens_gerais.mensagens_nao_lidas = 0;
-                        }
-                    } else {
-                        const assunto = conversa.assuntos?.find(
-                            item => Number(item.id) === this.assuntoSelecionadoId
-                        );
+                      this.inscreverCanalGlobal(dados.chat_id);
+                      this.mensagens = dados.mensagens || [];
 
-                        if (assunto) {
-                            assunto.mensagens_nao_lidas = 0;
-                        }
-                    }
+                      this.marcadorNovasMensagens = {
+                          primeiraId: dados.primeira_mensagem_nao_lida_id
+                              ? Number(dados.primeira_mensagem_nao_lida_id)
+                              : null,
+                          quantidade: Number(dados.mensagens_nao_lidas || 0)
+                      };
 
-                    this.atualizarTotalNaoLidas();
+                      const mesclou = this.mesclarPendentes();
 
-                    this.$nextTick(() => this.rolarHistorico(true));
+                      // Zera somente o contador do contexto aberto.
+                      if (this.assuntoSelecionadoId === null) {
+                          if (conversa.mensagens_gerais) {
+                              conversa.mensagens_gerais.mensagens_nao_lidas = 0;
+                          }
+                      } else {
+                          const assunto = conversa.assuntos?.find(
+                              item => Number(item.id) === this.assuntoSelecionadoId
+                          );
 
-                } catch (erro) {
-                    console.error('Erro ao carregar mensagens:', erro);
-                    this.erroMensagens = erro.message;
-                } finally {
-                    this.carregandoMensagens = false;
-                }
-            },
+                          if (assunto) {
+                              assunto.mensagens_nao_lidas = 0;
+                          }
+                      }
+
+                      this.atualizarTotalNaoLidas();
+                      this.$nextTick(() => this.rolarHistorico(true));
+
+                      if (mesclou > 0) {
+                          this.marcarContextoAtualComoLido();
+                      }
+
+                  } catch (erro) {
+                      if (numeroRequisicao !== this.requisicaoMensagens) return;
+
+                      console.error('Erro ao carregar mensagens:', erro);
+                      this.erroMensagens = erro.message;
+                  } finally {
+                      if (numeroRequisicao === this.requisicaoMensagens) {
+                          this.carregandoMensagens = false;
+                      }
+                  }
+              },
 
               adicionarMensagem(mensagem) {
-                if (this.mensagens.some(
-                    item => Number(item.id) === Number(mensagem.id)
-                )) {
-                    return;
-                }
+                  if (this.mensagens.some(
+                      item => Number(item.id) === Number(mensagem.id)
+                  )) {
+                      return;
+                  }
 
-                this.mensagens.push(mensagem);
+                  this.mensagens.push(mensagem);
 
-                const conversa = this.conversas.find(
-                    item => Number(item.chat_id) === Number(mensagem.chat_id)
-                );
+                  const conversa = this.conversas.find(
+                      item => Number(item.chat_id) === Number(mensagem.chat_id)
+                  );
 
-                if (!conversa) return;
+                  if (!conversa) return;
 
-                const assuntoId = mensagem.assunto_chat_id
-                    ? Number(mensagem.assunto_chat_id)
-                    : null;
+                  const assuntoId = mensagem.assunto_chat_id
+                      ? Number(mensagem.assunto_chat_id)
+                      : null;
 
-                const contexto = assuntoId === null
-                    ? conversa.mensagens_gerais
-                    : conversa.assuntos?.find(
-                        item => Number(item.id) === assuntoId
-                    );
+                  const contexto = assuntoId === null
+                      ? conversa.mensagens_gerais
+                      : conversa.assuntos?.find(item => Number(item.id) === assuntoId);
 
-                if (contexto) {
-                    contexto.ultima_mensagem = mensagem.conteudo;
-                    contexto.ultima_mensagem_usuario = mensagem.usuario_id;
-                    contexto.ultima_mensagem_data = mensagem.created_at;
-                }
+                  if (contexto) {
+                      contexto.ultima_mensagem = mensagem.conteudo;
+                      contexto.ultima_mensagem_usuario = mensagem.usuario_id;
+                      contexto.ultima_mensagem_data = mensagem.created_at;
+                  }
 
-                conversa.ultima_mensagem = mensagem.conteudo;
-                conversa.ultima_mensagem_usuario = mensagem.usuario_id;
-                conversa.ultima_mensagem_data = mensagem.created_at;
-                conversa.ultima_mensagem_assunto_chat_id = assuntoId;
-            },
+                  conversa.ultima_mensagem = mensagem.conteudo;
+                  conversa.ultima_mensagem_usuario = mensagem.usuario_id;
+                  conversa.ultima_mensagem_data = mensagem.created_at;
+                  conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+              },
 
               async enviarMensagem() {
                   const conteudo = this.mensagemNova.trim();
@@ -1017,30 +1093,28 @@
 
                       this.adicionarMensagem(dados.mensagem);
 
-                    // O usuário respondeu: remove o divisor.
-                    this.marcadorNovasMensagens = {
-                        primeiraId: null,
-                        quantidade: 0
-                    };
+                      // O usuário respondeu: remove o divisor.
+                      this.marcadorNovasMensagens = { primeiraId: null, quantidade: 0 };
 
-                    // Zera as mensagens pendentes desse contexto.
-                    if (this.assuntoSelecionadoId === null) {
-                        if (this.conversaSelecionada.mensagens_gerais) {
-                            this.conversaSelecionada.mensagens_gerais.mensagens_nao_lidas = 0;
-                        }
-                    } else {
-                        const assunto = this.conversaSelecionada.assuntos?.find(
-                            item => Number(item.id) === Number(this.assuntoSelecionadoId)
-                        );
+                      if (this.assuntoSelecionadoId === null) {
+                          if (this.conversaSelecionada.mensagens_gerais) {
+                              this.conversaSelecionada.mensagens_gerais.mensagens_nao_lidas = 0;
+                          }
+                      } else {
+                          const assunto = this.conversaSelecionada.assuntos?.find(
+                              item => Number(item.id) === Number(this.assuntoSelecionadoId)
+                          );
 
-                        if (assunto) {
-                            assunto.mensagens_nao_lidas = 0;
-                        }
-                    }
+                          if (assunto) {
+                              assunto.mensagens_nao_lidas = 0;
+                          }
+                      }
 
-                    this.atualizarTotalNaoLidas();
+                      this.atualizarTotalNaoLidas();
+                      this.mensagemNova = '';
 
-                    this.mensagemNova = '';
+                      // Ao responder, tudo o que está na tela foi visto.
+                      this.marcarContextoAtualComoLido();
 
                       this.$nextTick(() => this.rolarHistorico(true));
 
@@ -1052,208 +1126,188 @@
                   }
               },
 
-            async marcarContextoAtualComoLido() {
-                if (!this.conversaSelecionada) return;
+              // Avisa o servidor do maior ID que o usuário está vendo.
+              async marcarContextoAtualComoLido() {
+                  if (!this.conversaSelecionada || this.mensagens.length === 0) return;
 
-                const chatId = this.conversaSelecionada.chat_id;
-                const assuntoId = this.assuntoSelecionadoId;
+                  const chatId = this.conversaSelecionada.chat_id;
+                  const assuntoId = this.assuntoSelecionadoId;
+                  const ateId = Math.max(...this.mensagens.map(item => Number(item.id)));
 
-                const url = new URL(
-                    `/chat/${chatId}/mensagens`,
-                    window.location.origin
-                );
+                  try {
+                      const resposta = await fetch(`/chat/${chatId}/lidas`, {
+                          method: 'POST',
+                          // Garante que o aviso chegue mesmo se a página for trocada.
+                          keepalive: true,
+                          headers: {
+                              'Content-Type': 'application/json',
+                              'Accept': 'application/json',
+                              'X-CSRF-TOKEN': this.csrfToken,
+                              'X-Requested-With': 'XMLHttpRequest'
+                          },
+                          body: JSON.stringify({ ate_id: ateId, assunto_chat_id: assuntoId })
+                      });
 
-                if (assuntoId !== null) {
-                    url.searchParams.set('assunto_chat_id', assuntoId);
-                }
-
-                try {
-                    const resposta = await fetch(url, {
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        }
-                    });
-
-                    if (!resposta.ok) {
-                        throw new Error('Não foi possível atualizar a leitura.');
-                    }
-
-                    // Limpa o divisor da visualização atual.
-                    this.marcadorNovasMensagens = {
-                        primeiraId: null,
-                        quantidade: 0
-                    };
-
-                    // Zera somente o contador deste contexto.
-                    if (assuntoId === null) {
-                        this.conversaSelecionada.mensagens_gerais.mensagens_nao_lidas = 0;
-                    } else {
-                        const assunto = this.conversaSelecionada.assuntos?.find(
-                            item => Number(item.id) === Number(assuntoId)
-                        );
-
-                        if (assunto) {
-                            assunto.mensagens_nao_lidas = 0;
-                        }
-                    }
-
-                    this.atualizarTotalNaoLidas();
-
-                } catch (erro) {
-                    console.error('Erro ao marcar mensagens como lidas:', erro);
-                }
-            },
+                      if (!resposta.ok) {
+                          throw new Error('Não foi possível atualizar a leitura.');
+                      }
+                  } catch (erro) {
+                      console.error('Erro ao marcar mensagens como lidas:', erro);
+                  }
+              },
 
               async voltarConversas() {
-                    await this.marcarContextoAtualComoLido();
+                  await this.marcarContextoAtualComoLido();
 
-                    this.conversaSelecionada = null;
-                    this.chatIdAtivo = null;
-                    this.assuntoSelecionadoId = null;
-                    this.mensagens = [];
+                  this.requisicaoMensagens++;
+                  this.carregandoMensagens = false;
+                  this.redistribuirPendentes();
 
-                    this.marcadorNovasMensagens = {
-                        primeiraId: null,
-                        quantidade: 0
-                    };
+                  this.conversaSelecionada = null;
+                  this.chatIdAtivo = null;
+                  this.assuntoSelecionadoId = null;
+                  this.mensagens = [];
+                  this.marcadorNovasMensagens = { primeiraId: null, quantidade: 0 };
+                  this.erroMensagens = '';
+                  this.cardNegociacaoAberto = false;
 
-                    this.erroMensagens = '';
-                    this.cardNegociacaoAberto = false;
-
-                    this.salvarEstadoChat();
-                },
+                  this.atualizarTotalNaoLidas();
+                  this.salvarEstadoChat();
+              },
 
               estaPertoDoFinal() {
-                const lista = this.$refs.listaMensagens;
+                  const lista = this.$refs.listaMensagens;
 
-                if (!lista) return true;
+                  if (!lista) return true;
 
-                const distancia =
-                    lista.scrollHeight - lista.scrollTop - lista.clientHeight;
+                  const distancia =
+                      lista.scrollHeight - lista.scrollTop - lista.clientHeight;
 
-                // Considera próximo do final quando estiver a até 120px.
-                return distancia <= 120;
-            },
+                  return distancia <= 120;
+              },
 
               rolarHistorico(forcar = false) {
-                const lista = this.$refs.listaMensagens;
+                  const lista = this.$refs.listaMensagens;
 
-                if (!lista) return;
+                  if (!lista) return;
 
-                if (forcar) {
-                    lista.scrollTop = lista.scrollHeight;
-                }
+                  if (forcar) {
+                      lista.scrollTop = lista.scrollHeight;
+                  }
 
-                lista.style.visibility = 'visible';
-            },
+                  lista.style.visibility = 'visible';
+              },
 
-            textoPrevia(contexto) {
-                if (!contexto) return 'Nenhuma mensagem ainda';
+              textoPrevia(contexto) {
+                  if (!contexto) return 'Nenhuma mensagem ainda';
 
-                const mensagem = contexto.ultima_mensagem
-                    || 'Nenhuma mensagem ainda';
+                  const mensagem = contexto.ultima_mensagem || 'Nenhuma mensagem ainda';
 
-                return Number(contexto.ultima_mensagem_usuario) === Number(this.usuarioId)
-                    ? `Você: ${mensagem}`
-                    : mensagem;
-            },
+                  return Number(contexto.ultima_mensagem_usuario) === Number(this.usuarioId)
+                      ? `Você: ${mensagem}`
+                      : mensagem;
+              },
 
-            formatarHoraLista(data) {
-                if (!data) return '';
+              formatarHoraLista(data) {
+                  if (!data) return '';
 
-                const dataMensagem = new Date(data);
+                  const dataMensagem = new Date(data);
 
-                if (isNaN(dataMensagem.getTime())) return '';
+                  if (isNaN(dataMensagem.getTime())) return '';
 
-                const agora = new Date();
+                  const agora = new Date();
 
-                const mesmaData =
-                    dataMensagem.toDateString() === agora.toDateString();
+                  if (dataMensagem.toDateString() === agora.toDateString()) {
+                      return dataMensagem.toLocaleTimeString('pt-BR', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                      });
+                  }
 
-                if (mesmaData) {
-                    return dataMensagem.toLocaleTimeString('pt-BR', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    });
-                }
+                  const ontem = new Date();
+                  ontem.setDate(ontem.getDate() - 1);
 
-                const ontem = new Date();
-                ontem.setDate(ontem.getDate() - 1);
+                  if (dataMensagem.toDateString() === ontem.toDateString()) {
+                      return 'Ontem';
+                  }
 
-                if (dataMensagem.toDateString() === ontem.toDateString()) {
-                    return 'Ontem';
-                }
+                  return dataMensagem.toLocaleDateString('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit'
+                  });
+              },
 
-                return dataMensagem.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit'
-                });
-            },
+              itensCaixaEntrada() {
+                  const itens = [];
 
-            itensCaixaEntrada() {
-                const itens = [];
+                  this.conversas.forEach(conversa => {
+                      const geral = conversa.mensagens_gerais || {};
 
-                this.conversas.forEach(conversa => {
-                    const geral = conversa.mensagens_gerais || {};
+                      const statusGeral =
+                          conversa.mensagens_gerais_status || geral.status || 'inativo';
 
-                    const statusGeral =
-                    conversa.mensagens_gerais_status || geral.status || 'inativo';
+                      if (statusGeral === 'ativo') {
+                          itens.push({
+                              chave: `${conversa.chat_id}-geral`,
+                              conversa: conversa,
+                              assuntoId: null,
+                              participante: conversa.participante,
+                              titulo: 'Mensagens gerais',
+                              imagem: null,
+                              contexto: geral,
+                              data: geral.ultima_mensagem_data,
+                              naoLidas: Number(geral.mensagens_nao_lidas || 0),
+                          });
+                      }
 
-                if (statusGeral === 'ativo') {
-                    itens.push({
-                        chave: `${conversa.chat_id}-geral`,
-                        conversa: conversa,
-                        assuntoId: null,
-                        participante: conversa.participante,
-                        titulo: 'Mensagens gerais',
-                        imagem: null,
-                        contexto: geral,
-                        data: geral.ultima_mensagem_data,
-                        naoLidas: Number(geral.mensagens_nao_lidas || 0),
-                    });
-                }
+                      (conversa.assuntos || []).forEach(assunto => {
+                          itens.push({
+                              chave: `${conversa.chat_id}-assunto-${assunto.id}`,
+                              conversa: conversa,
+                              assuntoId: Number(assunto.id),
+                              participante: conversa.participante,
+                              titulo: assunto.produtos?.[0]?.nome || assunto.titulo,
+                              imagem: assunto.produtos?.[0]?.imagem || null,
+                              contexto: assunto,
+                              data: assunto.ultima_mensagem_data,
+                              naoLidas: Number(assunto.mensagens_nao_lidas || 0),
+                          });
+                      });
+                  });
 
-                    (conversa.assuntos || []).forEach(assunto => {
-                        itens.push({
-                            chave: `${conversa.chat_id}-assunto-${assunto.id}`,
-                            conversa: conversa,
-                            assuntoId: Number(assunto.id),
-                            participante: conversa.participante,
-                            titulo: assunto.produtos?.[0]?.nome || assunto.titulo,
-                            imagem: assunto.produtos?.[0]?.imagem || null,
-                            contexto: assunto,
-                            data: assunto.ultima_mensagem_data,
-                            naoLidas: Number(assunto.mensagens_nao_lidas || 0),
-                        });
-                    });
-                });
+                  return itens.sort((a, b) => {
+                      const dataA = a.data ? new Date(a.data).getTime() : 0;
+                      const dataB = b.data ? new Date(b.data).getTime() : 0;
 
-                return itens.sort((a, b) => {
-                    const dataA = a.data ? new Date(a.data).getTime() : 0;
-                    const dataB = b.data ? new Date(b.data).getTime() : 0;
+                      return dataB - dataA;
+                  });
+              },
 
-                    return dataB - dataA;
-                });
-            },
+              formatarDataHora(data) {
+                  if (!data) return '';
 
-            formatarDataHora(data) {
-                if (!data) return '';
+                  const dataMensagem = new Date(data);
 
-                const dataMensagem = new Date(data);
+                  if (isNaN(dataMensagem.getTime())) return '';
 
-                if (isNaN(dataMensagem.getTime())) return '';
+                  return dataMensagem.toLocaleString('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: false
+                  }).replace(',', ' às');
+              }
+          };
+      };
+      </script>
 
-                return dataMensagem.toLocaleString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false
-                }).replace(',', ' às');
-            }
-            }"
+      <div
+          id="copav-chat-global"
+          class="fixed bottom-5 right-5 z-100"
+          x-data="chatFlutuante()"
+          x-init="inicializarChat()"
           x-cloak
       >
           <!-- Botão flutuante -->
@@ -1545,10 +1599,10 @@
                           class="rounded-lg bg-red-50 p-3 text-center text-sm text-red-600"
                           x-text="erroMensagens"
                       ></div>
-            
+
                       <template x-for="mensagem in mensagens" :key="mensagem.id">
                           <div class="w-full">
-  
+
                               <!-- Divisor de novas mensagens -->
                               <div
                                   x-show="
@@ -1558,15 +1612,15 @@
                                   class="flex items-center gap-3 py-3"
                               >
                                   <div class="h-px flex-1 bg-[#236350]"></div>
-  
-                                  <span class="flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded-full border 	border-[#236350]/20 bg-[#E5EFEA] px-2 text-[10px] font-bold text-[#1B4D3E]">
+
+                                  <span class="flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-2 text-[10px] font-bold text-[#1B4D3E]">
                                       Novas mensagens:
                                       <span x-text="marcadorNovasMensagens.quantidade"></span>
                                   </span>
-  
+
                                   <div class="h-px flex-1 bg-[#236350]"></div>
                               </div>
-  
+
                               <!-- Mensagem -->
                               <div
                                   class="flex"
@@ -1584,7 +1638,7 @@
                                           class="whitespace-pre-wrap wrap-break-words text-sm"
                                           x-text="mensagem.conteudo"
                                       ></p>
-  
+
                                       <p
                                           class="mt-1 text-right text-[10px] font-medium text-gray-500"
                                           x-text="formatarDataHora(mensagem.created_at)"
