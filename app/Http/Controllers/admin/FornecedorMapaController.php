@@ -43,53 +43,34 @@ class FornecedorMapaController extends Controller
 
     private function resolverCoordenadas(Fornecedor $fornecedor): ?array
     {
-        if (! empty($fornecedor->latitude) && ! empty($fornecedor->longitude)) {
+        if (!is_null($fornecedor->latitude) && !is_null($fornecedor->longitude)) {
             return [
                 'lat' => (float) $fornecedor->latitude,
                 'lng' => (float) $fornecedor->longitude,
             ];
         }
 
-        $consultas = [];
+        $partes = array_filter([
+            $fornecedor->endereco,
+            $fornecedor->cidade,
+            $fornecedor->estado,
+            'Brasil',
+        ]);
 
-        if (! empty($fornecedor->endereco) && (! empty($fornecedor->cidade) || ! empty($fornecedor->estado))) {
-            $consultas[] = implode(', ', array_filter([
-                $fornecedor->endereco,
-                $fornecedor->cidade,
-                $fornecedor->estado,
-                'Brasil',
-            ]));
+        if (count($partes) <= 1) {
+            return null;
         }
 
-        if (! empty($fornecedor->cidade) || ! empty($fornecedor->estado)) {
-            $consultas[] = implode(', ', array_filter([
-                $fornecedor->cidade,
-                $fornecedor->estado,
-                'Brasil',
-            ]));
-        }
+        $enderecoTexto = implode(', ', $partes);
+        $cacheKey = 'osm_geocode_v2_' . md5(mb_strtolower(trim($enderecoTexto)));
 
-        foreach ($consultas as $textoBusca) {
-            $resultado = $this->buscarNoNominatim($textoBusca);
-            if ($resultado !== null) {
-                return $resultado;
-            }
-        }
-
-        return null;
-    }
-
-    private function buscarNoNominatim(string $textoBusca): ?array
-    {
-        $cacheKey = 'osm_geocode_v2_' . md5(mb_strtolower(trim($textoBusca)));
-
-        return Cache::remember($cacheKey, now()->addDays(30), function () use ($textoBusca) {
+        return Cache::remember($cacheKey, now()->addDays(30), function () use ($enderecoTexto) {
             try {
                 $resposta = Http::withHeaders([
                     'User-Agent' => 'SiteCopavMarketplace/1.0 (admin@sitecopav.com)',
                     'Accept-Language' => 'pt-BR,pt;q=0.9',
                 ])->timeout(8)->get('https://nominatim.openstreetmap.org/search', [
-                    'q' => $textoBusca,
+                    'q' => $enderecoTexto,
                     'format' => 'json',
                     'limit' => 1,
                     'countrycodes' => 'br',
@@ -97,7 +78,7 @@ class FornecedorMapaController extends Controller
 
                 if ($resposta->successful()) {
                     $dados = $resposta->json();
-                    if (! empty($dados[0]['lat']) && ! empty($dados[0]['lon'])) {
+                    if (!empty($dados[0]['lat']) && !empty($dados[0]['lon'])) {
                         return [
                             'lat' => (float) $dados[0]['lat'],
                             'lng' => (float) $dados[0]['lon'],

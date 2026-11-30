@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Fornecedor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class FornecedorController extends Controller
 {
@@ -39,30 +40,46 @@ class FornecedorController extends Controller
         }
 
         $dados = $request->validate([
-            'nome' => 'required|string|max:255',
-            'documento' => 'required|string|max:255|unique:fornecedores,documento',
-            'telefone' => 'required|string|max:255',
-            'descricao' => 'nullable|string',
-            'endereco' => 'required|string|max:255',
-            'cidade' => 'required|string|max:255',
-            'estado' => 'required|string|size:2',
+            'nome' => ['required', 'string', 'max:255'],
+            'documento' => ['required', 'string', 'max:255', 'unique:fornecedores,documento'],
+            'telefone' => ['required', 'string', 'max:255'],
+            'descricao' => ['nullable', 'string'],
+            'endereco' => ['required', 'string', 'max:255'],
+            'cidade' => ['required', 'string', 'max:255'],
+            'estado' => ['required', 'string', 'size:2'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
         $dados['user_id'] = $user->id;
         $dados['status'] = 'ativo';
-        $dados['estado'] = strtoupper($dados['estado']);
+        $dados['estado'] = strtoupper(trim($dados['estado']));
 
-        Fornecedor::create($dados);
+        if (empty($dados['latitude']) || empty($dados['longitude'])) {
+            $coords = $this->geocodificarEndereco(
+                $dados['endereco'] ?? null,
+                $dados['cidade'] ?? null,
+                $dados['estado'] ?? null
+            );
+
+            if ($coords) {
+                $dados['latitude'] = $coords['lat'];
+                $dados['longitude'] = $coords['lng'];
+            }
+        }
+
+        $fornecedor = Fornecedor::create($dados);
 
         if (! $user->isAdmin()) {
-            $user->update(['user_type' => 'fornecedor']);
+            $user->forceFill(['user_type' => 'fornecedor'])->save();
         }
 
         $user->unsetRelation('fornecedor');
+        auth()->setUser($user->fresh());
 
         return redirect()
-            ->route('ofertas.create')
-            ->with('sucesso', 'Fornecedor cadastrado com sucesso! Agora você pode criar sua oferta.');
+            ->route('fornecedores.show', $fornecedor)
+            ->with('sucesso', 'Fornecedor cadastrado com sucesso! Agora você pode gerenciar seu perfil e ofertas.');
     }
 
     public function show(Fornecedor $fornecedor)
@@ -107,7 +124,7 @@ class FornecedorController extends Controller
     {
         if (
             auth()->id() !== $fornecedor->user_id &&
-            ! auth()->user()->isAdmin()
+            ! auth()->user()?->isAdmin()
         ) {
             abort(403);
         }
@@ -122,38 +139,56 @@ class FornecedorController extends Controller
     {
         if (
             auth()->id() !== $fornecedor->user_id &&
-            ! auth()->user()->isAdmin()
+            ! auth()->user()?->isAdmin()
         ) {
             abort(403);
         }
 
         $dados = $request->validate([
-            'nome' => 'required|string|max:255',
-            'documento' => 'required|string|max:255|unique:fornecedores,documento,' . $fornecedor->id,
-            'telefone' => 'required|string|max:255',
-            'descricao' => 'nullable|string',
-            'endereco' => 'required|string|max:255',
-            'cidade' => 'required|string|max:255',
-            'estado' => 'required|string|size:2',
-            'categorias' => 'nullable|array',
-            'categorias.*' => 'integer|exists:categorias,id',
+            'nome' => ['required', 'string', 'max:255'],
+            'documento' => ['required', 'string', 'max:30'],
+            'telefone' => ['required', 'string', 'max:30'],
+            'descricao' => ['nullable', 'string', 'max:2000'],
+            'endereco' => ['required', 'string', 'max:255'],
+            'cidade' => ['required', 'string', 'max:120'],
+            'estado' => ['required', 'string', 'size:2'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'categorias' => ['nullable', 'array'],
+            'categorias.*' => ['integer', 'exists:categorias,id'],
         ]);
 
-        $dados['estado'] = strtoupper($dados['estado']);
+        $dados['estado'] = strtoupper(trim($dados['estado']));
+
+        if (empty($dados['latitude']) || empty($dados['longitude'])) {
+            $coords = $this->geocodificarEndereco(
+                $dados['endereco'] ?? null,
+                $dados['cidade'] ?? null,
+                $dados['estado'] ?? null
+            );
+
+            if ($coords) {
+                $dados['latitude'] = $coords['lat'];
+                $dados['longitude'] = $coords['lng'];
+            }
+        }
 
         $fornecedor->update($dados);
-        $fornecedor->categorias()->sync($dados['categorias'] ?? []);
+
+        if (method_exists($fornecedor, 'categorias')) {
+            $fornecedor->categorias()->sync($dados['categorias'] ?? []);
+        }
 
         return redirect()
             ->route('fornecedores.show', $fornecedor)
-            ->with('sucesso', 'Fornecedor atualizado com sucesso!');
+            ->with('sucesso', 'Cadastro e localização do fornecedor atualizados com sucesso!');
     }
 
     public function destroy(Fornecedor $fornecedor)
     {
         if (
             auth()->id() !== $fornecedor->user_id &&
-            ! auth()->user()->isAdmin()
+            ! auth()->user()?->isAdmin()
         ) {
             abort(403);
         }
@@ -163,5 +198,36 @@ class FornecedorController extends Controller
         return redirect()
             ->route('fornecedores.index')
             ->with('sucesso', 'Fornecedor excluído com sucesso!');
+    }
+
+    private function geocodificarEndereco(?string $endereco, ?string $cidade, ?string $estado): ?array
+    {
+        $partes = array_filter([$endereco, $cidade, $estado, 'Brasil']);
+        if (count($partes) <= 1) {
+            return null;
+        }
+
+        try {
+            $resposta = Http::withHeaders([
+                'User-Agent' => 'SiteCopavMarketplace/1.0 (contato@sitecopav.com)',
+                'Accept-Language' => 'pt-BR,pt;q=0.9',
+            ])->timeout(6)->get('https://nominatim.openstreetmap.org/search', [
+                'q' => implode(', ', $partes),
+                'format' => 'json',
+                'limit' => 1,
+                'countrycodes' => 'br',
+            ]);
+
+            if ($resposta->successful() && ! empty($resposta->json()[0]['lat']) && ! empty($resposta->json()[0]['lon'])) {
+                return [
+                    'lat' => (float) $resposta->json()[0]['lat'],
+                    'lng' => (float) $resposta->json()[0]['lon'],
+                ];
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return null;
     }
 }

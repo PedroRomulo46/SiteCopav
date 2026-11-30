@@ -26,7 +26,7 @@ use App\Http\Controllers\Admin\FornecedorMapaController;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Ofertas públicas (index e show; create/store/edit/update/destroy protegidos abaixo)
-Route::resource('ofertas', OfertaController::class)->only(['index', 'show']);
+Route::get('/ofertas', [OfertaController::class, 'index'])->name('ofertas.index');
 
 // Categorias públicas (index e show apenas para ID numérico)
 Route::resource('categorias', CategoriaController::class)
@@ -130,7 +130,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/meus-produtos', [ProdutoController::class, 'meusProdutos'])->name('produtos.meus');
         Route::resource('produtos', ProdutoController::class)->parameters(['produtos' => 'produto']);
 
-        Route::resource('ofertas', OfertaController::class)->except(['index', 'show']);
+        Route::get('/ofertas/create', [OfertaController::class, 'create'])->name('ofertas.create');
+        Route::post('/ofertas', [OfertaController::class, 'store'])->name('ofertas.store');
+        Route::get('/ofertas/{oferta}/edit', [OfertaController::class, 'edit'])->name('ofertas.edit');
+        Route::match(['put', 'patch'], '/ofertas/{oferta}', [OfertaController::class, 'update'])->name('ofertas.update');
+        Route::delete('/ofertas/{oferta}', [OfertaController::class, 'destroy'])->name('ofertas.destroy');
+
         Route::resource('ofertas-diretas', OfertaDiretaController::class);
     });
 
@@ -157,6 +162,9 @@ Route::middleware('auth')->group(function () {
             ->name('categorias.sugerir.recusar');
     });
 });
+
+// Rota pública show de ofertas declarada após /ofertas/create para não conflitar com 'create'
+Route::get('/ofertas/{oferta}', [OfertaController::class, 'show'])->name('ofertas.show');
 
 // Rota show de demandas após /demandas/create para não conflitar com 'create'
 Route::middleware('auth')->get('/demandas/{demanda}', [DemandaController::class, 'show'])->name('demandas.show');

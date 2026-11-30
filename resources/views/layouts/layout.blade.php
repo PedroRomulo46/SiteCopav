@@ -31,7 +31,7 @@
     @php
         $usuarioLayout = auth()->user();
         $isAdminLayout = auth()->check() && $usuarioLayout->isAdmin();
-        $isFornecedorLayout = auth()->check() && $usuarioLayout->isFornecedor();
+        $isFornecedorLayout = auth()->check() && ($usuarioLayout->isFornecedor() || $usuarioLayout->fornecedor !== null);
         $podeGerenciarDemandasLayout = auth()->check() && $usuarioLayout->podeGerenciarDemandas();
     @endphp
 
@@ -1613,7 +1613,7 @@
                           rows="1"
                           maxlength="5000"
                           placeholder="Digite sua mensagem..."
-                          class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm !text-gray-800 placeholder:text-gray-400 caret-[#236350] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350]"
+                          class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#236350] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350]"
                       ></textarea>
 
                       <button
