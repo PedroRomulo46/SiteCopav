@@ -239,24 +239,49 @@
 
         {{-- OPENSTREETMAP --}}
         <div x-show="abaAtiva === 'mapa'" x-cloak class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gray-50 dark:bg-[#161f30] p-4 rounded-xl border border-gray-200 dark:border-[#273449]">
-                <div>
-                    <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">
-                        Arraste o ícone para definir a localização exata
-                    </h2>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Você também pode clicar em qualquer ponto do mapa. Depois clique em <strong>Salvar alterações</strong>.
-                    </p>
+            <div class="bg-gray-50 dark:bg-[#161f30] p-4 rounded-xl border border-gray-200 dark:border-[#273449]">
+                <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100">
+                    Pesquise a cidade e arraste o ícone para definir a localização exata
+                </h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Você também pode clicar em qualquer ponto do mapa. Depois clique em <strong>Salvar alterações</strong>.
+                </p>
+            </div>
+
+            {{-- Busca por cidade --}}
+            <div class="relative">
+                <label for="busca-cidade-mapa" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                    Pesquisar cidade
+                </label>
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <input
+                            id="busca-cidade-mapa"
+                            type="text"
+                            autocomplete="off"
+                            placeholder="Digite o nome da cidade (ex: Mossoró, Fortaleza, Natal)..."
+                            oninput="agendarBuscaCidade()"
+                            onkeydown="if (event.key === 'Enter') { event.preventDefault(); pesquisarCidadeNoMapa(true); }"
+                            class="p-2.5 pr-9 w-full rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border border-gray-300 dark:border-[#273449] shadow-xs outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400"
+                        >
+                        <span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-lg text-gray-400">
+                            search
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="pesquisarCidadeNoMapa(true)"
+                        class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold bg-[#236350] hover:bg-[#1b4d3e] text-white shrink-0 cursor-pointer transition-colors"
+                    >
+                        Ir para cidade
+                    </button>
                 </div>
 
-                <button
-                    type="button"
-                    onclick="buscarPorEnderecoNoMapa()"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#111827] text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer transition-colors"
-                >
-                    <span class="material-symbols-outlined text-base leading-none text-[#236350] dark:text-emerald-400">my_location</span>
-                    <span>Buscar pelo endereço</span>
-                </button>
+                {{-- Lista de sugestões de cidades --}}
+                <ul
+                    id="resultados-cidade-mapa"
+                    class="hidden absolute left-0 right-0 mt-1 bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl shadow-lg max-h-56 overflow-y-auto z-30 divide-y divide-gray-100 dark:divide-[#273449]"
+                ></ul>
             </div>
 
             <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-[#273449] shadow-xs">
@@ -300,6 +325,7 @@
     <script>
         let mapaEdit = null;
         let marcadorEdit = null;
+        let timerBuscaCidade = null;
 
         function atualizarCamposCoordenadas(lat, lng) {
             const latFixed = Number(lat).toFixed(7);
@@ -316,6 +342,9 @@
 
         function inicializarMapaEdit() {
             if (mapaEdit) return;
+
+            const containerMapa = document.getElementById('mapa-editar-fornecedor');
+            if (!containerMapa || typeof L === 'undefined') return;
 
             const latSalva = parseFloat(document.getElementById('latitude')?.value);
             const lngSalva = parseFloat(document.getElementById('longitude')?.value);
@@ -346,54 +375,130 @@
                 marcadorEdit.setLatLng(e.latlng);
                 atualizarCamposCoordenadas(e.latlng.lat, e.latlng.lng);
             });
+
+            document.addEventListener('click', function (e) {
+                const input = document.getElementById('busca-cidade-mapa');
+                const lista = document.getElementById('resultados-cidade-mapa');
+                if (lista && !lista.contains(e.target) && e.target !== input) {
+                    lista.classList.add('hidden');
+                }
+            });
         }
 
         window.recalcularMapaFornecedor = function () {
             inicializarMapaEdit();
             setTimeout(() => {
                 mapaEdit?.invalidateSize();
-            }, 60);
+            }, 80);
         };
 
-        async function buscarPorEnderecoNoMapa() {
-            inicializarMapaEdit();
+        window.agendarBuscaCidade = function () {
+            clearTimeout(timerBuscaCidade);
+            const termo = document.getElementById('busca-cidade-mapa')?.value?.trim() || '';
+            const lista = document.getElementById('resultados-cidade-mapa');
 
-            const endereco = document.getElementById('endereco')?.value?.trim() || '';
-            const cidade = document.getElementById('cidade')?.value?.trim() || '';
-            const estado = document.getElementById('estado')?.value?.trim() || '';
-            const statusEl = document.getElementById('status-busca-mapa');
-
-            const partes = [endereco, cidade, estado, 'Brasil'].filter(Boolean);
-            if (partes.length <= 1) {
-                if (statusEl) statusEl.textContent = 'Preencha endereço, cidade ou estado na aba Dados.';
+            if (termo.length < 2) {
+                if (lista) lista.classList.add('hidden');
                 return;
             }
 
-            if (statusEl) statusEl.textContent = 'Buscando localização...';
+            timerBuscaCidade = setTimeout(() => {
+                window.pesquisarCidadeNoMapa(false);
+            }, 350);
+        };
+
+        window.pesquisarCidadeNoMapa = async function (selecionarPrimeiraSeEnter = false) {
+            inicializarMapaEdit();
+
+            const inputBusca = document.getElementById('busca-cidade-mapa');
+            const lista = document.getElementById('resultados-cidade-mapa');
+            const statusEl = document.getElementById('status-busca-mapa');
+            const termo = inputBusca?.value?.trim() || '';
+
+            if (!termo) return;
+
+            if (statusEl) statusEl.textContent = 'Buscando cidade...';
 
             try {
-                const query = encodeURIComponent(partes.join(', '));
-                const resp = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1&countrycodes=br`, {
-                    headers: { 'Accept-Language': 'pt-BR,pt;q=0.9' }
-                });
+                const query = encodeURIComponent(`${termo}, Brasil`);
+                const resp = await fetch(
+                    `https://nominatim.openstreetmap.org/search?q=${query}&format=json&addressdetails=1&limit=5&countrycodes=br`,
+                    {
+                        headers: {
+                            'Accept': 'application/json',
+                            'Accept-Language': 'pt-BR,pt;q=0.9'
+                        }
+                    }
+                );
                 const dados = await resp.json();
 
-                if (Array.isArray(dados) && dados.length > 0) {
-                    const lat = parseFloat(dados[0].lat);
-                    const lng = parseFloat(dados[0].lon);
-
-                    mapaEdit.setView([lat, lng], 15, { animate: true });
-                    marcadorEdit.setLatLng([lat, lng]);
-                    atualizarCamposCoordenadas(lat, lng);
-                    if (statusEl) statusEl.textContent = 'Localização encontrada! Ajuste o pino se necessário.';
-                } else if (statusEl) {
-                    statusEl.textContent = 'Endereço não encontrado. Arraste o pino diretamente no mapa.';
+                if (!Array.isArray(dados) || dados.length === 0) {
+                    if (lista) lista.classList.add('hidden');
+                    if (statusEl) statusEl.textContent = 'Cidade não encontrada.';
+                    return;
                 }
-            } catch (err) {
-                if (statusEl) statusEl.textContent = 'Não foi possível buscar. Arraste o pino no mapa.';
+
+                if (selecionarPrimeiraSeEnter) {
+                    selecionarCidade(dados[0]);
+                    return;
+                }
+
+                if (!lista) return;
+                lista.innerHTML = '';
+
+                dados.forEach((item) => {
+                    const addr = item.address || {};
+                    const nomeCidade = addr.city || addr.town || addr.village || addr.municipality || item.name || termo;
+                    const estadoRaw = addr['ISO3166-2-lvl4'] || '';
+                    const uf = estadoRaw.includes('-') ? estadoRaw.split('-')[1] : '';
+
+                    const li = document.createElement('li');
+                    li.className = 'px-3.5 py-2.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 cursor-pointer transition-colors';
+                    li.innerHTML = `
+                        <div class="font-semibold text-gray-900 dark:text-gray-100">${nomeCidade}${uf ? ` - ${uf.toUpperCase()}` : ''}</div>
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${item.display_name}</div>
+                    `;
+                    li.addEventListener('click', () => selecionarCidade(item));
+                    lista.appendChild(li);
+                });
+
+                lista.classList.remove('hidden');
+                if (statusEl) statusEl.textContent = 'Selecione uma cidade na lista.';
+            } catch (_) {
+                if (statusEl) statusEl.textContent = 'Erro ao pesquisar cidade.';
             }
+        };
+
+        function selecionarCidade(item) {
+            const lista = document.getElementById('resultados-cidade-mapa');
+            const inputBusca = document.getElementById('busca-cidade-mapa');
+            const statusEl = document.getElementById('status-busca-mapa');
+
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            const addr = item.address || {};
+            const nomeCidade = addr.city || addr.town || addr.village || addr.municipality || item.name || '';
+            const estadoRaw = addr['ISO3166-2-lvl4'] || '';
+            const uf = estadoRaw.includes('-') ? estadoRaw.split('-')[1] : '';
+
+            if (mapaEdit) {
+                mapaEdit.setView([lat, lng], 13, { animate: true });
+                setTimeout(() => mapaEdit.invalidateSize(), 100);
+            }
+            if (marcadorEdit) {
+                marcadorEdit.setLatLng([lat, lng]);
+            }
+            atualizarCamposCoordenadas(lat, lng);
+
+            const inputCidade = document.getElementById('cidade');
+            const inputEstado = document.getElementById('estado');
+            if (inputCidade && nomeCidade) inputCidade.value = nomeCidade;
+            if (inputEstado && uf) inputEstado.value = uf.toUpperCase();
+            if (inputBusca) inputBusca.value = uf ? `${nomeCidade} - ${uf.toUpperCase()}` : nomeCidade;
+
+            if (lista) lista.classList.add('hidden');
+            if (statusEl) statusEl.textContent = 'Mapa centralizado na cidade! Arraste o pino para o ponto exato.';
         }
     </script>
 @endpush
-
 @endsection

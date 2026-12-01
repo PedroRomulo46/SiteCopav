@@ -403,17 +403,22 @@
                 </p>
             </div>
 
-            <div class="flex justify-start shrink-0">
-                <label class="sr-only" for="ordenar-vitrine">
-                    Ordenar lotes
-                </label>
+        <div class="relative flex justify-start shrink-0">
+            <label class="sr-only" for="ordenar-vitrine">
+                Ordenar lotes
+            </label>
 
+            <div class="relative inline-flex items-center">
                 <select id="ordenar-vitrine"
-                    class="bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg px-4 py-2 text-sm text-gray-700 dark:text-gray-100 outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40">
+                    class="appearance-none bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg pl-4 pr-9 py-2 text-sm font-medium text-gray-700 dark:text-gray-100 shadow-xs cursor-pointer transition focus:outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40">
                     <option value="recentes">Mais recentes</option>
                     <option value="menor-preco">Menor preço</option>
                     <option value="maior-preco">Maior preço</option>
                 </select>
+
+                <span class="material-symbols-outlined pointer-events-none absolute right-2.5 text-lg text-gray-500 dark:text-gray-400">
+                    keyboard_arrow_down
+                </span>
             </div>
         </div>
 
