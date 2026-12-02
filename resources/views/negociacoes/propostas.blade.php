@@ -248,6 +248,13 @@
                                         <span class="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-emerald-400"></span>
                                         Aceita
                                     </span>
+
+                                    <a
+                                        href="{{ route('negociacoes.chat', ['negociacao' => $proposta->negociacao_id, 'mencionar_proposta' => $proposta->id]) }}"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-[#236350] dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800/60 transition-colors w-fit">
+                                        <span class="material-symbols-outlined text-sm leading-none">format_quote</span>
+                                        <span>Mencionar no chat</span>
+                                    </a>
                                 @elseif($proposta->status === 'recusada')
                                     <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/60 border border-transparent dark:border-red-800/60 px-3 py-1 rounded-full w-fit">
                                         <span class="w-1.5 h-1.5 rounded-full bg-red-500 dark:bg-red-400"></span>

@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\MensagemEnviada;
+use App\Events\MensagensGeraisAtualizadas;
+use App\Models\AssuntoChat;
 use App\Models\Chat;
 use App\Models\Mensagem;
 use App\Models\Negociacao;
-use App\Models\AssuntoChat;
 use App\Models\Proposta;
-use App\Events\MensagemEnviada;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use App\Events\MensagensGeraisAtualizadas;
 
 class ChatController extends Controller
 {
@@ -30,6 +30,66 @@ class ChatController extends Controller
 
         return $usuario->fornecedor
             && (int) $chat->fornecedor_id === (int) $usuario->fornecedor->id;
+    }
+
+    /**
+     * Lista as propostas aceitas vinculadas às negociações do chat.
+     */
+    public function propostasAceitas(Request $request, Chat $chat)
+    {
+        $usuario = auth()->user();
+
+        abort_unless($this->verificarParticipante($chat, $usuario), 403);
+
+        $dados = $request->validate([
+            'assunto_chat_id' => ['nullable', 'integer'],
+        ]);
+
+        $assuntoId = isset($dados['assunto_chat_id']) ? (int) $dados['assunto_chat_id'] : null;
+
+        $chat->load([
+            'assuntos.negociacoes.oferta.produto',
+            'assuntos.negociacoes.propostas' => fn ($q) => $q->where('status', 'aceita'),
+        ]);
+
+        $assuntoAtual = $assuntoId
+            ? $chat->assuntos->firstWhere('id', $assuntoId)
+            : null;
+
+        $negociacoesAssuntoAtual = $assuntoAtual
+            ? $assuntoAtual->negociacoes->pluck('id')->map(fn ($id) => (int) $id)
+            : collect();
+
+        $propostas = $chat->assuntos
+            ->flatMap(function ($assunto) use ($assuntoId, $negociacoesAssuntoAtual) {
+                return $assunto->negociacoes->flatMap(function ($negociacao) use ($assunto, $assuntoId, $negociacoesAssuntoAtual) {
+                    $produtoNome = $negociacao->oferta?->produto?->nome ?? 'Proposta';
+                    $unidade = $negociacao->oferta?->unidade ?? '';
+                    $doAssuntoAtual = ($assuntoId && (int) $assunto->id === $assuntoId)
+                        || $negociacoesAssuntoAtual->contains((int) $negociacao->id);
+
+                    return $negociacao->propostas
+                        ->where('status', 'aceita')
+                        ->map(fn ($proposta) => [
+                            'id' => (int) $proposta->id,
+                            'negociacao_id' => (int) $negociacao->id,
+                            'assunto_chat_id' => (int) $assunto->id,
+                            'assunto_titulo' => $assunto->titulo,
+                            'produto' => $produtoNome,
+                            'quantidade' => (float) $proposta->quantidade,
+                            'unidade' => $unidade,
+                            'valor' => (float) $proposta->valor,
+                            'status' => $proposta->status,
+                            'do_assunto_atual' => $doAssuntoAtual,
+                        ]);
+                });
+            })
+            ->unique('id')
+            ->values();
+
+        return response()->json([
+            'propostas' => $propostas,
+        ]);
     }
 
     /**
@@ -193,7 +253,7 @@ class ChatController extends Controller
 
         return view('chat.index', compact('chats'));
     }
-    
+
     /**
      * Lista as conversas e seus contadores de mensagens não lidas.
      * Mantém os contadores separados entre mensagens gerais e assuntos.
@@ -235,13 +295,41 @@ class ChatController extends Controller
                 )
                 : $chat->cliente?->nome;
 
+            $fotoBruta = $ehCliente
+              ? (
+                  $chat->fornecedor?->usuario?->foto
+                  ?? $chat->fornecedor?->usuario?->avatar
+                  ?? $chat->fornecedor?->foto
+                  ?? null
+              )
+              : (
+                  $chat->cliente?->foto
+                  ?? $chat->cliente?->avatar
+                  ?? null
+              );
+
+            $fotoLimpa = trim((string) $fotoBruta);
+            $caminhoRelativo = ltrim($fotoLimpa, '/');
+
+            if ($fotoLimpa === '') {
+                $participanteFoto = null;
+            } elseif (str_starts_with($fotoLimpa, ['http://', 'https://'])) {
+                $participanteFoto = $fotoLimpa;
+            } elseif (str_starts_with($caminhoRelativo, 'assets/')) {
+                $participanteFoto = asset($caminhoRelativo);
+            } elseif (str_starts_with($caminhoRelativo, 'storage/')) {
+                $participanteFoto = asset($caminhoRelativo);
+            } else {
+                $participanteFoto = asset('storage/' . $caminhoRelativo);
+            }
+
             $campoLeitura = $ehCliente
                 ? 'cliente_ultima_leitura_id'
                 : 'fornecedor_ultima_leitura_id';
 
             /*
-            * MENSAGENS GERAIS
-            */
+             * MENSAGENS GERAIS
+             */
             $statusMensagensGerais = $chat->mensagens_gerais_status ?? 'inativo';
 
             $mensagensGeraisAtivas = $statusMensagensGerais === 'ativo';
@@ -278,8 +366,8 @@ class ChatController extends Controller
                 && $this->ehParticipanteReal($chat, $usuario);
 
             /*
-            * ASSUNTOS
-            */
+             * ASSUNTOS
+             */
             $assuntos = $chat->assuntos->map(function ($assunto) use (
                 $chat,
                 $usuario,
@@ -305,9 +393,9 @@ class ChatController extends Controller
                     ->first();
 
                 /*
-                * Produtos associados ao assunto.
-                * Um mesmo produto aparece apenas uma vez.
-                */
+                 * Produtos associados ao assunto.
+                 * Um mesmo produto aparece apenas uma vez.
+                 */
                 $produtos = $assunto->negociacoes
                     ->map(function ($negociacao) {
                         $produto = $negociacao->oferta?->produto;
@@ -339,7 +427,7 @@ class ChatController extends Controller
                     'mensagens_nao_lidas' => $naoLidas,
 
                     'ultima_mensagem' => $ultimaMensagem?->conteudo
-                        ?? 'Nenhuma mensagem ainda',
+                        ?? ($ultimaMensagem?->imagem ? 'Foto enviada' : 'Nenhuma mensagem ainda'),
 
                     'ultima_mensagem_usuario' => $ultimaMensagem?->usuario_id,
 
@@ -352,7 +440,7 @@ class ChatController extends Controller
                     'produtos' => $produtos,
 
                     'links_negociacoes' => $assunto->negociacoes
-                        ->map(function ($negociacao) use ($assunto, $chat) {
+                        ->map(function ($negociacao) {
                             $produto = $negociacao->oferta?->produto;
 
                             return [
@@ -367,18 +455,18 @@ class ChatController extends Controller
             })->values();
 
             /*
-            * TOTAL DE NÃO LIDAS:
-            * mensagens gerais + mensagens de todos os assuntos.
-            */
+             * TOTAL DE NÃO LIDAS:
+             * mensagens gerais + mensagens de todos os assuntos.
+             */
             $naoLidasAssuntos = $assuntos->sum('mensagens_nao_lidas');
 
             $totalNaoLidas = $naoLidasGerais + $naoLidasAssuntos;
 
             /*
-            * ÚLTIMA MENSAGEM VISÍVEL NA LISTA DE CONVERSAS
-            * Enquanto o chat geral não estiver ativo, mensagens gerais
-            * não podem aparecer nem mesmo na prévia da conversa.
-            */
+             * ÚLTIMA MENSAGEM VISÍVEL NA LISTA DE CONVERSAS
+             * Enquanto o chat geral não estiver ativo, mensagens gerais
+             * não podem aparecer nem mesmo na prévia da conversa.
+             */
             $ultimaMensagemQuery = $chat->mensagens();
 
             if (!$mensagensGeraisAtivas) {
@@ -392,6 +480,7 @@ class ChatController extends Controller
             return [
                 'chat_id' => $chat->id,
 
+                'participante' => $participante ?? 'Participante',
                 'participante' => $participante ?? 'Participante',
 
                 'mensagens_gerais' => [
@@ -416,7 +505,7 @@ class ChatController extends Controller
                     'mensagens_nao_lidas' => $naoLidasGerais,
 
                     'ultima_mensagem' => $ultimaMensagemGeral?->conteudo
-                        ?? 'Nenhuma mensagem ainda',
+                        ?? ($ultimaMensagemGeral?->imagem ? 'Foto enviada' : 'Nenhuma mensagem ainda'),
 
                     'ultima_mensagem_usuario' => $ultimaMensagemGeral?->usuario_id,
 
@@ -426,7 +515,7 @@ class ChatController extends Controller
                 ],
 
                 'ultima_mensagem' => $ultimaMensagem?->conteudo
-                    ?? 'Nenhuma mensagem ainda',
+                    ?? ($ultimaMensagem?->imagem ? 'Foto enviada' : 'Nenhuma mensagem ainda'),
 
                 'ultima_mensagem_usuario' => $ultimaMensagem?->usuario_id,
 
@@ -472,7 +561,7 @@ class ChatController extends Controller
     /**
      * Abre uma conversa.
      */
-    public function show(Chat $chat)
+    public function show(Request $request, Chat $chat)
     {
         $usuario = auth()->user();
 
@@ -482,11 +571,39 @@ class ChatController extends Controller
             'cliente',
             'fornecedor.usuario',
             'assuntos.negociacoes.oferta.produto',
+            'assuntos.negociacoes.propostas' => fn ($q) => $q->where('status', 'aceita'),
         ]);
 
         $assuntos = $chat->assuntos;
 
-        return view('chat.show', compact('chat', 'assuntos'));
+        $propostaParaMencionar = null;
+        if ($request->filled('mencionar_proposta')) {
+            $mencionarId = (int) $request->query('mencionar_proposta');
+            $negociacaoIdsDoChat = $assuntos->flatMap->negociacoes->pluck('id');
+
+            $proposta = Proposta::with('negociacao.oferta.produto')
+                ->whereKey($mencionarId)
+                ->whereIn('negociacao_id', $negociacaoIdsDoChat)
+                ->where('status', 'aceita')
+                ->first();
+
+            if ($proposta) {
+                $propostaParaMencionar = [
+                    'id' => $proposta->id,
+                    'negociacao_id' => $proposta->negociacao_id,
+                    'assunto_chat_id' => $assuntos->first(
+                        fn ($a) => $a->negociacoes->contains('id', $proposta->negociacao_id)
+                    )?->id,
+                    'valor' => (float) $proposta->valor,
+                    'quantidade' => (float) $proposta->quantidade,
+                    'unidade' => $proposta->negociacao?->oferta?->unidade ?? '',
+                    'produto' => $proposta->negociacao?->oferta?->produto?->nome ?? 'Proposta',
+                    'status' => $proposta->status,
+                ];
+            }
+        }
+
+        return view('chat.show', compact('chat', 'assuntos', 'propostaParaMencionar'));
     }
 
     private function campoLeitura(Chat $chat, $usuario): string
@@ -590,9 +707,9 @@ class ChatController extends Controller
         }
 
         /*
-        * Mensagens gerais só podem ser acessadas depois da aprovação.
-        * Os assuntos das negociações continuam independentes.
-        */
+         * Mensagens gerais só podem ser acessadas depois da aprovação.
+         * Os assuntos das negociações continuam independentes.
+         */
         if (
             $assuntoId === null
             && ($chat->mensagens_gerais_status ?? 'inativo') !== 'ativo'
@@ -696,6 +813,9 @@ class ChatController extends Controller
                 'usuario_id' => $mensagem->usuario_id,
                 'nome' => $mensagem->usuario->nome ?? 'Participante',
                 'conteudo' => $mensagem->conteudo,
+                'imagem_url' => $mensagem->imagem
+                    ? asset('storage/' . ltrim($mensagem->imagem, '/'))
+                    : null,
                 'created_at' => $mensagem->created_at->utc()->toISOString(),
             ])->values(),
         ]);
@@ -711,10 +831,20 @@ class ChatController extends Controller
         abort_unless($this->ehParticipanteReal($chat, $usuario), 403);
 
         $dados = $request->validate([
-            'conteudo' => ['required', 'string', 'max:5000'],
+            'conteudo' => ['nullable', 'string', 'max:5000'],
+            'imagem' => ['nullable', 'image', 'max:5120'],
             'assunto_chat_id' => ['nullable', 'integer'],
             'proposta_id' => ['nullable', 'integer', 'exists:propostas,id'],
         ]);
+
+        $conteudoLimpo = trim((string) ($dados['conteudo'] ?? ''));
+
+        if ($conteudoLimpo === '' && !$request->hasFile('imagem')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Digite uma mensagem ou selecione uma foto.',
+            ], 422);
+        }
 
         $assuntoId = $dados['assunto_chat_id'] ?? null;
 
@@ -754,7 +884,7 @@ class ChatController extends Controller
                 ->where('status', 'aceita')
                 ->first();
 
-            if (! $proposta) {
+            if (!$proposta) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Apenas propostas aceitas das negociações deste assunto podem ser mencionadas.',
@@ -762,10 +892,22 @@ class ChatController extends Controller
             }
         }
 
+        $caminhoImagem = $request->hasFile('imagem')
+            ? $request->file('imagem')->store('chat/mensagens', 'public')
+            : null;
+
+        logger()->info('DEBUG CHAT IMAGEM', [
+            'hasFile' => $request->hasFile('imagem'),
+            'file_valid' => $request->file('imagem')?->isValid(),
+            'file_error' => $request->file('imagem')?->getErrorMessage(),
+            'caminhoImagem' => $caminhoImagem,
+        ]);
+
         $mensagem = DB::transaction(function () use (
             $chat,
             $usuario,
-            $dados,
+            $conteudoLimpo,
+            $caminhoImagem,
             $assuntoId,
             $proposta
         ) {
@@ -774,7 +916,8 @@ class ChatController extends Controller
                 'assunto_chat_id' => $assuntoId,
                 'proposta_id' => $proposta?->id,
                 'usuario_id' => $usuario->id,
-                'conteudo' => trim($dados['conteudo']),
+                'conteudo' => $conteudoLimpo !== '' ? $conteudoLimpo : '',
+                'imagem' => $caminhoImagem,
             ]);
 
             $chat->update([
@@ -785,10 +928,6 @@ class ChatController extends Controller
         });
 
         $mensagem->load('usuario', 'proposta.negociacao.oferta.produto');
-
-        /*
-        * Isso também atualiza o último ID lido no banco de dados.
-        */
 
         broadcast(new MensagemEnviada($mensagem))->toOthers();
 
@@ -813,6 +952,9 @@ class ChatController extends Controller
                 'usuario_id' => $mensagem->usuario_id,
                 'nome' => $usuario->nome,
                 'conteudo' => $mensagem->conteudo,
+                'imagem_url' => $mensagem->imagem
+                    ? asset('storage/' . ltrim($mensagem->imagem, '/'))
+                    : null,
                 'created_at' => $mensagem->created_at->utc()->toISOString(),
             ],
         ], 201);

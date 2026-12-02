@@ -558,6 +558,8 @@
       window.chatFlutuante = function () {
           return {
               chatAberto: false,
+              participanteOnline: false,
+              timerPresenca: null,
               conversas: [],
               carregando: false,
               conversasCarregadas: false,
@@ -580,6 +582,9 @@
               chaveEstadoChat: 'sitecopav_chat_estado_{{ auth()->id() }}',
               requisicaoMensagens: 0,
               eventosPendentes: [],
+              timerPressaoLonga: null,
+              pressionouLongo: false,
+              urlChatIndex: '/chat',
 
               salvarEstadoChat() {
                   sessionStorage.setItem(this.chaveEstadoChat, JSON.stringify({
@@ -656,6 +661,8 @@
 
               async inicializarChat() {
                   await this.carregarConversas();
+
+                  this.iniciarMonitoramentoPresenca();
 
                   const estadoSalvo = sessionStorage.getItem(this.chaveEstadoChat);
 
@@ -1298,6 +1305,55 @@
                       minute: '2-digit',
                       hour12: false
                   }).replace(',', ' às');
+              },
+
+              atualizarStatusOnline() {
+                  if (!this.conversaSelecionada) {
+                      this.participanteOnline = false;
+                      return;
+                  }
+
+                  const timestamp = this.conversaSelecionada.participante_online_em
+                      || this.conversaSelecionada.ultima_mensagem_data;
+
+                  if (!timestamp) {
+                      this.participanteOnline = false;
+                      return;
+                  }
+
+                  const diffMs = Date.now() - new Date(timestamp).getTime();
+                  this.participanteOnline = !isNaN(diffMs) && diffMs <= 120000;
+              },
+
+              iniciarMonitoramentoPresenca() {
+                  this.atualizarStatusOnline();
+                  clearInterval(this.timerPresenca);
+                  this.timerPresenca = setInterval(() => {
+                      this.atualizarStatusOnline();
+                  }, 25000);
+              },
+
+              iniciarPressaoBotaoChat() {
+                  this.pressionouLongo = false;
+                  clearTimeout(this.timerPressaoLonga);
+
+                  this.timerPressaoLonga = setTimeout(() => {
+                      this.pressionouLongo = true;
+                      window.location.assign(this.urlChatIndex);
+                  }, 500);
+              },
+
+              cancelarPressaoBotaoChat() {
+                  clearTimeout(this.timerPressaoLonga);
+                  this.timerPressaoLonga = null;
+              },
+
+              aoClicarBotaoChat() {
+                  if (this.pressionouLongo) {
+                      this.pressionouLongo = false;
+                      return;
+                  }
+                  this.abrirChat();
               }
           };
       };
@@ -1311,12 +1367,17 @@
           x-cloak
       >
           <!-- Botão flutuante -->
+          <!-- Botão flutuante -->
           <button
-              type="button"
-              data-chat-toggle
-              @click="abrirChat()"
-              class="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#1B4D3E] text-white shadow-xl transition hover:bg-[#236350] hover:scale-105"
-              aria-label="Abrir mensagens"
+            type="button"
+            data-chat-toggle
+            @pointerdown="iniciarPressaoBotaoChat()"
+            @pointerup="cancelarPressaoBotaoChat()"
+            @pointerleave="cancelarPressaoBotaoChat()"
+            @pointercancel="cancelarPressaoBotaoChat()"
+            @click="aoClicarBotaoChat()"
+            class="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#236350] text-white shadow-lg transition hover:bg-[#1B4D3E]"
+            title="Clique para abrir · Segure para ir ao chat completo"
           >
               <span class="material-symbols-outlined text-3xl">chat</span>
 
@@ -1326,7 +1387,7 @@
                 x-text="totalNaoLidas > 99 ? '99+' : totalNaoLidas"
                 x-cloak
                 class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E]"
-            ></span>
+              ></span>
           </button>
 
           <!-- Janela do chat -->
@@ -1359,10 +1420,42 @@
                         </span>
                     </button>
 
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15">
-                        <span class="material-symbols-outlined text-[23px] leading-none">
-                            forum
-                        </span>
+                    {{-- AVATAR COM BOLINHA DE ONLINE NO CANTO SUPERIOR DIREITO --}}
+                    <div class="relative flex h-10 w-10 shrink-0 items-center justify-center">
+                        <template x-if="conversaSelecionada && conversaSelecionada.participante_foto">
+                            <img
+                                :src="conversaSelecionada.participante_foto"
+                                :alt="conversaSelecionada.participante || 'Participante'"
+                                class="h-10 w-10 rounded-full border border-white/20 object-cover"
+                                @@error="$event.target.remove()"
+                            >
+                        </template>
+
+                        <div
+                            x-show="!conversaSelecionada || !conversaSelecionada.participante_foto"
+                            class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 font-semibold text-white"
+                        >
+                            <span
+                                x-show="!conversaSelecionada"
+                                class="material-symbols-outlined text-[23px] leading-none"
+                            >
+                                forum
+                            </span>
+                            <span
+                                x-show="conversaSelecionada"
+                                x-cloak
+                                class="text-sm uppercase"
+                                x-text="(conversaSelecionada?.participante || '?').trim().charAt(0)"
+                            ></span>
+                        </div>
+
+                        <span
+                            x-show="conversaSelecionada"
+                            x-cloak
+                            :title="participanteOnline ? 'Online' : 'Offline'"
+                            class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-[#236350] transition-colors"
+                            :class="participanteOnline ? 'bg-emerald-400' : 'bg-gray-300/80'"
+                        ></span>
                     </div>
 
                     <div class="min-w-0 flex-1">
@@ -1373,7 +1466,7 @@
 
                         <p
                             class="truncate text-xs text-white/70"
-                            x-text="conversaSelecionada ? 'Conversa' : 'Suas conversas'"
+                            x-text="conversaSelecionada ? (participanteOnline ? 'Online' : 'Conversa') : 'Suas conversas'"
                         ></p>
                     </div>
                 </div>

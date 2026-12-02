@@ -165,7 +165,7 @@
                     </a>
                 </div>
             @endforelse
-
+        
             {{-- RESULTADOS DA PESQUISA --}}
             <div
                 x-show="busca.trim().length > 0"
@@ -230,79 +230,79 @@
                 </div>
             </div>
 
-        @endif
+            @endif
 
-            {{-- DADOS DOS CONTEXTOS: USADOS PELO JAVASCRIPT --}}
-            <div class="hidden" aria-hidden="true">
-                @foreach ($chats as $chat)
-                    @php
-                        $ehCliente = (int) $chat->cliente_id === (int) auth()->id();
-
-                        $nomeParticipante = $ehCliente
-                            ? (
-                                $chat->fornecedor?->usuario?->nome
-                                ?? $chat->fornecedor?->nome
-                                ?? 'Fornecedor'
-                            )
-                            : ($chat->cliente?->nome ?? 'Cliente');
-                    @endphp
-
-                    {{-- MENSAGENS GERAIS --}}
-                    <button
-                        type="button"
-                        data-contexto-chat-id="{{ $chat->id }}"
-                        data-assunto-chat-id=""
-                        data-contexto-chave="{{ $chat->id }}:geral"
-                        data-contexto-titulo="Mensagens gerais"
-                        data-participante="{{ $nomeParticipante }}"
-                        data-oferta-url=""
-                        data-imagem-url=""
-                        data-negociacoes="[]"
-                    ></button>
-
-                    {{-- ASSUNTOS --}}
-                    @foreach ($chat->assuntos as $assunto)
+                {{-- DADOS DOS CONTEXTOS: USADOS PELO JAVASCRIPT --}}
+                <div class="hidden" aria-hidden="true">
+                    @foreach ($chats as $chat)
                         @php
-                            $primeiraOferta = $assunto->negociacoes
-                                ->map(fn ($negociacao) => $negociacao->oferta)
-                                ->filter()
-                                ->first();
+                            $ehCliente = (int) $chat->cliente_id === (int) auth()->id();
 
-                            $produto = $primeiraOferta?->produto;
-
-                            $imagemProduto = $produto?->imagem
-                                ? asset('storage/' . ltrim($produto->imagem, '/'))
-                                : '';
-
-                            $negociacoesVinculadas = $assunto->negociacoes
-                                ->map(function ($negociacao) {
-                                    $produto = $negociacao->oferta?->produto;
-
-                                    return [
-                                        'id' => $negociacao->id,
-                                        'titulo' => 'Negociação #' . $negociacao->id,
-                                        'produto' => $produto?->nome ?? 'Negociação',
-                                        'url' => route('negociacoes.show', $negociacao),
-                                    ];
-                                })
-                                ->values();
+                            $nomeParticipante = $ehCliente
+                                ? (
+                                    $chat->fornecedor?->usuario?->nome
+                                    ?? $chat->fornecedor?->nome
+                                    ?? 'Fornecedor'
+                                )
+                                : ($chat->cliente?->nome ?? 'Cliente');
                         @endphp
 
+                        {{-- MENSAGENS GERAIS --}}
                         <button
                             type="button"
                             data-contexto-chat-id="{{ $chat->id }}"
-                            data-assunto-chat-id="{{ $assunto->id }}"
-                            data-contexto-chave="{{ $chat->id }}:{{ $assunto->id }}"
-                            data-contexto-titulo="{{ $assunto->titulo }}"
+                            data-assunto-chat-id=""
+                            data-contexto-chave="{{ $chat->id }}:geral"
+                            data-contexto-titulo="Mensagens gerais"
                             data-participante="{{ $nomeParticipante }}"
-                            data-oferta-url="{{ $primeiraOferta ? route('ofertas.show', $primeiraOferta) : '' }}"
-                            data-imagem-url="{{ $imagemProduto }}"
-                            data-negociacoes="{{ $negociacoesVinculadas->toJson() }}"
+                            data-oferta-url=""
+                            data-imagem-url=""
+                            data-negociacoes="[]"
                         ></button>
+
+                        {{-- ASSUNTOS --}}
+                        @foreach ($chat->assuntos as $assunto)
+                            @php
+                                $primeiraOferta = $assunto->negociacoes
+                                    ->map(fn ($negociacao) => $negociacao->oferta)
+                                    ->filter()
+                                    ->first();
+
+                                $produto = $primeiraOferta?->produto;
+
+                                $imagemProduto = $produto?->imagem
+                                    ? asset('storage/' . ltrim($produto->imagem, '/'))
+                                    : '';
+
+                                $negociacoesVinculadas = $assunto->negociacoes
+                                    ->map(function ($negociacao) {
+                                        $produto = $negociacao->oferta?->produto;
+
+                                        return [
+                                            'id' => $negociacao->id,
+                                            'titulo' => 'Negociação #' . $negociacao->id,
+                                            'produto' => $produto?->nome ?? 'Negociação',
+                                            'url' => route('negociacoes.show', $negociacao),
+                                        ];
+                                    })
+                                    ->values();
+                            @endphp
+
+                            <button
+                                type="button"
+                                data-contexto-chat-id="{{ $chat->id }}"
+                                data-assunto-chat-id="{{ $assunto->id }}"
+                                data-contexto-chave="{{ $chat->id }}:{{ $assunto->id }}"
+                                data-contexto-titulo="{{ $assunto->titulo }}"
+                                data-participante="{{ $nomeParticipante }}"
+                                data-oferta-url="{{ $primeiraOferta ? route('ofertas.show', $primeiraOferta) : '' }}"
+                                data-imagem-url="{{ $imagemProduto }}"
+                                data-negociacoes="{{ $negociacoesVinculadas->toJson() }}"
+                            ></button>
+                        @endforeach
                     @endforeach
-                @endforeach
+                </div>
             </div>
-        </div>
         </aside>
 
         {{-- PAINEL DIREITO --}}
@@ -605,6 +605,20 @@
                                         ? 'rounded-br-sm bg-[#D9F2DF] text-gray-800'
                                         : 'rounded-bl-sm bg-white text-gray-800'"
                                 >
+                                <template x-if="mensagem.proposta">
+                                    <div class="mb-2 rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs">
+                                        <p class="font-bold text-[#1B4D3E]" x-text="`Proposta aceita #${mensagem.proposta.id} · ${mensagem.proposta.produto}`"></p>
+                                        <p class="mt-0.5 text-gray-600" x-text="`Qtd: ${mensagem.proposta.quantidade} ${mensagem.proposta.unidade || ''} · R$ ${Number(mensagem.proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
+                                    </div>
+                                </template>
+                                <template x-if="mensagem.imagem_url">
+                                    <img
+                                        :src="mensagem.imagem_url"
+                                        alt="Foto enviada"
+                                        class="mb-2 max-h-64 max-w-full rounded-xl object-cover"
+                                        @@error="$event.target.remove()"
+                                    >
+                                </template>
                                     <p
                                         class="whitespace-pre-wrap wrap-break-words text-sm leading-relaxed"
                                         x-text="mensagem.conteudo"
@@ -638,45 +652,270 @@
                 ></div>
 
                 {{-- Formulário --}}
+                <div
+                    x-show="propostaCitada"
+                    x-cloak
+                    class="flex shrink-0 items-center justify-between gap-3 border-t border-[#236350]/20 bg-[#E5EFEA]/60 px-4 py-2 text-xs text-gray-800"
+                >
+                    <div class="min-w-0 flex-1 border-l-4 border-[#236350] pl-2.5">
+                        <p class="font-bold text-[#1B4D3E]" x-text="propostaCitada ? `Mencionando proposta aceita #${propostaCitada.id} (${propostaCitada.produto})` : ''"></p>
+                        <p class="truncate text-gray-600" x-text="propostaCitada ? `Qtd: ${propostaCitada.quantidade} ${propostaCitada.unidade || ''} · Valor: R$ ${Number(propostaCitada.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''"></p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="limparCitacao()"
+                        aria-label="Cancelar menção de proposta"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900"
+                    >
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+                {{-- Prévia da foto selecionada --}}
+                <div
+                    x-show="fotoPreviewUrl"
+                    x-cloak
+                    class="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-800"
+                >
+                    <div class="flex min-w-0 items-center gap-2.5">
+                        <img
+                            :src="fotoPreviewUrl"
+                            alt="Prévia da foto"
+                            class="h-11 w-11 shrink-0 rounded-lg border border-gray-200 object-cover"
+                        >
+                        <span class="truncate font-medium text-gray-700" x-text="fotoNome"></span>
+                    </div>
+                    <button
+                        type="button"
+                        @click="limparFoto()"
+                        aria-label="Remover foto selecionada"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-200 hover:text-gray-800"
+                    >
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
                 <form
                     x-show="!mensagensGeraisBloqueadas()"
                     @submit.prevent="enviarMensagem()"
-                    class="flex shrink-0 items-end gap-2 border-t border-gray-200 bg-white px-3 py-3 sm:gap-3 sm:px-5"
+                    class="relative flex shrink-0 flex-col border-t border-gray-200 bg-white px-3 py-3 sm:px-5"
                 >
-                    <textarea
-                        x-model="mensagemNova"
-                        @keydown.enter="if ($event.ctrlKey || $event.metaKey) { $event.preventDefault(); enviarMensagem(); }"
-                        rows="1"
-                        maxlength="5000"
-                        placeholder="Digite sua mensagem..."
-                        class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350]"
-                    ></textarea>
+                    {{-- MENU DE OPÇÕES (+) --}}
+                    <div
+                        x-show="menuOpcoesAberto"
+                        x-cloak
+                        @click.outside="fecharMenuOpcoes()"
+                        @keydown.escape.window="fecharMenuOpcoes()"
+                        x-transition
+                        class="absolute bottom-20 left-3 z-30 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg sm:left-5"
+                    >
+                        <div class="py-1.5">
+                            <button
+                                type="button"
+                                @click="abrirCamera()"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                            >
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350]">
+                                    <span class="material-symbols-outlined text-lg">photo_camera</span>
+                                </span>
+                                <span>Tirar foto</span>
+                            </button>
 
-                    <div class="flex shrink-0 flex-col items-center gap-1">
-                        <span class="hidden text-[11px] text-gray-400 sm:block">
-                            Ctrl + Enter
-                        </span>
+                            <button
+                                type="button"
+                                @click="abrirGaleria()"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                            >
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350]">
+                                    <span class="material-symbols-outlined text-lg">photo_library</span>
+                                </span>
+                                <span>Selecionar foto</span>
+                            </button>
 
+                            <button
+                                type="button"
+                                @click="abrirModalPropostas()"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                            >
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350]">
+                                    <span class="material-symbols-outlined text-lg">format_quote</span>
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-medium text-gray-800">Mencionar proposta aceita</p>
+                                    <p class="text-[11px] text-gray-400">
+                                        Selecionar proposta na conversa
+                                    </p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <input
+                        x-ref="inputCamera"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        class="hidden"
+                        @change="selecionarFoto($event.target.files?.[0])"
+                    >
+                    <input
+                        x-ref="inputGaleria"
+                        type="file"
+                        accept="image/*"
+                        class="hidden"
+                        @change="selecionarFoto($event.target.files?.[0])"
+                    >
+
+                    <div class="flex items-end gap-2 sm:gap-3">
                         <button
-                            type="submit"
-                            :disabled="!mensagemNova.trim() || enviandoMensagem"
-                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#236350] text-white transition hover:bg-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-40"
-                            aria-label="Enviar mensagem"
-                            :title="enviandoMensagem ? 'Enviando mensagem...' : 'Enviar mensagem'"
+                            type="button"
+                            @click="alternarMenuOpcoes()"
+                            :aria-expanded="menuOpcoesAberto"
+                            aria-label="Mais opções"
+                            title="Mais opções"
+                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350]"
                         >
                             <span
-                                x-show="!enviandoMensagem"
-                                class="material-symbols-outlined text-xl"
-                            >send</span>
-
-                            <span
-                                x-show="enviandoMensagem"
-                                x-cloak
-                                class="material-symbols-outlined animate-spin text-xl"
-                            >progress_activity</span>
+                                class="material-symbols-outlined text-xl transition-transform"
+                                :class="menuOpcoesAberto ? 'rotate-45' : ''"
+                            >add</span>
                         </button>
+
+                        <textarea
+                            x-model="mensagemNova"
+                            @keydown.enter="if ($event.ctrlKey || $event.metaKey) { $event.preventDefault(); enviarMensagem(); }"
+                            rows="1"
+                            maxlength="5000"
+                            placeholder="Digite sua mensagem..."
+                            class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350]"
+                        ></textarea>
+
+                        <div class="flex shrink-0 flex-col items-center gap-1">
+                            <span class="hidden text-[11px] text-gray-400 sm:block">
+                                Ctrl + Enter
+                            </span>
+
+                            <button
+                                type="submit"
+                                :disabled="(!mensagemNova.trim() && !fotoSelecionada) || enviandoMensagem"
+                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#236350] text-white transition hover:bg-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-40"
+                                aria-label="Enviar mensagem"
+                                :title="enviandoMensagem ? 'Enviando mensagem...' : 'Enviar mensagem'"
+                            >
+                                <span
+                                    x-show="!enviandoMensagem"
+                                    class="material-symbols-outlined text-xl"
+                                >send</span>
+
+                                <span
+                                    x-show="enviandoMensagem"
+                                    x-cloak
+                                    class="material-symbols-outlined animate-spin text-xl"
+                                >progress_activity</span>
+                            </button>
+                        </div>
                     </div>
                 </form>
+                {{-- POP-UP DE PROPOSTAS ACEITAS --}}
+                <div
+                    x-show="modalPropostasAberto"
+                    x-cloak
+                    @keydown.escape.window="fecharModalPropostas()"
+                    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                >
+                    <div
+                        @click.outside="fecharModalPropostas()"
+                        class="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
+                    >
+                        <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                            <div>
+                                <h3 class="text-base font-bold text-gray-900">Mencionar proposta aceita</h3>
+                                <p
+                                    class="text-xs text-gray-500"
+                                    x-text="`Propostas aceitas entre você e ${conversaSelecionada?.participante || 'o participante'}`"
+                                ></p>
+                            </div>
+                            <button
+                                type="button"
+                                @click="fecharModalPropostas()"
+                                aria-label="Fechar"
+                                class="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                            >
+                                <span class="material-symbols-outlined text-xl">close</span>
+                            </button>
+                        </div>
+
+                        {{-- ÁREA DE PESQUISA --}}
+                        <div class="border-b border-gray-100 bg-gray-50/70 px-5 py-3">
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-gray-400">
+                                    search
+                                </span>
+                                <input
+                                    type="search"
+                                    x-model="buscaPropostas"
+                                    placeholder="Buscar por produto, proposta ou negociação..."
+                                    class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-10 pr-3 text-sm text-gray-800 outline-none focus:border-[#236350]"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                            <div x-show="carregandoPropostas" class="py-8 text-center text-sm text-gray-500">
+                                Carregando propostas aceitas...
+                            </div>
+
+                            <div
+                                x-show="erroPropostas && !carregandoPropostas"
+                                class="rounded-lg bg-red-50 p-3 text-center text-sm text-red-600"
+                                x-text="erroPropostas"
+                            ></div>
+
+                            <template x-if="!carregandoPropostas && !erroPropostas">
+                                <div class="space-y-4">
+                                    <div x-show="propostasDestaque().length > 0" class="space-y-2">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#236350]">
+                                            Deste assunto / oferta
+                                        </p>
+                                        <div class="space-y-2">
+                                            <template x-for="proposta in propostasDestaque()" :key="proposta.id">
+                                                <button
+                                                    type="button"
+                                                    @click="selecionarPropostaCitada(proposta)"
+                                                    class="w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40"
+                                                >
+                                                    <p class="text-sm font-bold text-[#1B4D3E]" x-text="`Proposta aceita #${proposta.id} · ${proposta.produto}`"></p>
+                                                    <p class="mt-0.5 text-xs text-gray-600" x-text="`Qtd: ${Number(proposta.quantidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${proposta.unidade || ''} · R$ ${Number(proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="propostasOutras().length > 0" class="space-y-2">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                            Outras propostas aceitas
+                                        </p>
+                                        <div class="space-y-2">
+                                            <template x-for="proposta in propostasOutras()" :key="proposta.id">
+                                                <button
+                                                    type="button"
+                                                    @click="selecionarPropostaCitada(proposta)"
+                                                    class="w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40"
+                                                >
+                                                    <p class="text-sm font-bold text-[#1B4D3E]" x-text="`Proposta aceita #${proposta.id} · ${proposta.produto}`"></p>
+                                                    <p class="mt-0.5 text-xs text-gray-600" x-text="`Qtd: ${Number(proposta.quantidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${proposta.unidade || ''} · R$ ${Number(proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="propostasFiltradas().length === 0" class="py-8 text-center">
+                                        <span class="material-symbols-outlined text-3xl text-gray-300">receipt_long</span>
+                                        <p class="mt-2 text-sm font-medium text-gray-600">Nenhuma proposta aceita encontrada</p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     </div>
@@ -750,6 +989,16 @@ window.chatIndex = function () {
             quantidade: 0
         },
         mensagemNova: '',
+        propostaCitada: null,
+        fotoSelecionada: null,
+        fotoPreviewUrl: '',
+        fotoNome: '',
+        menuOpcoesAberto: false,
+        modalPropostasAberto: false,
+        buscaPropostas: '',
+        propostasAceitas: [],
+        carregandoPropostas: false,
+        erroPropostas: '',
 
         carregandoMensagens: false,
         enviandoMensagem: false,
@@ -1219,7 +1468,7 @@ window.chatIndex = function () {
 
             if (!contexto) return;
 
-            contexto.ultima_mensagem = mensagem.conteudo;
+            contexto.ultima_mensagem = (mensagem.conteudo || '').trim() || (mensagem.imagem_url ? 'Foto enviada' : '');
             contexto.ultima_mensagem_usuario = mensagem.usuario_id;
             contexto.ultima_mensagem_data = mensagem.created_at;
 
@@ -1491,32 +1740,176 @@ window.chatIndex = function () {
         },
 
         adicionarMensagem(mensagem) {
-            const existe = this.mensagens.some(
+            if (!mensagem || !mensagem.id) return;
+
+            const indiceExistente = this.mensagens.findIndex(
                 item => Number(item.id) === Number(mensagem.id)
             );
 
-            if (!existe) {
-                this.mensagens.push(mensagem);
+            if (indiceExistente !== -1) {
+                this.mensagens[indiceExistente] = {
+                    ...this.mensagens[indiceExistente],
+                    ...mensagem,
+                    imagem_url: mensagem.imagem_url || this.mensagens[indiceExistente].imagem_url || null,
+                    proposta: mensagem.proposta || this.mensagens[indiceExistente].proposta || null
+                };
+                return;
             }
 
-            const chave = this.chaveDaMensagem(mensagem);
+            this.mensagens.push(mensagem);
 
+            const chave = this.chaveDaMensagem(mensagem);
             const contexto = this.conversas.find(
                 item => item.contexto_chave === chave
             );
 
             if (contexto) {
-                contexto.ultima_mensagem = mensagem.conteudo;
+                contexto.ultima_mensagem = (mensagem.conteudo || '').trim()
+                    || (mensagem.imagem_url ? 'Foto enviada' : '');
                 contexto.ultima_mensagem_usuario = mensagem.usuario_id;
                 contexto.ultima_mensagem_data = mensagem.created_at;
             }
+        },
+
+        limparCitacao() {
+            this.propostaCitada = null;
+        },
+
+        selecionarFoto(arquivo) {
+            if (!arquivo) return;
+            this.limparFoto();
+            this.fotoSelecionada = arquivo;
+            this.fotoPreviewUrl = URL.createObjectURL(arquivo);
+            this.fotoNome = arquivo.name || 'Foto';
+        },
+
+        limparFoto() {
+            if (this.fotoPreviewUrl) {
+                URL.revokeObjectURL(this.fotoPreviewUrl);
+            }
+            this.fotoSelecionada = null;
+            this.fotoPreviewUrl = '';
+            this.fotoNome = '';
+            if (this.$refs.inputCamera) this.$refs.inputCamera.value = '';
+            if (this.$refs.inputGaleria) this.$refs.inputGaleria.value = '';
+        },
+
+        alternarMenuOpcoes() {
+            this.menuOpcoesAberto = !this.menuOpcoesAberto;
+        },
+
+        fecharMenuOpcoes() {
+            this.menuOpcoesAberto = false;
+        },
+
+        abrirCamera() {
+            this.fecharMenuOpcoes();
+            this.$refs.inputCamera?.click();
+        },
+
+        abrirGaleria() {
+            this.fecharMenuOpcoes();
+            this.$refs.inputGaleria?.click();
+        },
+
+        abrirModalPropostas() {
+            this.fecharMenuOpcoes();
+            if (!this.conversaSelecionada) return;
+            this.buscaPropostas = '';
+            this.erroPropostas = '';
+            this.modalPropostasAberto = true;
+            this.carregarPropostasAceitas();
+        },
+
+        fecharModalPropostas() {
+            this.modalPropostasAberto = false;
+        },
+
+        async carregarPropostasAceitas() {
+            if (!this.conversaSelecionada) return;
+
+            this.carregandoPropostas = true;
+            this.erroPropostas = '';
+            this.propostasAceitas = [];
+
+            try {
+                const chatId = this.conversaSelecionada.chat_id;
+                const assuntoId = this.assuntoSelecionadoId || '';
+                const url = `/chat/${chatId}/propostas-aceitas`
+                    + (assuntoId ? `?assunto_chat_id=${encodeURIComponent(assuntoId)}` : '');
+
+                const resposta = await fetch(url, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const dados = await resposta.json();
+
+                if (!resposta.ok) {
+                    throw new Error(dados.message || 'Não foi possível carregar as propostas aceitas.');
+                }
+
+                const lista = Array.isArray(dados) ? dados : (dados.propostas || []);
+                const negociacoesAssuntoAtual = (this.conversaSelecionada.negociacoes || [])
+                    .map(item => Number(item.id));
+
+                this.propostasAceitas = lista.map(p => ({
+                    ...p,
+                    do_assunto_atual: typeof p.do_assunto_atual === 'boolean'
+                        ? p.do_assunto_atual
+                        : (
+                            (assuntoId && Number(p.assunto_chat_id) === Number(assuntoId)) ||
+                            negociacoesAssuntoAtual.includes(Number(p.negociacao_id))
+                        )
+                }));
+            } catch (erro) {
+                this.erroPropostas = erro.message;
+            } finally {
+                this.carregandoPropostas = false;
+            }
+        },
+
+        propostasFiltradas() {
+            const termo = this.normalizarTexto(this.buscaPropostas);
+            if (!termo) return this.propostasAceitas;
+
+            return this.propostasAceitas.filter(p => {
+                const campos = [
+                    `#${p.id}`,
+                    p.produto,
+                    p.assunto_titulo,
+                    p.negociacao_id ? `negociação #${p.negociacao_id}` : ''
+                ];
+                return campos.some(texto => this.normalizarTexto(texto).includes(termo));
+            });
+        },
+
+        propostasDestaque() {
+            return this.propostasFiltradas().filter(p => Boolean(p.do_assunto_atual));
+        },
+
+        propostasOutras() {
+            return this.propostasFiltradas().filter(p => !Boolean(p.do_assunto_atual));
+        },
+
+        selecionarPropostaCitada(proposta) {
+            this.propostaCitada = {
+                id: proposta.id,
+                produto: proposta.produto,
+                quantidade: proposta.quantidade,
+                unidade: proposta.unidade || '',
+                valor: proposta.valor
+            };
+            this.fecharModalPropostas();
         },
 
         async enviarMensagem() {
             const conteudo = this.mensagemNova.trim();
 
             if (
-                !conteudo ||
+                (!conteudo && !this.fotoSelecionada) ||
                 !this.conversaSelecionada ||
                 this.enviandoMensagem
             ) return;
@@ -1525,22 +1918,51 @@ window.chatIndex = function () {
             this.erroEnvio = '';
 
             try {
-                const resposta = await fetch(
-                    `/chat/${this.conversaSelecionada.chat_id}/mensagens`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': this.csrfToken,
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        body: JSON.stringify({
-                            conteudo,
-                            assunto_chat_id: this.assuntoSelecionadoId || null
-                        })
+                let resposta;
+
+                if (this.fotoSelecionada) {
+                    const formData = new FormData();
+                    formData.append('conteudo', conteudo);
+                    formData.append('imagem', this.fotoSelecionada);
+
+                    if (this.assuntoSelecionadoId) {
+                        formData.append('assunto_chat_id', this.assuntoSelecionadoId);
                     }
-                );
+                    if (this.propostaCitada) {
+                        formData.append('proposta_id', this.propostaCitada.id);
+                    }
+
+                    resposta = await fetch(
+                        `/chat/${this.conversaSelecionada.chat_id}/mensagens`,
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': this.csrfToken,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: formData
+                        }
+                    );
+                } else {
+                    resposta = await fetch(
+                        `/chat/${this.conversaSelecionada.chat_id}/mensagens`,
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': this.csrfToken,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                conteudo,
+                                assunto_chat_id: this.assuntoSelecionadoId || null,
+                                proposta_id: this.propostaCitada ? this.propostaCitada.id : null
+                            })
+                        }
+                    );
+                }
 
                 const dados = await resposta.json();
 
@@ -1551,11 +1973,12 @@ window.chatIndex = function () {
                 }
 
                 this.adicionarMensagem(dados.mensagem);
-
-                // O usuário respondeu: remove o divisor de novas mensagens.
-                this.marcadorNovasMensagens = { id: null, quantidade: 0 };
-
                 this.mensagemNova = '';
+                this.propostaCitada = null;
+                this.limparFoto();
+                this.menuOpcoesAberto = false;
+
+                this.marcadorNovasMensagens = { id: null, quantidade: 0 };
 
                 this.$nextTick(() => this.rolarHistorico());
 
@@ -1575,6 +1998,8 @@ window.chatIndex = function () {
             this.assuntoSelecionadoId = '';
             this.mensagens = [];
             this.mensagemNova = '';
+            this.limparFoto();
+            this.menuOpcoesAberto = false;
             this.erroMensagens = '';
             this.erroEnvio = '';
             this.carregandoMensagens = false;

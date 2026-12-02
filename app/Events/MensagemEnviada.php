@@ -52,6 +52,9 @@ class MensagemEnviada implements ShouldBroadcastNow
             'usuario_id' => $this->mensagem->usuario_id,
             'nome' => $this->mensagem->usuario->nome ?? 'Participante',
             'conteudo' => $this->mensagem->conteudo,
+            'imagem_url' => $this->mensagem->imagem
+                ? asset('storage/' . ltrim($this->mensagem->imagem, '/'))
+                : null,
             'created_at' => $this->mensagem->created_at->utc()->toISOString(),
         ];
     }

@@ -15,6 +15,7 @@ class Mensagem extends Model
         'proposta_id',
         'usuario_id',
         'conteudo',
+        'imagem',
     ];
 
     public function proposta(): BelongsTo
