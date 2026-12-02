@@ -19,28 +19,28 @@
             'descricao' => 'O pagamento foi processado e confirmado com sucesso.',
             'icone' => 'check',
             'cor' => 'bg-emerald-600',
-            'botao' => 'Marcar: Pagamento Aprovado',
+            'botao' => 'Pagamento Aprovado',
         ],
         'em_separacao' => [
             'titulo' => 'Em separação pelo Fornecedor',
             'descricao' => 'O fornecedor está preparando e embalando o seu lote.',
             'icone' => 'inventory_2',
             'cor' => 'bg-amber-500',
-            'botao' => 'Marcar: Em separação',
+            'botao' => 'Em separação',
         ],
         'saiu_para_entrega' => [
-            'titulo' => 'Saiu para Entrega / Retirada',
-            'descricao' => 'O pedido está a caminho ou disponível para retirada.',
+            'titulo' => 'Saiu para Entrega',
+            'descricao' => 'O pedido está a caminho.',
             'icone' => 'local_shipping',
             'cor' => 'bg-sky-600',
-            'botao' => 'Marcar: Saiu para entrega',
+            'botao' => 'Saiu para entrega',
         ],
         'entregue' => [
             'titulo' => 'Entregue',
             'descricao' => 'A encomenda foi entregue ao comprador.',
             'icone' => 'verified',
             'cor' => 'bg-emerald-700',
-            'botao' => 'Marcar: Entregue',
+            'botao' => 'Entregue',
         ],
     ];
 
@@ -75,7 +75,7 @@
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Detalhes da Encomenda</h1>
         <p class="text-gray-500 dark:text-gray-400 mt-1">
-            Acompanhe o status de separação, envio e entrega do seu pedido (#{{ $negociacao->id }}).
+            Acompanhe o status de separação, envio e entrega do seu pedido.
         </p>
     </div>
 
@@ -97,10 +97,6 @@
                     Fornecedor: <strong class="text-gray-700 dark:text-gray-200">{{ $oferta->fornecedor->nome ?? 'Copav' }}</strong>
                 </p>
             </div>
-            <div class="text-left sm:text-right">
-                <span class="text-xs text-gray-400 dark:text-gray-500 block">Negociação</span>
-                <span class="text-lg font-bold text-gray-800 dark:text-gray-100">#{{ $negociacao->id }}</span>
-            </div>
         </div>
 
         {{-- Controles do Dono da Oferta --}}
@@ -110,7 +106,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-sky-950 dark:text-sky-200 flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-base text-sky-700 dark:text-sky-400 leading-none">local_shipping</span>
-                            <span>Atualizar Status da Entrega (Fornecedor)</span>
+                            <span>Atualizar Status da Entrega</span>
                         </h3>
                         <p class="text-xs text-sky-800/80 dark:text-sky-300/80 mt-0.5">
                             Selecione a etapa atual para o comprador acompanhar o andamento.
@@ -163,21 +159,14 @@
         </div>
     </div>
 
-    {{-- Botões de Ação --}}
-    <div class="flex flex-col sm:flex-row gap-3">
+    {{-- Botão de Ação --}}
+    <div class="flex">
         <a
             href="{{ route('chat.show', $negociacao) }}"
-            class="flex-1 flex items-center justify-center gap-2 rounded-xl border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#111827] px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+            class="w-full flex items-center justify-center gap-2 rounded-xl border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#111827] px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
         >
             <span class="material-symbols-outlined text-lg leading-none">chat</span>
             <span>{{ $is_donodaoferta ? 'Falar com o Comprador' : 'Falar com o Vendedor' }}</span>
-        </a>
-        <a
-            href="{{ $is_donodaoferta ? route('negociacoes.vendas') : route('negociacoes.compras') }}"
-            class="btn-copav flex-1 flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition-colors"
-        >
-            <span class="material-symbols-outlined text-lg leading-none">{{ $is_donodaoferta ? 'storefront' : 'shopping_bag' }}</span>
-            <span>{{ $is_donodaoferta ? 'Minhas Vendas' : 'Minhas Compras' }}</span>
         </a>
     </div>
 </div>
@@ -262,7 +251,6 @@
         statusAtualFront = novoStatus;
         renderizarTimeline(novoStatus);
 
-        @if(\Illuminate\Support\Facades\Route::has('compras.encomenda.status'))
         try {
             const response = await fetch("{{ route('compras.encomenda.status', $negociacao) }}", {
                 method: 'PATCH',
@@ -286,9 +274,6 @@
             renderizarTimeline(statusAnterior);
             exibirAlertaEntrega(e.message || 'Erro ao salvar status de entrega. Tente novamente.', 'erro');
         }
-        @else
-        exibirAlertaEntrega(`Status selecionado: ${etapasConfig[novoStatus].titulo} (adicione a rota compras.encomenda.status para salvar no banco).`, 'sucesso');
-        @endif
     }
 
     renderizarTimeline(statusAtualFront);

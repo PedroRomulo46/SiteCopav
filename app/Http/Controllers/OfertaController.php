@@ -12,24 +12,27 @@ use Illuminate\Validation\Rule;
 
 class OfertaController extends Controller
 {
-    public function index()
+   public function index()
     {
-        $usuario = auth()->user();
+    $usuario = auth()->user();
 
-        if ($usuario?->isAdmin()) {
-            $ofertas = Oferta::with(['fornecedor', 'produto'])->get();
-        } elseif ($usuario?->isFornecedor()) {
-            $ofertas = Oferta::with(['fornecedor', 'produto'])
-                ->where('fornecedor_id', $usuario->fornecedor->id)
-                ->get();
-        } else {
-            // Cliente ou visitante: exibe ofertas publicadas (ou ajuste conforme a regra da vitrine)
-            $ofertas = Oferta::with(['fornecedor', 'produto'])
-                ->where('status', 'publicada')
-                ->get();
-        }
+    if ($usuario?->isAdmin()) {
+        $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
+            ->latest()
+            ->get();
+    } elseif ($usuario?->isFornecedor() && $usuario->fornecedor) {
+        $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
+            ->where('fornecedor_id', $usuario->fornecedor->id)
+            ->latest()
+            ->get();
+    } else {
+        $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
+            ->where('status', 'publicada')
+            ->latest()
+            ->get();
+    }
 
-        return view('ofertas.index', compact('ofertas'));
+    return view('ofertas.index', compact('ofertas'));
     }
 
     public function create()

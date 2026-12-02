@@ -61,6 +61,9 @@
         }
     }
 
+    $categoriaProduto = $produto?->categoria;
+    $nomeCategoria = $categoriaProduto?->nome ?? 'Sem categoria';
+
     $imagemProduto = ($produto && $produto->imagem)
         ? (str_contains($produto->imagem, 'assets/')
             ? asset($produto->imagem)
@@ -132,52 +135,51 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
 
             <!-- Coluna 1: Imagem do Produto -->
             <div class="lg:col-span-5 lg:sticky lg:top-6 w-full">
-                <div class="bg-white dark:bg-[#161f30] p-2 rounded-xl border border-gray-200/80 dark:border-[#273449] overflow-hidden w-full h-380px">
-                    <img
-                        class="w-full h-full rounded-lg object-cover"
-                        src="{{ $imagemProduto }}"
-                        alt="{{ $produto->nome ?? 'Imagem do produto' }}"
-                        onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';"
-                    />
+                <div class="bg-gray-50 dark:bg-[#161f30] p-2 rounded-xl border border-gray-200/80 dark:border-[#273449] overflow-hidden w-full max-w-88 mx-auto">
+                    <a
+                        href="{{ $imagemProduto }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Abrir imagem original em nova aba"
+                        class="group relative block aspect-square w-full overflow-hidden rounded-lg bg-white dark:bg-[#0f172a]"
+                    >
+                        <img
+                            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                            src="{{ $imagemProduto }}"
+                            alt="{{ $produto->nome ?? 'Imagem do produto' }}"
+                            onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';"
+                        />
+                        <span class="sr-only">Abrir imagem original em outra aba</span>
+                    </a>
                 </div>
             </div>
 
             <!-- Coluna 2: Informações Técnicas e Descrição -->
-            <div class="lg:col-span-4 flex flex-col gap-3 bg-white dark:bg-[#111827] px-2 py-1 sm:px-3 rounded-md text-left">
+            <div class="lg:col-span-4 flex flex-col gap-3 bg-white dark:bg-[#111827] px-1 py-1 sm:px-2 rounded-md text-left">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
                         {{ $produto->nome ?? 'Produto sem nome' }}
                     </h1>
                 </div>
 
-                <!-- Avaliações -->
-                <div class="flex items-center gap-2">
-                    <div class="flex items-center gap-1">
-                        <span class="text-sm font-bold text-amber-400">4.6</span>
-                        <div class="flex text-amber-400 text-base leading-none">
-                            ★★★★<span class="text-gray-300 dark:text-slate-600">★</span>
-                        </div>
-                    </div>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">(1.889 avaliações)</span>
-                </div>
-
-                <!-- Status da Oferta -->
+                <!-- Categoria do Produto -->
                 <div class="pt-0.5">
-                    <span
-                        id="oferta-status"
-                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold
-                        {{ $oferta->status === 'publicada'
-                            ? 'text-green-700 dark:text-emerald-300 bg-green-50 dark:bg-emerald-950/60 border border-green-100 dark:border-emerald-800/60'
-                            : ($oferta->status === 'encerrada'
-                                ? 'text-yellow-700 dark:text-amber-300 bg-yellow-50 dark:bg-amber-950/60 border border-yellow-100 dark:border-amber-800/60'
-                                : 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-100 dark:border-red-800/60') }}"
-                    >
-                        {{ ucfirst($oferta->status ?? 'Indefinido') }}
-                    </span>
+                    @if($categoriaProduto && \Illuminate\Support\Facades\Route::has('categorias.show'))
+                        <a
+                            href="{{ route('categorias.show', $categoriaProduto) }}"
+                            class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold text-[#236350] dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 transition-colors"
+                        >
+                            <span>{{ $nomeCategoria }}</span>
+                        </a>
+                    @else
+                        <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-[#161f30] border border-gray-200 dark:border-[#273449]">
+                            <span>{{ $nomeCategoria }}</span>
+                        </span>
+                    @endif
                 </div>
 
                 <!-- Preço e Medida da Oferta -->
@@ -302,9 +304,9 @@
         </div>
     </div>
 
-    {{-- SEÇÃO INFERIOR 1: Informações em linha do Fornecedor --}}
+    {{-- Informações em linha do Fornecedor --}}
     @if($fornecedorModel)
-        <section class="w-full px-4 sm:px-6 lg:px-8 py-5 bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl shadow-sm text-left">
+        <section class="w-full px-4 sm:px-6 lg:px-6 py-5 bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl shadow-sm text-left">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
 
                 {{-- Foto de perfil + Nome + Status --}}
@@ -385,7 +387,7 @@
         </section>
     @endif
 
-    {{-- SEÇÃO INFERIOR 2: Comentários da Oferta --}}
+    {{-- Comentários da Oferta --}}
     <section id="comentarios" class="w-full px-4 sm:px-6 lg:px-8 py-6 bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl shadow-sm text-left">
         <div class="flex items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-[#273449]">
             <div class="flex items-center gap-2.5 text-left">
@@ -583,50 +585,6 @@
 
                 document.getElementById('oferta-unidade').textContent =
                     '/ ' + (event.oferta.unidade ?? 'Unidade');
-
-                const statusElemento = document.getElementById('oferta-status');
-
-                if (statusElemento && event.oferta.status) {
-                    const status = String(event.oferta.status);
-
-                    statusElemento.textContent =
-                        status.charAt(0).toUpperCase() + status.slice(1);
-
-                    statusElemento.className =
-                        'inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold';
-
-                    if (status === 'publicada') {
-                        statusElemento.classList.add(
-                            'text-green-700',
-                            'dark:text-emerald-300',
-                            'bg-green-50',
-                            'dark:bg-emerald-950/60',
-                            'border',
-                            'border-green-100',
-                            'dark:border-emerald-800/60'
-                        );
-                    } else if (status === 'encerrada') {
-                        statusElemento.classList.add(
-                            'text-yellow-700',
-                            'dark:text-amber-300',
-                            'bg-yellow-50',
-                            'dark:bg-amber-950/60',
-                            'border',
-                            'border-yellow-100',
-                            'dark:border-amber-800/60'
-                        );
-                    } else {
-                        statusElemento.classList.add(
-                            'text-red-700',
-                            'dark:text-red-300',
-                            'bg-red-50',
-                            'dark:bg-red-950/60',
-                            'border',
-                            'border-red-100',
-                            'dark:border-red-800/60'
-                        );
-                    }
-                }
             })
             .listen('.oferta.excluida', function (event) {
                 if (Number(event?.ofertaId) !== ofertaId) {

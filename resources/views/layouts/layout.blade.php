@@ -342,13 +342,6 @@
                     <span>Menu Fornecedor</span>
                     </a>
                 @endif
-
-                @if($podeGerenciarDemandasLayout)
-                    <a href="{{ route('demandas.create') }}" class="flex items-center gap-1.5 nav-link transition-colors">
-                    <span class="material-symbols-outlined text-lg">add_circle</span>
-                    <span>Criar Demanda</span>
-                    </a>
-                @endif
               
                 @if($isAdminLayout)
                   <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-1.5 nav-link transition-colors">
@@ -472,38 +465,31 @@
                   <span>Minhas Compras</span>
               </a>
 
-              @if($isFornecedorLayout || $isAdminLayout)
-                  <a href="{{ route('negociacoes.vendas') }}"
-                    class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                      <span class="material-symbols-outlined text-lg">storefront</span>
-                      <span>Minhas Vendas</span>
-                  </a>
-              @endif
-
-              @if(! $isFornecedorLayout)
-                <a href="{{ route('fornecedores.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                  <span class="material-symbols-outlined text-lg">patient_list</span>
-                  <span>Virar Fornecedor</span>
-                </a>
-              @else
-                <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                  <span class="material-symbols-outlined text-lg">patient_list</span>
-                  <span>Menu Fornecedor</span>
-                </a>
-              @endif
-
-              @if($podeGerenciarDemandasLayout)
-                <a href="{{ route('demandas.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                  <span class="material-symbols-outlined text-lg">add_circle</span>
-                  <span>Criar Demanda</span>
-                </a>
+                @if($isFornecedorLayout || $isAdminLayout)
+                    <a href="{{ route('negociacoes.vendas') }}"
+                        class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
+                        <span class="material-symbols-outlined text-lg">storefront</span>
+                        <span>Minhas Vendas</span>
+                    </a>
                 @endif
-              
+
+                @if(! $isFornecedorLayout)
+                    <a href="{{ route('fornecedores.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
+                        <span class="material-symbols-outlined text-lg">patient_list</span>
+                        <span>Virar Fornecedor</span>
+                    </a>
+                @else
+                    <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
+                        <span class="material-symbols-outlined text-lg">patient_list</span>
+                        <span>Menu Fornecedor</span>
+                    </a>
+                @endif
+                
                 @if($isAdminLayout)
-                  <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                    <span class="material-symbols-outlined text-lg">dashboard</span>
-                    <span>Menu Admin</span>
-                  </a>
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
+                        <span class="material-symbols-outlined text-lg">dashboard</span>
+                        <span>Menu Admin</span>
+                    </a>
                 @endif
 
               <a href="{{ route('profile.show') }}"

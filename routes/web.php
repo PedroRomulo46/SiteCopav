@@ -121,12 +121,14 @@ Route::middleware('auth')->group(function () {
 
     // Logística e Pagamentos
     Route::get('/compras/{negociacao}/encomenda', [CompraController::class, 'encomenda'])->name('compras.encomenda');
+    Route::patch('/compras/{negociacao}/encomenda/status', [CompraController::class, 'atualizarStatusEntrega'])
+        ->name('compras.encomenda.status');
     Route::get('/negociacoes/{negociacao}/pagamento', [PagamentoController::class, 'show'])->name('pagamentos.show');
     Route::post('/negociacoes/{negociacao}/pagamento/aprovar', [PagamentoController::class, 'confirmar'])->name('pagamentos.confirmar');
     Route::get('/negociacoes/{negociacao}/pagamento/sucesso', [PagamentoController::class, 'sucesso'])->name('pagamentos.sucesso');
 
     // =====================================================================
-    // ROTAS DE FORNECEDOR (Produtos, Ofertas e Ofertas Diretas)
+    // ROTAS DE FORNECEDOR (Criar/Cadastrar Produtos, Ofertas e Ofertas Diretas)
     // =====================================================================
     Route::middleware('role:fornecedor')->group(function () {
         Route::get('/meus-produtos', [ProdutoController::class, 'meusProdutos'])->name('produtos.meus');
@@ -134,17 +136,18 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/ofertas/create', [OfertaController::class, 'create'])->name('ofertas.create');
         Route::post('/ofertas', [OfertaController::class, 'store'])->name('ofertas.store');
-        Route::get('/ofertas/{oferta}/edit', [OfertaController::class, 'edit'])->name('ofertas.edit');
-        Route::match(['put', 'patch'], '/ofertas/{oferta}', [OfertaController::class, 'update'])->name('ofertas.update');
-        Route::delete('/ofertas/{oferta}', [OfertaController::class, 'destroy'])->name('ofertas.destroy');
 
         Route::resource('ofertas-diretas', OfertaDiretaController::class);
     });
 
     // =====================================================================
-    // ROTAS DE FORNECEDOR E ADMIN (Criação/Gestão de Demandas)
+    // ROTAS DE FORNECEDOR E ADMIN (Editar/Excluir Ofertas e Demandas)
     // =====================================================================
     Route::middleware('role:fornecedor,admin')->group(function () {
+        Route::get('/ofertas/{oferta}/edit', [OfertaController::class, 'edit'])->name('ofertas.edit');
+        Route::match(['put', 'patch'], '/ofertas/{oferta}', [OfertaController::class, 'update'])->name('ofertas.update');
+        Route::delete('/ofertas/{oferta}', [OfertaController::class, 'destroy'])->name('ofertas.destroy');
+
         Route::resource('demandas', DemandaController::class)->except(['index']);
     });
 

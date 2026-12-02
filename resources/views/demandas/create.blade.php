@@ -31,13 +31,13 @@
     </ol>
 </nav>
 
-<div class="w-full max-w-7xl mx-auto px-2 sm:px-4 text-left">
+<div class="w-full max-w-6xl mx-auto px-4 sm:px-6 text-left">
 
     {{-- Cabeçalho da Página --}}
     <div class="flex flex-row items-center justify-between gap-4 mb-6 border-b border-gray-200 dark:border-[#273449] pb-4">
         <div class="text-left">
-            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#1B4D3E] dark:text-emerald-400 text-3xl leading-none">add_shopping_cart</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[#1B4D3E] dark:text-emerald-400 text-3xl leading-none shrink-0">add_shopping_cart</span>
                 <span>Cadastrar Demanda</span>
             </h1>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -62,7 +62,7 @@
     @endif
 
     {{-- Cartão Principal do Formulário --}}
-    <div class="max-w-6xl mx-auto bg-white dark:bg-[#111827] rounded-xl border border-gray-200 dark:border-[#273449] shadow-sm p-6 sm:p-8">
+    <div class="w-full bg-white dark:bg-[#111827] rounded-xl border border-gray-200 dark:border-[#273449] shadow-sm p-6 sm:p-8">
         <form action="{{ route('demandas.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
