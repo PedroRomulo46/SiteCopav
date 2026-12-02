@@ -1,6 +1,21 @@
 @extends('layouts.layout')
 
-@section('title', 'Ofertas')
+@php
+    $usuarioAtual = auth()->user();
+    $isAdmin = auth()->check() && $usuarioAtual->isAdmin();
+    $isFornecedor = auth()->check() && ($usuarioAtual->isFornecedor() || $usuarioAtual->fornecedor !== null);
+    $meuFornecedorId = $usuarioAtual?->fornecedor?->id;
+
+    $tituloPagina = $isAdmin
+        ? 'Ofertas do Marketplace'
+        : ($isFornecedor ? 'Meus Lotes' : 'Ofertas Disponíveis');
+
+    $subtituloPagina = $isAdmin
+        ? 'Visualize e gerencie todas as ofertas cadastradas pelos fornecedores na plataforma'
+        : ($isFornecedor ? 'Gerencie os lotes e ofertas cadastradas pela sua conta' : 'Explore os lotes publicados pelos fornecedores no marketplace');
+@endphp
+
+@section('title', $tituloPagina)
 
 @section('conteudo')
 
@@ -19,7 +34,7 @@
         <li class="inline-flex items-center space-x-2">
             <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
             <span class="font-semibold text-gray-800 dark:text-gray-100 leading-none">
-                @yield('title')
+                {{ $tituloPagina }}
             </span>
         </li>
     </ol>
@@ -28,27 +43,31 @@
 <div class="w-full max-w-7xl mx-auto px-2 sm:px-4">
 
     {{-- Cabeçalho --}}
-    <div class="flex flex-row items-center justify-between gap-4 mb-6 border-b border-gray-200 dark:border-[#273449] pb-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-gray-200 dark:border-[#273449] pb-4">
 
         <div class="text-left">
             <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-100">
-                Meus Lotes
+                {{ $tituloPagina }}
+                @if($isAdmin)
+                    • {{ $ofertas->count() }} {{ $ofertas->count() === 1 ? 'oferta' : 'ofertas' }}
+                @endif
             </h1>
+
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Ofertas de produtos cadastradas no marketplace
+                {{ $subtituloPagina }}
             </p>
         </div>
 
-        @auth
+        @if($isFornecedor)
             <a
                 href="{{ route('ofertas.create') }}"
-                class="btn-copav inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-white transition-colors shadow-sm shrink-0 text-sm font-semibold">
+                class="btn-copav inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-white transition-colors shadow-sm shrink-0 text-sm font-semibold self-start sm:self-auto">
                 <span class="material-symbols-outlined text-xl leading-none">
                     add
                 </span>
                 <span>Cadastrar oferta</span>
             </a>
-        @endauth
+        @endif
 
     </div>
 
@@ -81,14 +100,14 @@
         </span>
 
         <h2 class="text-xl font-bold text-gray-700 dark:text-gray-100 mt-4">
-            Nenhuma oferta cadastrada
+            {{ $isFornecedor ? 'Você ainda não cadastrou nenhum lote' : 'Nenhuma oferta cadastrada' }}
         </h2>
 
         <p class="text-gray-500 dark:text-gray-400 text-sm mt-2">
-            Ainda não existem ofertas cadastradas no marketplace.
+            {{ $isFornecedor ? 'Cadastre sua primeira oferta para começar a negociar com compradores no marketplace.' : 'Ainda não existem ofertas cadastradas no marketplace.' }}
         </p>
 
-        @auth
+        @if($isFornecedor)
             <a
                 href="{{ route('ofertas.create') }}"
                 class="btn-copav inline-flex items-center justify-center gap-2 mt-5 px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-colors"
@@ -99,7 +118,7 @@
 
                 <span>Cadastrar primeira oferta</span>
             </a>
-        @endauth
+        @endif
     </div>
 </div>
 @endsection
@@ -108,10 +127,11 @@
 <script>
     window.addEventListener('load', function () {
         if (!window.Echo) {
-            console.error('Echo não foi carregado.');
             return;
         }
 
+        const isAdmin = @json($isAdmin);
+        const meuFornecedorId = @json($meuFornecedorId);
         const rotaCardOfertaTemplate = @json(route('ofertas.card', ['oferta' => '__ID__']));
         const lista = document.getElementById('lista-ofertas');
         const semOfertas = document.getElementById('sem-ofertas');
@@ -127,8 +147,14 @@
         window.Echo.channel('ofertas')
             .listen('.oferta.criada', function (event) {
                 const ofertaId = event?.oferta?.id;
+                const fornecedorIdEvento = event?.oferta?.fornecedor_id ?? null;
 
                 if (!lista || !ofertaId) {
+                    return;
+                }
+
+                // Se não for admin, exibe em tempo real apenas se pertencer ao fornecedor logado
+                if (!isAdmin && meuFornecedorId && fornecedorIdEvento && Number(fornecedorIdEvento) !== Number(meuFornecedorId)) {
                     return;
                 }
 

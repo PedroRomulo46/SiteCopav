@@ -4,9 +4,23 @@
 
 @section('conteudo')
 
+@php
+    $demandaIdInicial = old('demanda_id') ?? request('demanda_id') ?? request('demanda');
+    $demandaSelecionada = $demandaIdInicial
+        ? $demandas->firstWhere('id', (int) $demandaIdInicial)
+        : null;
+
+    $veioDeDetalheDemanda = $demandaSelecionada !== null
+        || str_contains((string) url()->previous(), '/demandas/');
+
+    $nomeEmpresaSelecionada = $demandaSelecionada?->cliente->nome
+        ?? $demandaSelecionada?->cliente->name
+        ?? 'empresa';
+@endphp
+
 {{-- Breadcrumbs com setas garantidas via ícone --}}
 <nav class="flex items-center text-sm mb-6 text-gray-600 dark:text-gray-400" aria-label="Breadcrumb">
-    <ol class="inline-flex items-center space-x-2">
+    <ol class="inline-flex flex-wrap items-center gap-y-1 space-x-2">
         <li class="inline-flex items-center">
             <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#1B4D3E] dark:hover:text-emerald-400 transition-colors">
                 Início
@@ -19,6 +33,14 @@
                 Demandas
             </a>
         </li>
+
+        <li class="inline-flex items-center space-x-2">
+            <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
+            <a href="{{ route('demandas.show', $demandaSelecionada) }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#1B4D3E] dark:hover:text-emerald-400 transition-colors">
+                Detalhes da Demanda
+            </a>
+        </li>
+
 
         <li class="inline-flex items-center space-x-2">
             <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
@@ -73,86 +95,80 @@
             </div>
         @endif
 
-        @php
-            $demandaSelecionada = old('demanda_id')
-                ? $demandas->firstWhere('id', old('demanda_id'))
-                : null;
-            $nomeEmpresaSelecionada = $demandaSelecionada?->cliente->nome
-                ?? $demandaSelecionada?->cliente->name
-                ?? 'empresa';
-        @endphp
-
         {{-- Formulário --}}
         <form action="{{ route('ofertas-diretas.store') }}" method="POST" class="p-6 space-y-6">
             @csrf
 
             {{-- Demanda --}}
-            <div>
+            <div id="containerDropdownDemanda" class="relative w-full">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
                     Demanda:
                 </label>
-                <div class="dropdown dropdown-bottom w-full">
-                    <div
-                        tabindex="0"
-                        role="button"
-                        class="flex items-center justify-between w-full p-3
-                               bg-white dark:bg-[#161f30] border {{ $errors->has('demanda_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-200 dark:border-[#273449]' }} rounded-box
-                               shadow-sm text-gray-700 dark:text-gray-200
-                               hover:border-gray-300 dark:hover:border-slate-600
-                               cursor-pointer transition-colors">
-                        <span id="demandaSelecionada" class="truncate {{ $demandaSelecionada ? 'text-gray-700 dark:text-gray-200' : 'text-gray-400 dark:text-gray-500' }}">
-                            {{ $demandaSelecionada?->nome_produto ?? 'Selecione uma demanda' }}
-                        </span>
-                        <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0">
-                            expand_more
-                        </span>
-                    </div>
 
-                    <ul
-                        tabindex="0"
-                        class="dropdown-content menu bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-box
-                               z-50 w-full p-2 shadow-xl mt-1
-                               border border-gray-100 dark:border-[#273449] max-h-64 overflow-y-auto">
+                <button
+                    type="button"
+                    id="btnDropdownDemanda"
+                    aria-expanded="false"
+                    onclick="alternarDropdownDemanda(event)"
+                    class="flex items-center justify-between w-full p-3
+                           bg-white dark:bg-[#161f30] border {{ $errors->has('demanda_id') ? 'border-red-500 dark:border-red-400' : 'border-gray-200 dark:border-[#273449]' }} rounded-lg
+                           shadow-sm text-gray-700 dark:text-gray-200
+                           hover:border-gray-300 dark:hover:border-slate-600
+                           cursor-pointer transition-colors">
+                    <span id="demandaSelecionada" class="truncate {{ $demandaSelecionada ? 'text-gray-800 dark:text-gray-100 font-medium' : 'text-gray-400 dark:text-gray-500' }}">
+                        {{ $demandaSelecionada?->nome_produto ?? 'Selecione uma demanda' }}
+                    </span>
+                    <span id="iconeDropdownDemanda" class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0 transition-transform duration-150">
+                        expand_more
+                    </span>
+                </button>
 
-                        @foreach($demandas as $demanda)
-                            @php
-                                $nomeEmpresa = $demanda->cliente->nome
-                                    ?? $demanda->cliente->name
-                                    ?? 'Empresa não informada';
-                            @endphp
-                            <li>
-                                <a
-                                    href="#"
-                                    data-demanda-id="{{ $demanda->id }}"
-                                    data-demanda-nome="{{ $demanda->nome_produto }}"
-                                    data-demanda-empresa="{{ $nomeEmpresa }}"
-                                    data-demanda-quantidade="{{ $demanda->quantidade }}"
-                                    data-demanda-unidade="{{ $demanda->unidade ?? '' }}"
-                                    onclick="selecionarDemanda(event, this)"
-                                    class="hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md">
-                                    <div class="flex flex-col text-left">
-                                        <span class="font-medium text-gray-800 dark:text-gray-100">
-                                            {{ $demanda->nome_produto }}
-                                        </span>
-                                        <span class="text-xs text-gray-500 dark:text-gray-400">
-                                            {{ $nomeEmpresa }}
-                                            ·
-                                            {{ $demanda->quantidade }}
-                                            {{ $demanda->unidade ?? '' }}
-                                        </span>
-                                    </div>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
+                <ul
+                    id="listaDropdownDemanda"
+                    class="hidden absolute left-0 right-0 bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-lg
+                           z-50 w-full p-2 shadow-xl mt-1
+                           border border-gray-100 dark:border-[#273449] max-h-64 overflow-y-auto">
 
-                    <input
-                        type="hidden"
-                        name="demanda_id"
-                        id="demanda_id"
-                        value="{{ old('demanda_id') }}"
-                        required>
-                </div>
+                    @forelse($demandas as $demanda)
+                        @php
+                            $nomeEmpresa = $demanda->cliente->nome
+                                ?? $demanda->cliente->name
+                                ?? 'Empresa não informada';
+                        @endphp
+                        <li>
+                            <a
+                                href="#"
+                                data-demanda-id="{{ $demanda->id }}"
+                                data-demanda-nome="{{ $demanda->nome_produto }}"
+                                data-demanda-empresa="{{ $nomeEmpresa }}"
+                                data-demanda-quantidade="{{ $demanda->quantidade }}"
+                                data-demanda-unidade="{{ $demanda->unidade ?? '' }}"
+                                onclick="selecionarDemanda(event, this)"
+                                class="flex flex-col text-left px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors">
+                                <span class="font-medium text-gray-800 dark:text-gray-100">
+                                    {{ $demanda->nome_produto }}
+                                </span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $nomeEmpresa }}
+                                    ·
+                                    {{ $demanda->quantidade }}
+                                    {{ $demanda->unidade ?? '' }}
+                                </span>
+                            </a>
+                        </li>
+                    @empty
+                        <li class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+                            Nenhuma demanda disponível no momento.
+                        </li>
+                    @endforelse
+                </ul>
+
+                <input
+                    type="hidden"
+                    name="demanda_id"
+                    id="demanda_id"
+                    value="{{ $demandaSelecionada?->id ?? old('demanda_id') }}"
+                    required>
             </div>
 
             {{-- Informações da demanda selecionada --}}
@@ -241,7 +257,7 @@
             {{-- Botões --}}
             <div class="flex items-center justify-between pt-5 border-t border-gray-200 dark:border-[#273449]">
                 <a
-                    href="{{ route('demandas.index') }}"
+                    href="{{ $demandaSelecionada ? route('demandas.show', $demandaSelecionada) : route('demandas.index') }}"
                     class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
                     Cancelar
                 </a>
@@ -262,8 +278,39 @@
 </div>
 
 <script>
+    function fecharDropdownDemanda() {
+        const lista = document.getElementById('listaDropdownDemanda');
+        const botao = document.getElementById('btnDropdownDemanda');
+        const icone = document.getElementById('iconeDropdownDemanda');
+
+        if (lista) lista.classList.add('hidden');
+        if (botao) botao.setAttribute('aria-expanded', 'false');
+        if (icone) icone.classList.remove('rotate-180');
+    }
+
+    function alternarDropdownDemanda(event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const lista = document.getElementById('listaDropdownDemanda');
+        const botao = document.getElementById('btnDropdownDemanda');
+        const icone = document.getElementById('iconeDropdownDemanda');
+
+        if (!lista) return;
+
+        const estaFechado = lista.classList.contains('hidden');
+        if (estaFechado) {
+            lista.classList.remove('hidden');
+            botao?.setAttribute('aria-expanded', 'true');
+            icone?.classList.add('rotate-180');
+        } else {
+            fecharDropdownDemanda();
+        }
+    }
+
     function selecionarDemanda(event, element) {
         event.preventDefault();
+        event.stopPropagation();
 
         const id = element.dataset.demandaId || '';
         const nome = element.dataset.demandaNome || 'Selecione uma demanda';
@@ -276,7 +323,7 @@
         const selecionada = document.getElementById('demandaSelecionada');
         selecionada.textContent = nome;
         selecionada.classList.remove('text-gray-400', 'dark:text-gray-500');
-        selecionada.classList.add('text-gray-700', 'dark:text-gray-200');
+        selecionada.classList.add('text-gray-800', 'dark:text-gray-100', 'font-medium');
 
         const sufixoUnidade = unidade ? ' ' + unidade : '';
         document.getElementById('detalhesDemanda').textContent =
@@ -284,14 +331,21 @@
 
         document.getElementById('infoDemanda').classList.remove('hidden');
 
-        const dropdown = event.target.closest('.dropdown');
-        if (dropdown) {
-            const botao = dropdown.querySelector('[role="button"]');
-            if (botao) {
-                botao.blur();
-            }
-        }
+        fecharDropdownDemanda();
     }
+
+    document.addEventListener('click', function (event) {
+        const container = document.getElementById('containerDropdownDemanda');
+        if (container && !container.contains(event.target)) {
+            fecharDropdownDemanda();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            fecharDropdownDemanda();
+        }
+    });
 </script>
 
 @endsection
