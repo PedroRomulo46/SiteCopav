@@ -67,6 +67,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat', [ChatController::class, 'index'])->name('chat');
     Route::get('/chat/conversas', [ChatController::class, 'conversas'])
         ->name('chat.conversas');
+    Route::post('/chat/presenca', [ChatController::class, 'registrarPresenca'])
+        ->name('chat.presenca');
     Route::post('/chat/{chat}/mensagens-gerais/solicitar', [ChatController::class, 'solicitarMensagensGerais'])
         ->whereNumber('chat')
         ->name('chat.mensagens-gerais.solicitar');

@@ -844,14 +844,29 @@
 
                   if (!contexto) return;
 
-                  contexto.ultima_mensagem = mensagem.conteudo;
-                  contexto.ultima_mensagem_usuario = mensagem.usuario_id;
-                  contexto.ultima_mensagem_data = mensagem.created_at;
+                  const textoExibicao = (mensagem.conteudo || '').trim()
+                    || (mensagem.imagem_url ? 'Foto enviada' : (mensagem.proposta ? 'Proposta mencionada' : ''));
 
-                  conversa.ultima_mensagem = mensagem.conteudo;
-                  conversa.ultima_mensagem_usuario = mensagem.usuario_id;
-                  conversa.ultima_mensagem_data = mensagem.created_at;
-                  conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+                contexto.ultima_mensagem = textoExibicao;
+                contexto.ultima_mensagem_usuario = mensagem.usuario_id;
+                contexto.ultima_mensagem_data = mensagem.created_at;
+
+                conversa.ultima_mensagem = textoExibicao;
+                conversa.ultima_mensagem_usuario = mensagem.usuario_id;
+                conversa.ultima_mensagem_data = mensagem.created_at;
+                conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+
+                if (Number(mensagem.usuario_id) !== Number(this.usuarioId)) {
+                      conversa.participante_online_em = mensagem.created_at || new Date().toISOString();
+
+                      if (
+                          this.conversaSelecionada &&
+                          Number(this.conversaSelecionada.chat_id) === Number(conversa.chat_id)
+                      ) {
+                          this.conversaSelecionada.participante_online_em = conversa.participante_online_em;
+                          this.atualizarStatusOnline();
+                      }
+                  }
 
                   // Mensagens próprias não geram notificações.
                   if (Number(mensagem.usuario_id) === Number(this.usuarioId)) {
@@ -1007,6 +1022,9 @@
                           this.carregandoMensagens = false;
                       }
                   }
+
+                  this.atualizarStatusOnline()
+
               },
 
               adicionarMensagem(mensagem) {
@@ -1032,16 +1050,19 @@
                       ? conversa.mensagens_gerais
                       : conversa.assuntos?.find(item => Number(item.id) === assuntoId);
 
-                  if (contexto) {
-                      contexto.ultima_mensagem = mensagem.conteudo;
-                      contexto.ultima_mensagem_usuario = mensagem.usuario_id;
-                      contexto.ultima_mensagem_data = mensagem.created_at;
-                  }
+                  const textoExibicao = (mensagem.conteudo || '').trim()
+                    || (mensagem.imagem_url ? 'Foto enviada' : (mensagem.proposta ? 'Proposta mencionada' : ''));
 
-                  conversa.ultima_mensagem = mensagem.conteudo;
-                  conversa.ultima_mensagem_usuario = mensagem.usuario_id;
-                  conversa.ultima_mensagem_data = mensagem.created_at;
-                  conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+                if (contexto) {
+                    contexto.ultima_mensagem = textoExibicao;
+                    contexto.ultima_mensagem_usuario = mensagem.usuario_id;
+                    contexto.ultima_mensagem_data = mensagem.created_at;
+                }
+
+                conversa.ultima_mensagem = textoExibicao;
+                conversa.ultima_mensagem_usuario = mensagem.usuario_id;
+                conversa.ultima_mensagem_data = mensagem.created_at;
+                conversa.ultima_mensagem_assunto_chat_id = assuntoId;
               },
 
               async enviarMensagem() {
@@ -1085,6 +1106,12 @@
                       }
 
                       this.adicionarMensagem(dados.mensagem);
+
+                      const agoraIso = new Date().toISOString();
+                      if (this.conversaSelecionada) {
+                          this.conversaSelecionada.ultima_mensagem_data = agoraIso;
+                      }
+                      this.atualizarStatusOnline();
 
                       // O usuário respondeu: remove o divisor.
                       this.marcadorNovasMensagens = { primeiraId: null, quantidade: 0 };
@@ -1308,15 +1335,66 @@
                   }
 
                   const diffMs = Date.now() - new Date(timestamp).getTime();
-                  this.participanteOnline = !isNaN(diffMs) && diffMs <= 120000;
+                  // Tolerância de 60s (1 min) para ficar mais reativo
+                  this.participanteOnline = !isNaN(diffMs) && diffMs >= 0 && diffMs <= 60000;
+              },
+
+              async enviarPingPresenca() {
+                  try {
+                      await fetch('/chat/presenca', {
+                          method: 'POST',
+                          keepalive: true,
+                          headers: {
+                              'Accept': 'application/json',
+                              'X-CSRF-TOKEN': this.csrfToken,
+                              'X-Requested-With': 'XMLHttpRequest'
+                          }
+                      });
+                  } catch (e) {
+                      // ignora falha de rede momentânea
+                  }
               },
 
               iniciarMonitoramentoPresenca() {
+                  this.enviarPingPresenca();
                   this.atualizarStatusOnline();
                   clearInterval(this.timerPresenca);
-                  this.timerPresenca = setInterval(() => {
+
+                  this.timerPresenca = setInterval(async () => {
+                      await this.enviarPingPresenca();
+
+                      if (!this.carregando && !this.carregandoMensagens) {
+                          try {
+                              const resp = await fetch(this.urlConversas, {
+                                  headers: {
+                                      'Accept': 'application/json',
+                                      'X-Requested-With': 'XMLHttpRequest'
+                                  }
+                              });
+
+                              if (resp.ok) {
+                                  const listaAtualizada = await resp.json();
+                                  this.conversas = listaAtualizada;
+                                  this.atualizarTotalNaoLidas();
+
+                                  if (this.conversaSelecionada) {
+                                      const atual = listaAtualizada.find(
+                                          c => Number(c.chat_id) === Number(this.conversaSelecionada.chat_id)
+                                      );
+
+                                      if (atual) {
+                                          this.conversaSelecionada.participante_online_em = atual.participante_online_em;
+                                          this.conversaSelecionada.participante_foto = atual.participante_foto;
+                                          this.conversaSelecionada.participante = atual.participante;
+                                          this.conversaSelecionada.mensagens_gerais_status = atual.mensagens_gerais_status;
+                                      }
+                                  }
+                              }
+                          } catch (e) {}
+                      }
+
                       this.atualizarStatusOnline();
-                  }, 25000);
+                  }, 10000);
               },
 
               iniciarPressaoBotaoChat() {
@@ -1340,7 +1418,25 @@
                       return;
                   }
                   this.abrirChat();
-              }
+              },
+
+              urlAbrirNoChat(mensagem) {
+                const params = new URLSearchParams();
+                params.set('chat_id', mensagem.chat_id);
+
+                if (mensagem.assunto_chat_id !== null && mensagem.assunto_chat_id !== undefined) {
+                    params.set('assunto_chat_id', mensagem.assunto_chat_id);
+                }
+
+                return `/chat?${params.toString()}`;
+            },
+
+            urlPropostaNaNegociacao(mensagem) {
+                const proposta = mensagem?.proposta;
+                if (!proposta || !proposta.negociacao_id) return '#';
+
+                return `/negociacoes/${proposta.negociacao_id}?destaque_proposta=${proposta.id}#proposta-${proposta.id}`;
+            }
           };
       };
       </script>
@@ -1713,15 +1809,60 @@
                                           ? 'rounded-br-sm bg-[#d9f2df] text-gray-800'
                                           : 'rounded-bl-sm bg-white text-gray-800'"
                                   >
-                                      <p
-                                          class="whitespace-pre-wrap wrap-break-words text-sm"
-                                          x-text="mensagem.conteudo"
-                                      ></p>
+                                      {{-- MENÇÃO DE PROPOSTA ACEITA --}}
+                                      <template x-if="mensagem.proposta">
+                                          <a
+                                              :href="urlPropostaNaNegociacao(mensagem)"
+                                              class="mb-2 block rounded-lg border-l-4 border-[#236350] bg-black/5 px-2.5 py-1.5 text-xs transition hover:bg-black/10"
+                                          >
+                                              <p
+                                                  class="font-bold text-[#1B4D3E]"
+                                                  x-text="`Proposta aceita #${mensagem.proposta.id} · ${mensagem.proposta.produto || 'Proposta'}`"
+                                              ></p>
+                                              <p
+                                                  class="mt-0.5 text-gray-600"
+                                                  x-text="`Qtd: ${Number(mensagem.proposta.quantidade || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${mensagem.proposta.unidade || ''} · R$ ${Number(mensagem.proposta.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"
+                                              ></p>
+                                          </a>
+                                      </template>
 
-                                      <p
-                                          class="mt-1 text-right text-[10px] font-medium text-gray-500"
-                                          x-text="formatarDataHora(mensagem.created_at)"
-                                      ></p>
+                                      {{-- IMAGEM ENVIADA --}}
+                                      <template x-if="mensagem.imagem_url">
+                                          <img
+                                              :src="mensagem.imagem_url"
+                                              alt="Foto enviada"
+                                              class="mb-2 max-h-40 max-w-full rounded-lg object-cover"
+                                              @@error="$event.target.remove()"
+                                          >
+                                      </template>
+
+                                      {{-- TEXTO DA MENSAGEM --}}
+                                      <template x-if="(mensagem.conteudo || '').trim() !== ''">
+                                          <p
+                                              class="whitespace-pre-wrap wrap-break-words text-sm"
+                                              x-text="mensagem.conteudo"
+                                          ></p>
+                                      </template>
+
+                                      {{-- RODAPÉ: "ABRIR NO CHAT" APENAS EM MENÇÃO/IMAGEM + DATA/HORA --}}
+                                      <div class="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-medium text-gray-500">
+                                          <template x-if="mensagem.proposta || mensagem.imagem_url">
+                                              <a
+                                                  :href="urlAbrirNoChat(mensagem)"
+                                                  class="inline-flex items-center gap-1 leading-none text-[#236350] hover:underline"
+                                              >
+                                                  <span>Abrir no chat</span>
+                                                  <span class="material-symbols-outlined text-[12px] leading-none">open_in_new</span>
+                                              </a>
+                                          </template>
+
+                                          <span x-show="!mensagem.proposta && !mensagem.imagem_url"></span>
+
+                                          <span
+                                              class="shrink-0 leading-none"
+                                              x-text="formatarDataHora(mensagem.created_at)"
+                                          ></span>
+                                      </div>
                                   </div>
                               </div>
 
