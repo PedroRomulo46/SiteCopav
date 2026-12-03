@@ -70,16 +70,23 @@
                 $unidade = $oferta?->unidade ?? 'un.';
 
                 $minhasPropostas = ($negociacao->propostas ?? collect())
-                    ->where('usuario_id', auth()->id());
+                    ->where('usuario_id', auth()->id())
+                    ->sortBy('id')
+                    ->values();
 
                 $ultimaProposta = $minhasPropostas->last();
 
-                $minhaPropostaAceita = $minhasPropostas
-                    ->first(function ($proposta) {
-                        return $proposta->status === 'aceita';
-                    });
+                $compraAprovada = in_array(strtolower((string) $negociacao->status), ['pago', 'aprovado'], true);
 
-                $compraAprovada = in_array($negociacao->status, ['pago', 'aprovado'], true);
+                $propostaAceitaMaisRecente = $minhasPropostas
+                    ->filter(fn ($proposta) => $proposta->status === 'aceita')
+                    ->last();
+
+                $haPropostaPendenteMaisRecente = $ultimaProposta && $ultimaProposta->status === 'pendente';
+
+                $minhaPropostaAceita = ! $compraAprovada
+                    && ! $haPropostaPendenteMaisRecente
+                    && $propostaAceitaMaisRecente !== null;
             @endphp
 
             {{-- Card da Compra / Negociação --}}
@@ -230,6 +237,10 @@ document.addEventListener('DOMContentLoaded', function () {
         window.Echo
             .private(`negociacao.${negociacaoId}`)
             .listen('.pagamento.aprovado', function (evento) {
+                if (evento && evento.negociacao_id && Number(evento.negociacao_id) !== negociacaoId) {
+                    return;
+                }
+
                 const status = document.getElementById(`status-compra-${negociacaoId}`);
                 const botao = document.getElementById(`botao-compra-${negociacaoId}`);
 

@@ -51,8 +51,10 @@
                 @php
                     $oferta = $negociacao->oferta;
                     $produto = $oferta?->produto;
-                    $ultimaProposta = ($negociacao->propostas ?? collect())->sortBy('created_at')->last();
-                    $vendaPaga = in_array($negociacao->status, ['pago', 'aprovado'], true);
+                    $ultimaProposta = ($negociacao->propostas ?? collect())
+                        ->sortBy('id')
+                        ->last();
+                    $vendaPaga = in_array(strtolower((string) $negociacao->status), ['pago', 'aprovado'], true);
                 @endphp
 
                 <article
@@ -164,7 +166,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         window.Echo
             .private(`negociacao.${negociacaoId}`)
-            .listen('.pagamento.aprovado', function () {
+            .listen('.pagamento.aprovado', function (evento) {
+                if (evento && evento.negociacao_id && Number(evento.negociacao_id) !== negociacaoId) {
+                    return;
+                }
+
                 const botaoEntrega = document.getElementById(`botao-entrega-${negociacaoId}`);
                 card.classList.remove('border-gray-200', 'dark:border-[#273449]');
                 card.classList.add('border-sky-500', 'dark:border-sky-400');

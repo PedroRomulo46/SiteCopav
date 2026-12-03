@@ -8,8 +8,11 @@
     $produto = $oferta?->produto;
     $fornecedor = $oferta?->fornecedor;
     $unidadeOferta = $oferta?->unidade ?? 'unidade';
-    $quantidadeDisponivel = (float) ($oferta?->quantidade ?? 0);
+    $quantidadeDisponivel = max(0, (float) ($oferta?->quantidade ?? 0));
     $valorAtualOferta = (float) ($oferta?->valor ?? 0);
+    $stepQuantidade = strtolower((string) $unidadeOferta) === 'saca' ? '1' : '0.01';
+    $minQuantidade = strtolower((string) $unidadeOferta) === 'saca' ? '1' : '0.01';
+    $semEstoque = $quantidadeDisponivel <= 0;
 @endphp
 
 {{-- Breadcrumbs --}}
@@ -91,6 +94,12 @@
         </div>
     </div>
 
+    @if($semEstoque)
+        <div class="mb-6 p-4 bg-amber-50 dark:bg-amber-950/40 border-l-4 border-amber-500 text-amber-800 dark:text-amber-200 rounded-r-md text-sm">
+            Esta oferta não possui quantidade disponível no momento para novas propostas.
+        </div>
+    @endif
+
     {{-- Exibição de Erros de Validação --}}
     @if ($errors->any())
         <div class="mb-6 p-4 bg-red-50 dark:bg-red-950/50 border-l-4 border-red-500 dark:border-red-400 text-red-700 dark:text-red-300 rounded-r-md">
@@ -126,10 +135,11 @@
                     id="valor_proposta"
                     step="0.01"
                     min="0"
-                    value="{{ old('valor') }}"
+                    value="{{ old('valor', $valorAtualOferta > 0 ? number_format($valorAtualOferta, 2, '.', '') : '') }}"
                     required
+                    @disabled($semEstoque)
                     placeholder="0,00"
-                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('valor') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('valor') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed">
             </div>
 
             {{-- Quantidade --}}
@@ -141,11 +151,14 @@
                     type="number"
                     name="quantidade"
                     id="quantidade_proposta"
-                    step="{{ strtolower((string) $unidadeOferta) === 'saca' ? '1' : '0.01' }}"
-                    min="0"
+                    step="{{ $stepQuantidade }}"
+                    min="{{ $minQuantidade }}"
+                    @if(! $semEstoque) max="{{ $quantidadeDisponivel }}" @endif
                     value="{{ old('quantidade') }}"
-                    placeholder="Informe a quantidade"
-                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('quantidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    required
+                    @disabled($semEstoque)
+                    placeholder="Informe a quantidade (máx. {{ $quantidadeDisponivel }})"
+                    class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('quantidade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed">
             </div>
         </div>
 
@@ -171,8 +184,9 @@
                 name="observacao"
                 id="observacao_proposta"
                 rows="3"
+                @disabled($semEstoque)
                 placeholder="Adicione observações ou detalhes adicionais à sua proposta..."
-                class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('observacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400"
+                class="w-full p-3 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('observacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed"
             >{{ old('observacao') }}</textarea>
         </div>
 
@@ -186,7 +200,8 @@
 
             <button
                 type="submit"
-                class="btn-copav inline-flex items-center justify-center text-white px-5 py-2.5 rounded-lg transition-opacity hover:opacity-95 font-medium text-sm shadow-sm cursor-pointer">
+                @disabled($semEstoque)
+                class="btn-copav inline-flex items-center justify-center text-white px-5 py-2.5 rounded-lg transition-opacity hover:opacity-95 font-medium text-sm shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                 <span>Enviar proposta</span>
             </button>
         </div>

@@ -29,6 +29,9 @@
     $subCompras = str_contains($urlAnterior, 'compras');
     $subVendas = str_contains($urlAnterior, 'vendas');
     $subOferta = str_contains($urlAnterior, 'ofertas');
+
+    $qtdOferta = (float) ($negociacao->oferta->quantidade ?? 0);
+    $unidadeOferta = $negociacao->oferta->unidade ?? '';
 @endphp
 
 {{-- Breadcrumbs Dinâmicos --}}
@@ -85,9 +88,11 @@
 <div
     id="negociacao-realtime"
     data-negociacao-id="{{ $negociacao->id }}"
+    data-oferta-id="{{ $negociacao->oferta_id ?? '' }}"
+    data-qtd-oferta="{{ $qtdOferta }}"
     data-cliente-id="{{ $negociacao->cliente_id }}"
     data-pode-gerenciar="{{ $podeGerenciarPropostas ? '1' : '0' }}"
-    data-unidade="{{ $negociacao->oferta->unidade ?? '' }}"
+    data-unidade="{{ $unidadeOferta }}"
     data-csrf="{{ csrf_token() }}"
     data-url-aceitar="{{ route('propostas.aceitar', ['proposta' => '__ID__']) }}"
     data-url-recusar="{{ route('propostas.recusar', ['proposta' => '__ID__']) }}"
@@ -168,11 +173,7 @@
 
             <div class="p-3.5 bg-gray-50 dark:bg-[#161f30] rounded-lg border border-gray-200/80 dark:border-[#273449]">
                 <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">QUANTIDADE DA OFERTA</span>
-                <span class="text-base font-semibold text-gray-800 dark:text-gray-100 mt-0.5 block">
-                    @php
-                        $qtdOferta = $negociacao->oferta->quantidade ?? 0;
-                        $unidadeOferta = $negociacao->oferta->unidade ?? '';
-                    @endphp
+                <span id="qtd-oferta-negociacao" class="text-base font-semibold text-gray-800 dark:text-gray-100 mt-0.5 block">
                     @if(strtolower($unidadeOferta) === 'saca')
                         {{ number_format($qtdOferta, 0, ',', '.') }}
                     @else
@@ -418,7 +419,7 @@
                 <div class="flex gap-2">
                     <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-lg leading-none shrink-0">warning</span>
                     <p class="text-xs text-amber-800 dark:text-amber-200">
-                        Ao aceitar, esta proposta será confirmada e a quantidade será contabilizada na oferta.
+                        Ao aceitar, esta proposta será confirmada e a quantidade será descontada do estoque da oferta.
                     </p>
                 </div>
             </div>
@@ -432,6 +433,7 @@
                 Cancelar
             </button>
             <button
+                id="btnConfirmarAceiteModal"
                 type="button"
                 onclick="confirmarAceite()"
                 class="btn-copav px-4 py-2 rounded-lg text-sm font-semibold text-white transition-colors cursor-pointer">
@@ -440,6 +442,7 @@
         </div>
     </div>
 </div>
+
 @push('scripts')
 <script>
     let formularioProposta = null;
@@ -447,6 +450,12 @@
     function confirmarProposta(event, valor, quantidade, unidade) {
         event.preventDefault();
         formularioProposta = event.target;
+
+        const btnConfirmar = document.getElementById('btnConfirmarAceiteModal');
+        if (btnConfirmar) {
+            btnConfirmar.disabled = false;
+            btnConfirmar.textContent = 'Confirmar';
+        }
 
         const total = valor * quantidade;
 
@@ -482,6 +491,11 @@
 
     function confirmarAceite() {
         if (formularioProposta) {
+            const btnConfirmar = document.getElementById('btnConfirmarAceiteModal');
+            if (btnConfirmar) {
+                btnConfirmar.disabled = true;
+                btnConfirmar.textContent = 'Confirmando...';
+            }
             formularioProposta.submit();
         }
     }
@@ -504,6 +518,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!raiz) return;
 
     const negociacaoId = Number(raiz.dataset.negociacaoId);
+    const ofertaId = Number(raiz.dataset.ofertaId || 0);
+    let qtdOfertaAtual = Number(raiz.dataset.qtdOferta || 0);
     const clienteId = Number(raiz.dataset.clienteId);
     const lista = document.getElementById('lista-propostas');
     const podeGerenciar = raiz.dataset.podeGerenciar === '1';
@@ -512,6 +528,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const propostasAceitas = document.getElementById('propostas-aceitas');
     const propostasOutras = document.getElementById('propostas-outras');
     const propostasIniciais = document.getElementById('propostas-iniciais');
+    const qtdOfertaEl = document.getElementById('qtd-oferta-negociacao');
+    const propostasAceitasAbatidas = new Set();
+
+    function formatarQuantidadeOferta(valor) {
+        const num = Math.max(0, Number(valor) || 0);
+        const ehSaca = unidade.toLowerCase() === 'saca';
+        const ehInteiro = Math.abs(num % 1) < 1e-9;
+
+        const formatado = num.toLocaleString('pt-BR', {
+            minimumFractionDigits: (ehSaca || ehInteiro) ? 0 : 2,
+            maximumFractionDigits: (ehSaca || ehInteiro) ? 0 : 2
+        });
+
+        return unidade ? `${formatado} ${unidade}` : formatado;
+    }
+
+    function atualizarEstoqueNaTela(novaQtd) {
+        qtdOfertaAtual = Math.max(0, Number(novaQtd) || 0);
+        raiz.dataset.qtdOferta = String(qtdOfertaAtual);
+        if (qtdOfertaEl) {
+            qtdOfertaEl.textContent = formatarQuantidadeOferta(qtdOfertaAtual);
+        }
+    }
 
     function atualizarSecoes() {
         const quantidadeAceitas = propostasAceitas.querySelectorAll('[id^="card-proposta-"]').length;
@@ -657,6 +696,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (['aceita', 'recusada', 'cancelada'].includes(statusAtual)) {
             document.getElementById(`acoes-proposta-${proposta.id}`)?.remove();
+        }
+
+        if (statusAtual === 'aceita' && proposta.id && !propostasAceitasAbatidas.has(Number(proposta.id))) {
+            propostasAceitasAbatidas.add(Number(proposta.id));
+            atualizarEstoqueNaTela(qtdOfertaAtual - Number(proposta.quantidade || 0));
         }
 
         atualizarSecoes();
@@ -818,6 +862,16 @@ document.addEventListener('DOMContentLoaded', function () {
             adicionarProposta(proposta);
             atualizarStatus(proposta);
         });
+
+    if (ofertaId) {
+        window.Echo.channel(`oferta.${ofertaId}`)
+            .listen('.oferta.atualizada', function (evento) {
+                const ofertaEvento = evento.oferta || evento;
+                if (ofertaEvento && typeof ofertaEvento.quantidade !== 'undefined') {
+                    atualizarEstoqueNaTela(ofertaEvento.quantidade);
+                }
+            });
+    }
 });
 </script>
 @endpush

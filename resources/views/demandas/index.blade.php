@@ -14,10 +14,16 @@
             $clienteId = $usuarioLogado->cliente?->id ? (int) $usuarioLogado->cliente->id : null;
 
             $pertencePorUser = isset($item->user_id) && (int) $item->user_id === $userId;
+            $pertencePorClienteComoUser = isset($item->cliente_id) && (int) $item->cliente_id === $userId;
             $pertencePorFornecedor = $fornecedorId !== null && isset($item->fornecedor_id) && (int) $item->fornecedor_id === $fornecedorId;
             $pertencePorCliente = $clienteId !== null && isset($item->cliente_id) && (int) $item->cliente_id === $clienteId;
 
-            return $pertencePorUser || $pertencePorFornecedor || $pertencePorCliente;
+            return $pertencePorUser
+                || $pertencePorClienteComoUser
+                || $pertencePorFornecedor
+                || $pertencePorCliente;
+        })->sortByDesc(function ($item) {
+            return (int) ($item->ofertas_diretas_count ?? ($item->ofertasDiretas?->count() ?? 0));
         })->values()
         : collect();
 
@@ -55,11 +61,11 @@
 <div class="w-full max-w-7xl mx-auto px-6 py-6 sm:px-4 text-left space-y-10">
 
     {{-- Alerta de Sucesso --}}
-    @if(session('sucesso'))
+    @if(session('sucesso') || session('success'))
         <div class="p-4 bg-emerald-50 dark:bg-emerald-950/50 border-l-4 border-emerald-600 dark:border-emerald-400 text-emerald-800 dark:text-emerald-200 rounded-r-md text-left flex items-center justify-between shadow-sm">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-xl leading-none">check_circle</span>
-                <span>{{ session('sucesso') }}</span>
+                <span>{{ session('sucesso') ?? session('success') }}</span>
             </div>
             <button
                 type="button"
@@ -72,7 +78,7 @@
         </div>
     @endif
 
-    {{-- SEÇÃO 1: MINHAS DEMANDAS --}}
+    {{-- Minhas Demandas --}}
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-[#273449]">
             <div class="text-left">
@@ -101,7 +107,28 @@
         @if($minhasDemandas->isNotEmpty())
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 @foreach($minhasDemandas as $demanda)
-                    <div class="bg-white dark:bg-[#111827] rounded-xl border border-gray-200 dark:border-[#273449] shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden">
+                    @php
+                        $qtdOfertas = (int) ($demanda->ofertas_diretas_count ?? ($demanda->ofertasDiretas?->count() ?? 0));
+                        $qtdPendentes = $demanda->ofertasDiretas
+                            ? $demanda->ofertasDiretas->filter(fn ($o) => in_array(strtolower((string) ($o->status ?? 'pendente')), ['pendente', 'aberta', 'enviada', ''], true))->count()
+                            : $qtdOfertas;
+                        $temDestaqueOferta = $qtdPendentes > 0 || $qtdOfertas > 0;
+                    @endphp
+
+                    <div class="bg-white dark:bg-[#111827] rounded-xl {{ $temDestaqueOferta ? 'border-2 border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/15 shadow-md' : 'border border-gray-200 dark:border-[#273449] shadow-sm' }} hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden">
+
+                        {{-- Faixa de Destaque quando recebeu oferta --}}
+                        @if($temDestaqueOferta)
+                            <div class="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/70 border-b border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between gap-2 text-xs font-semibold text-[#1B4D3E] dark:text-emerald-300">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span>{{ $qtdPendentes > 0 ? 'Proposta aguardando resposta' : 'Oferta recebida' }}</span>
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold">
+                                    {{ $qtdOfertas }}
+                                </span>
+                            </div>
+                        @endif
 
                         {{-- Conteúdo do Card --}}
                         <div class="p-5 text-left">
@@ -163,13 +190,13 @@
                         </div>
 
                         {{-- Ações do Card --}}
-                        <div class="px-5 py-3 bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449] flex items-center justify-between gap-2">
+                        <div class="px-5 py-3 {{ $temDestaqueOferta ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-t border-emerald-200/70 dark:border-emerald-800/50' : 'bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449]' }} flex items-center justify-between gap-2">
                             <a
                                 href="{{ route('demandas.show', $demanda) }}"
-                                class="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium text-[#1B4D3E] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#143B2F] dark:hover:text-emerald-300 transition-colors w-full whitespace-nowrap"
+                                class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold {{ $temDestaqueOferta ? 'btn-copav text-white shadow-sm' : 'text-[#1B4D3E] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#143B2F] dark:hover:text-emerald-300' }} transition-colors w-full whitespace-nowrap"
                             >
-                                <span class="material-symbols-outlined text-base leading-none">visibility</span>
-                                <span>Ver demanda</span>
+                                <span class="material-symbols-outlined text-base leading-none">{{ $temDestaqueOferta ? 'local_offer' : 'visibility' }}</span>
+                                <span>{{ $temDestaqueOferta ? 'Ver oferta recebida' : 'Ver demanda' }}</span>
                             </a>
                         </div>
                     </div>
@@ -197,7 +224,7 @@
         @endif
     </section>
 
-    {{-- SEÇÃO 2: DEMANDAS GERAIS --}}
+    {{-- Demandas gerais --}}
     <section class="space-y-6 pt-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-[#273449]">
             <div class="text-left">

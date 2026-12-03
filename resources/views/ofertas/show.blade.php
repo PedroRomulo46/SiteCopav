@@ -90,6 +90,8 @@
     }
 
     $listaComentarios = collect($comentarios ?? ($oferta->comentarios ?? []));
+    $qtdEstoque = max(0, (float) ($oferta->quantidade ?? 0));
+    $ofertaDisponivel = ($oferta->status ?? 'publicada') === 'publicada' && $qtdEstoque > 0;
 @endphp
 
 {{-- Breadcrumbs com setas garantidas via ícone --}}
@@ -238,16 +240,12 @@
 
                             <strong>
                                 <span id="oferta-quantidade">
-                                    @if(isset($oferta->quantidade))
-                                        @if(strtolower((string) $oferta->unidade) === 'saca')
-                                            {{ number_format($oferta->quantidade, 0, ',', '.') }}
-                                        @else
-                                            {{ fmod($oferta->quantidade, 1) == 0
-                                                ? number_format($oferta->quantidade, 0, ',', '.')
-                                                : number_format($oferta->quantidade, 2, ',', '.') }}
-                                        @endif
+                                    @if(strtolower((string) $oferta->unidade) === 'saca')
+                                        {{ number_format($qtdEstoque, 0, ',', '.') }}
                                     @else
-                                        0
+                                        {{ fmod($qtdEstoque, 1) == 0
+                                            ? number_format($qtdEstoque, 0, ',', '.')
+                                            : number_format($qtdEstoque, 2, ',', '.') }}
                                     @endif
                                 </span>
 
@@ -274,7 +272,11 @@
                     <!-- Botões de Ação -->
                     <div class="flex flex-col gap-2.5 w-full">
                         @auth
-                            @unless($isDonoDaOferta)
+                            @if($isDonoDaOferta)
+                                <div class="text-xs text-center text-gray-500 dark:text-gray-400 py-2 px-3 bg-gray-100 dark:bg-[#111827] border border-transparent dark:border-[#273449] rounded-lg">
+                                    Esta oferta pertence a você.
+                                </div>
+                            @elseif($ofertaDisponivel)
                                 <form action="{{ route('negociacoes.store') }}" method="POST" class="w-full">
                                     @csrf
                                     <input type="hidden" name="oferta_id" value="{{ $oferta->id }}">
@@ -286,10 +288,10 @@
                                     </button>
                                 </form>
                             @else
-                                <div class="text-xs text-center text-gray-500 dark:text-gray-400 py-2 px-3 bg-gray-100 dark:bg-[#111827] border border-transparent dark:border-[#273449] rounded-lg">
-                                    Esta oferta pertence a você.
+                                <div class="text-xs text-center text-amber-700 dark:text-amber-300 py-2 px-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg">
+                                    Oferta sem estoque ou encerrada.
                                 </div>
-                            @endunless
+                            @endif
                         @else
                             <a
                                 href="{{ route('login') }}"
@@ -549,7 +551,7 @@
                     return;
                 }
 
-                const valor = Number(event.oferta.valor);
+                const valor = Number(event.oferta.valor ?? 0);
 
                 document.getElementById('oferta-valor').textContent =
                     valor.toLocaleString('pt-BR', {
@@ -563,7 +565,7 @@
                         maximumFractionDigits: 2
                     });
 
-                const quantidade = Number(event.oferta.quantidade);
+                const quantidade = Math.max(0, Number(event.oferta.quantidade ?? 0));
                 let quantidadeFormatada;
 
                 if (event.oferta.unidade?.toLowerCase() === 'saca') {

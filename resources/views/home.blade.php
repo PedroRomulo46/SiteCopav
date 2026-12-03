@@ -94,13 +94,15 @@
                     @if($isFornecedor)
                         <div class="flex flex-wrap items-center gap-2">
                             <a href="{{ route('ofertas.create') }}"
-                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors">
-                                <span class="material-symbols-outlined text-lg">add</span>
+                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
+                               data-audio-desc="Abre o menu para cadastrar uma nova oferta no site.">
+                               <span class="material-symbols-outlined text-lg">add</span>
                                 Nova Oferta
                             </a>
 
                             <a href="{{ route('produtos.index') }}"
-                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors">
+                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors"
+                               data-audio-desc="Mostra seus produtos, necessários para cadastrar uma oferta.">
                                 <span class="material-symbols-outlined text-lg">inventory_2</span>
                                 Meus Produtos
                             </a>
