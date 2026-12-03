@@ -92,6 +92,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat/{chat}/propostas-aceitas', [ChatController::class, 'propostasAceitas'])
         ->whereNumber('chat')
         ->name('chat.propostas-aceitas');
+    Route::post('/chat/presenca', [ChatController::class, 'presenca'])
+        ->name('chat.presenca');
 
     // Negociações, Compras, Vendas e Propostas
     // Declarar rotas estáticas (/compras e /vendas) ANTES do resource de negociacoes

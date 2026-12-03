@@ -366,6 +366,18 @@
                                 @endif
                             </div>
                         @endif
+
+                        @if($statusAtual === 'aceita' && $usuarioLogado)
+                            <div class="mt-4 pt-3 border-t border-gray-100 dark:border-[#273449] flex items-center justify-end">
+                                <a
+                                    href="{{ route('negociacoes.chat', ['negociacao' => $negociacao->id, 'mencionar_proposta' => $proposta->id]) }}"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-[#236350]/30 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 text-xs font-semibold text-[#1B4D3E] dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                                >
+                                    <span class="material-symbols-outlined text-sm leading-none">forum</span>
+                                    <span>Mencionar no chat</span>
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div id="lista-propostas-vazia"
@@ -659,6 +671,23 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById(`acoes-proposta-${proposta.id}`)?.remove();
         }
 
+        if (statusAtual === 'aceita' && card && !document.getElementById(`mencionar-proposta-${proposta.id}`)) {
+            const rodapeMencionar = document.createElement('div');
+            rodapeMencionar.id = `mencionar-proposta-${proposta.id}`;
+            rodapeMencionar.className =
+                'mt-4 pt-3 border-t border-gray-100 dark:border-[#273449] flex items-center justify-end';
+
+            const linkMencionar = document.createElement('a');
+            linkMencionar.href = `/negociacoes/${negociacaoId}/chat?mencionar_proposta=${encodeURIComponent(proposta.id)}`;
+            linkMencionar.className =
+                'inline-flex items-center gap-1.5 rounded-lg border border-[#236350]/30 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 text-xs font-semibold text-[#1B4D3E] dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/50';
+            linkMencionar.innerHTML =
+                '<span class="material-symbols-outlined text-sm leading-none">forum</span><span>Mencionar no chat</span>';
+
+            rodapeMencionar.appendChild(linkMencionar);
+            card.appendChild(rodapeMencionar);
+        }
+
         atualizarSecoes();
     }
 
@@ -791,6 +820,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
         propostasIniciais.appendChild(card);
         atualizarStatus(proposta);
+    }
+
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const destaqueId = Number(paramsUrl.get('destaque_proposta') || 0);
+
+    if (destaqueId > 0) {
+        requestAnimationFrame(() => {
+            const cardAlvo = document.getElementById(`card-proposta-${destaqueId}`);
+            if (!cardAlvo) return;
+
+            cardAlvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const classesDestaque = [
+                'ring-2',
+                'ring-emerald-500',
+                'bg-emerald-50/70',
+                'dark:bg-emerald-950/40',
+                'transition-all',
+                'duration-300'
+            ];
+
+            let pulsos = 0;
+            const intervalDestaque = setInterval(() => {
+                pulsos++;
+                cardAlvo.classList.toggle('ring-2');
+                cardAlvo.classList.toggle('ring-emerald-500');
+                cardAlvo.classList.toggle('bg-emerald-50/70');
+                cardAlvo.classList.toggle('dark:bg-emerald-950/40');
+
+                if (pulsos >= 6) {
+                    clearInterval(intervalDestaque);
+                    cardAlvo.classList.remove(...classesDestaque);
+                }
+            }, 350);
+        });
     }
 
     if (!window.Echo) {
