@@ -254,6 +254,19 @@ class ChatController extends Controller
         return view('chat.index', compact('chats'));
     }
 
+    private function formatarIsoUtc($valor): ?string
+    {
+        if (empty($valor)) {
+            return null;
+        }
+
+        if ($valor instanceof \DateTimeInterface) {
+            return \Illuminate\Support\Carbon::instance($valor)->utc()->toISOString();
+        }
+
+        return \Illuminate\Support\Carbon::parse($valor)->utc()->toISOString();
+    }
+
     /**
      * Lista as conversas e seus contadores de mensagens não lidas.
      * Mantém os contadores separados entre mensagens gerais e assuntos.
@@ -372,7 +385,7 @@ class ChatController extends Controller
                 $chat,
                 $usuario,
                 $campoLeitura,
-                $ehReal
+                $ehReal,
             ) {
 
                 $consulta = Mensagem::where('chat_id', $chat->id)
@@ -431,10 +444,8 @@ class ChatController extends Controller
 
                     'ultima_mensagem_usuario' => $ultimaMensagem?->usuario_id,
 
-                    'ultima_mensagem_data' => $ultimaMensagem?->created_at
-                        ? $ultimaMensagem->created_at->utc()->toISOString()
-                        : null,
-
+                    'ultima_mensagem_data' => $this->formatarIsoUtc($ultimaMensagem?->created_at),
+                        
                     'negociacoes' => $assunto->negociacoes->pluck('id'),
 
                     'produtos' => $produtos,
@@ -481,7 +492,8 @@ class ChatController extends Controller
                 'chat_id' => $chat->id,
 
                 'participante' => $participante ?? 'Participante',
-                'participante' => $participante ?? 'Participante',
+
+                'participante_foto' => $participanteFoto,
 
                 'mensagens_gerais' => [
                     'assunto_chat_id' => null,
@@ -494,13 +506,9 @@ class ChatController extends Controller
 
                     'pode_aprovar' => $podeAprovarMensagensGerais,
 
-                    'solicitada_em' => $chat->mensagens_gerais_solicitada_em
-                        ? $chat->mensagens_gerais_solicitada_em->utc()->toISOString()
-                        : null,
+                    'solicitada_em' => $this->formatarIsoUtc($chat->mensagens_gerais_solicitada_em),
 
-                    'ativada_em' => $chat->mensagens_gerais_ativada_em
-                        ? $chat->mensagens_gerais_ativada_em->utc()->toISOString()
-                        : null,
+                    'ativada_em' => $this->formatarIsoUtc($chat->mensagens_gerais_ativada_em),
 
                     'mensagens_nao_lidas' => $naoLidasGerais,
 
@@ -509,9 +517,13 @@ class ChatController extends Controller
 
                     'ultima_mensagem_usuario' => $ultimaMensagemGeral?->usuario_id,
 
-                    'ultima_mensagem_data' => $ultimaMensagemGeral?->created_at
-                        ? $ultimaMensagemGeral->created_at->utc()->toISOString()
-                        : null,
+                    'ultima_mensagem_data' => $this->formatarIsoUtc($ultimaMensagemGeral?->created_at),
+
+                    'participante_online_em' => $this->formatarIsoUtc(
+                        $ehCliente
+                            ? ($chat->fornecedor?->usuario?->last_seen_at ?? null)
+                            : ($chat->cliente?->last_seen_at ?? null)
+                    ),
                 ],
 
                 'ultima_mensagem' => $ultimaMensagem?->conteudo
@@ -519,9 +531,7 @@ class ChatController extends Controller
 
                 'ultima_mensagem_usuario' => $ultimaMensagem?->usuario_id,
 
-                'ultima_mensagem_data' => $ultimaMensagem?->created_at
-                    ? $ultimaMensagem->created_at->utc()->toISOString()
-                    : null,
+                'ultima_mensagem_data' => $this->formatarIsoUtc($ultimaMensagem?->created_at),
 
                 'ultima_mensagem_assunto_chat_id' => $ultimaMensagem?->assunto_chat_id,
 
@@ -536,6 +546,17 @@ class ChatController extends Controller
         });
 
         return response()->json($conversas);
+    }
+
+    public function registrarPresenca(Request $request)
+    {
+        $usuario = $request->user();
+
+        if ($usuario && \Illuminate\Support\Facades\Schema::hasColumn('users', 'last_seen_at')) {
+            $usuario->forceFill(['last_seen_at' => now()])->save();
+        }
+
+        return response()->json(['ok' => true]);
     }
 
     /**
@@ -816,7 +837,7 @@ class ChatController extends Controller
                 'imagem_url' => $mensagem->imagem
                     ? asset('storage/' . ltrim($mensagem->imagem, '/'))
                     : null,
-                'created_at' => $mensagem->created_at->utc()->toISOString(),
+                'created_at' => $this->formatarIsoUtc($mensagem->created_at)
             ])->values(),
         ]);
     }
@@ -926,6 +947,10 @@ class ChatController extends Controller
 
             return $mensagem;
         });
+
+        if ($usuario && \Illuminate\Support\Facades\Schema::hasColumn('users', 'last_seen_at')) {
+            $usuario->forceFill(['last_seen_at' => now()])->save();
+        }
 
         $mensagem->load('usuario', 'proposta.negociacao.oferta.produto');
 

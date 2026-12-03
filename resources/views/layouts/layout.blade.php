@@ -844,14 +844,29 @@
 
                   if (!contexto) return;
 
-                  contexto.ultima_mensagem = mensagem.conteudo;
-                  contexto.ultima_mensagem_usuario = mensagem.usuario_id;
-                  contexto.ultima_mensagem_data = mensagem.created_at;
+                  const textoExibicao = (mensagem.conteudo || '').trim()
+                    || (mensagem.imagem_url ? 'Foto enviada' : (mensagem.proposta ? 'Proposta mencionada' : ''));
 
-                  conversa.ultima_mensagem = mensagem.conteudo;
-                  conversa.ultima_mensagem_usuario = mensagem.usuario_id;
-                  conversa.ultima_mensagem_data = mensagem.created_at;
-                  conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+                contexto.ultima_mensagem = textoExibicao;
+                contexto.ultima_mensagem_usuario = mensagem.usuario_id;
+                contexto.ultima_mensagem_data = mensagem.created_at;
+
+                conversa.ultima_mensagem = textoExibicao;
+                conversa.ultima_mensagem_usuario = mensagem.usuario_id;
+                conversa.ultima_mensagem_data = mensagem.created_at;
+                conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+
+                if (Number(mensagem.usuario_id) !== Number(this.usuarioId)) {
+                      conversa.participante_online_em = mensagem.created_at || new Date().toISOString();
+
+                      if (
+                          this.conversaSelecionada &&
+                          Number(this.conversaSelecionada.chat_id) === Number(conversa.chat_id)
+                      ) {
+                          this.conversaSelecionada.participante_online_em = conversa.participante_online_em;
+                          this.atualizarStatusOnline();
+                      }
+                  }
 
                   // Mensagens próprias não geram notificações.
                   if (Number(mensagem.usuario_id) === Number(this.usuarioId)) {
@@ -1007,6 +1022,9 @@
                           this.carregandoMensagens = false;
                       }
                   }
+
+                  this.atualizarStatusOnline()
+
               },
 
               adicionarMensagem(mensagem) {
@@ -1032,16 +1050,19 @@
                       ? conversa.mensagens_gerais
                       : conversa.assuntos?.find(item => Number(item.id) === assuntoId);
 
-                  if (contexto) {
-                      contexto.ultima_mensagem = mensagem.conteudo;
-                      contexto.ultima_mensagem_usuario = mensagem.usuario_id;
-                      contexto.ultima_mensagem_data = mensagem.created_at;
-                  }
+                  const textoExibicao = (mensagem.conteudo || '').trim()
+                    || (mensagem.imagem_url ? 'Foto enviada' : (mensagem.proposta ? 'Proposta mencionada' : ''));
 
-                  conversa.ultima_mensagem = mensagem.conteudo;
-                  conversa.ultima_mensagem_usuario = mensagem.usuario_id;
-                  conversa.ultima_mensagem_data = mensagem.created_at;
-                  conversa.ultima_mensagem_assunto_chat_id = assuntoId;
+                if (contexto) {
+                    contexto.ultima_mensagem = textoExibicao;
+                    contexto.ultima_mensagem_usuario = mensagem.usuario_id;
+                    contexto.ultima_mensagem_data = mensagem.created_at;
+                }
+
+                conversa.ultima_mensagem = textoExibicao;
+                conversa.ultima_mensagem_usuario = mensagem.usuario_id;
+                conversa.ultima_mensagem_data = mensagem.created_at;
+                conversa.ultima_mensagem_assunto_chat_id = assuntoId;
               },
 
               async enviarMensagem() {
@@ -1085,6 +1106,12 @@
                       }
 
                       this.adicionarMensagem(dados.mensagem);
+
+                      const agoraIso = new Date().toISOString();
+                      if (this.conversaSelecionada) {
+                          this.conversaSelecionada.ultima_mensagem_data = agoraIso;
+                      }
+                      this.atualizarStatusOnline();
 
                       // O usuário respondeu: remove o divisor.
                       this.marcadorNovasMensagens = { primeiraId: null, quantidade: 0 };
@@ -1308,15 +1335,66 @@
                   }
 
                   const diffMs = Date.now() - new Date(timestamp).getTime();
-                  this.participanteOnline = !isNaN(diffMs) && diffMs <= 120000;
+                  // Tolerância de 60s (1 min) para ficar mais reativo
+                  this.participanteOnline = !isNaN(diffMs) && diffMs >= 0 && diffMs <= 60000;
+              },
+
+              async enviarPingPresenca() {
+                  try {
+                      await fetch('/chat/presenca', {
+                          method: 'POST',
+                          keepalive: true,
+                          headers: {
+                              'Accept': 'application/json',
+                              'X-CSRF-TOKEN': this.csrfToken,
+                              'X-Requested-With': 'XMLHttpRequest'
+                          }
+                      });
+                  } catch (e) {
+                      // ignora falha de rede momentânea
+                  }
               },
 
               iniciarMonitoramentoPresenca() {
+                  this.enviarPingPresenca();
                   this.atualizarStatusOnline();
                   clearInterval(this.timerPresenca);
-                  this.timerPresenca = setInterval(() => {
+
+                  this.timerPresenca = setInterval(async () => {
+                      await this.enviarPingPresenca();
+
+                      if (!this.carregando && !this.carregandoMensagens) {
+                          try {
+                              const resp = await fetch(this.urlConversas, {
+                                  headers: {
+                                      'Accept': 'application/json',
+                                      'X-Requested-With': 'XMLHttpRequest'
+                                  }
+                              });
+
+                              if (resp.ok) {
+                                  const listaAtualizada = await resp.json();
+                                  this.conversas = listaAtualizada;
+                                  this.atualizarTotalNaoLidas();
+
+                                  if (this.conversaSelecionada) {
+                                      const atual = listaAtualizada.find(
+                                          c => Number(c.chat_id) === Number(this.conversaSelecionada.chat_id)
+                                      );
+
+                                      if (atual) {
+                                          this.conversaSelecionada.participante_online_em = atual.participante_online_em;
+                                          this.conversaSelecionada.participante_foto = atual.participante_foto;
+                                          this.conversaSelecionada.participante = atual.participante;
+                                          this.conversaSelecionada.mensagens_gerais_status = atual.mensagens_gerais_status;
+                                      }
+                                  }
+                              }
+                          } catch (e) {}
+                      }
+
                       this.atualizarStatusOnline();
-                  }, 25000);
+                  }, 10000);
               },
 
               iniciarPressaoBotaoChat() {
@@ -1340,7 +1418,25 @@
                       return;
                   }
                   this.abrirChat();
-              }
+              },
+
+              urlAbrirNoChat(mensagem) {
+                const params = new URLSearchParams();
+                params.set('chat_id', mensagem.chat_id);
+
+                if (mensagem.assunto_chat_id !== null && mensagem.assunto_chat_id !== undefined) {
+                    params.set('assunto_chat_id', mensagem.assunto_chat_id);
+                }
+
+                return `/chat?${params.toString()}`;
+            },
+
+            urlPropostaNaNegociacao(mensagem) {
+                const proposta = mensagem?.proposta;
+                if (!proposta || !proposta.negociacao_id) return '#';
+
+                return `/negociacoes/${proposta.negociacao_id}?destaque_proposta=${proposta.id}#proposta-${proposta.id}`;
+            }
           };
       };
       </script>
@@ -1792,6 +1888,156 @@
 
     @endauth
     @endunless
+
+    {{-- Botão Flutuante de Acessibilidade (Explicação por Áudio) --}}
+    <div class="fixed bottom-5 left-5 z-50">
+        <button
+            type="button"
+            id="btn-acessibilidade-audio"
+            aria-pressed="false"
+            aria-label="Ativar modo de áudio explicativo dos botões"
+            title="Ativar ou desativar explicação por áudio ao clicar nos botões"
+            data-audio-ignore="true"
+            class="group flex items-center gap-2.5 px-4 py-3 rounded-full shadow-lg border border-gray-200 dark:border-[#273449] bg-white dark:bg-[#111827] text-gray-800 dark:text-gray-100 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+        >
+            <span
+                id="icone-acessibilidade-audio"
+                class="material-symbols-outlined text-xl text-[#236350] dark:text-emerald-400 leading-none"
+            >
+                hearing
+            </span>
+            <span
+                id="texto-acessibilidade-audio"
+                class="text-xs sm:text-sm font-semibold whitespace-nowrap"
+            >
+                Áudio de ajuda
+            </span>
+        </button>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnToggle = document.getElementById('btn-acessibilidade-audio');
+        const textoToggle = document.getElementById('texto-acessibilidade-audio');
+        const iconeToggle = document.getElementById('icone-acessibilidade-audio');
+
+        if (!btnToggle) return;
+
+        const suportaVoz = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+        let modoAudioAtivo = false;
+        let ultimoElementoDestacado = null;
+
+        // Pré-carrega as vozes no navegador (Chrome/Edge carregam de forma assíncrona)
+        if (suportaVoz) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = function () {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        function falar(mensagem) {
+            if (!mensagem) return;
+
+            if (!suportaVoz) {
+                alert(mensagem);
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(mensagem);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 1.02;
+            utterance.pitch = 1;
+
+            const vozes = window.speechSynthesis.getVoices();
+            const vozPt = vozes.find(v => v.lang && v.lang.toLowerCase().startsWith('pt-br'))
+                || vozes.find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+
+            if (vozPt) {
+                utterance.voice = vozPt;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function destacarElemento(elemento) {
+            if (ultimoElementoDestacado) {
+                ultimoElementoDestacado.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-2');
+            }
+            elemento.classList.add('ring-2', 'ring-amber-400', 'ring-offset-2');
+            ultimoElementoDestacado = elemento;
+        }
+
+        function atualizarEstadoBotao() {
+            btnToggle.setAttribute('aria-pressed', modoAudioAtivo ? 'true' : 'false');
+
+            if (textoToggle) {
+                textoToggle.textContent = modoAudioAtivo
+                    ? 'Áudio ativo (clique para sair)'
+                    : 'Áudio de ajuda';
+            }
+
+            if (iconeToggle) {
+                iconeToggle.textContent = modoAudioAtivo ? 'volume_up' : 'hearing';
+                iconeToggle.classList.toggle('text-white', modoAudioAtivo);
+                iconeToggle.classList.toggle('text-[#236350]', !modoAudioAtivo);
+                iconeToggle.classList.toggle('dark:text-emerald-400', !modoAudioAtivo);
+            }
+
+            if (modoAudioAtivo) {
+                btnToggle.classList.remove('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
+                btnToggle.classList.add('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
+            } else {
+                btnToggle.classList.add('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
+                btnToggle.classList.remove('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
+
+                if (ultimoElementoDestacado) {
+                    ultimoElementoDestacado.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-2');
+                    ultimoElementoDestacado = null;
+                }
+            }
+        }
+
+        btnToggle.addEventListener('click', function () {
+            modoAudioAtivo = !modoAudioAtivo;
+            atualizarEstadoBotao();
+
+            if (modoAudioAtivo) {
+                falar('Modo de áudio ativado. Clique em qualquer botão ou link da página para ouvir o que ele faz.');
+            } else if (suportaVoz) {
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        // Intercepta qualquer clique na página antes da ação padrão (fase de captura = true)
+        document.addEventListener('click', function (event) {
+            if (!modoAudioAtivo) return;
+
+            if (event.target.closest('#btn-acessibilidade-audio, [data-audio-ignore="true"]')) {
+                return;
+            }
+
+            const alvo = event.target.closest('button, a[href], [role="button"], [data-audio-desc]');
+            if (!alvo) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+
+            destacarElemento(alvo);
+
+            const textoBotao = alvo.innerText ? alvo.innerText.replace(/\s+/g, ' ').trim() : '';
+            const descricao =
+                alvo.getAttribute('data-audio-desc') ||
+                alvo.getAttribute('aria-label') ||
+                alvo.getAttribute('title') ||
+                (textoBotao ? `Botão ${textoBotao}.` : 'Botão de ação.');
+
+            falar(descricao);
+        }, true);
+    });
+    </script>
 
     @stack('scripts')
   </body>

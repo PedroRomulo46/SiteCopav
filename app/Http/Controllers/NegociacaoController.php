@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\NegociacaoCriada;
 use App\Models\Negociacao;
 use App\Models\Oferta;
-use App\Models\User;
 use App\Models\Proposta;
+use App\Models\User;
 use Illuminate\Http\Request;
-use App\Events\NegociacaoCriada;
 
 class NegociacaoController extends Controller
 {
@@ -20,18 +20,25 @@ class NegociacaoController extends Controller
                 'oferta.produto',
                 'oferta.fornecedor',
                 'cliente',
+                'propostas' => fn ($q) => $q->orderBy('id'),
                 'propostas.usuario',
             ])->get();
         } else {
             $negociacoes = Negociacao::where(function ($query) use ($usuario) {
                 $query->where('cliente_id', $usuario->id);
 
-                if ($usuario->isFornecedor()) {
+                if ($usuario->isFornecedor() && $usuario->fornecedor) {
                     $query->orWhereHas('oferta', function ($subQuery) use ($usuario) {
                         $subQuery->where('fornecedor_id', $usuario->fornecedor->id);
                     });
                 }
-            })->with(['oferta.produto', 'oferta.fornecedor', 'cliente', 'propostas.usuario'])->get();
+            })->with([
+                'oferta.produto',
+                'oferta.fornecedor',
+                'cliente',
+                'propostas' => fn ($q) => $q->orderBy('id'),
+                'propostas.usuario',
+            ])->get();
         }
 
         $ofertas = $negociacoes->groupBy('oferta_id');
@@ -49,9 +56,10 @@ class NegociacaoController extends Controller
                 'oferta.produto',
                 'oferta.fornecedor',
                 'cliente',
+                'propostas' => fn ($q) => $q->orderBy('id'),
                 'propostas.usuario',
             ])
-            ->latest()
+            ->latest('id')
             ->get();
 
         return view('negociacoes.compras', compact('negociacoes'));
@@ -67,7 +75,7 @@ class NegociacaoController extends Controller
 
         $consulta = Negociacao::query();
 
-        if ($usuario->isFornecedor()) {
+        if ($usuario->isFornecedor() && $usuario->fornecedor) {
             $fornecedorId = $usuario->fornecedor->id;
             $consulta->whereHas('oferta', function ($query) use ($fornecedorId) {
                 $query->where('fornecedor_id', $fornecedorId);
@@ -82,9 +90,10 @@ class NegociacaoController extends Controller
                 'oferta.produto',
                 'oferta.fornecedor',
                 'cliente',
+                'propostas' => fn ($q) => $q->orderBy('id'),
                 'propostas.usuario',
             ])
-            ->latest()
+            ->latest('id')
             ->get();
 
         return view('negociacoes.vendas', compact('negociacoes'));
@@ -106,7 +115,8 @@ class NegociacaoController extends Controller
         if (! $usuario->isAdmin()) {
             if (
                 ! $usuario->isFornecedor() ||
-                $oferta->fornecedor_id !== $usuario->fornecedor->id
+                ! $usuario->fornecedor ||
+                (int) $oferta->fornecedor_id !== (int) $usuario->fornecedor->id
             ) {
                 abort(403);
             }
@@ -115,6 +125,7 @@ class NegociacaoController extends Controller
         $negociacoes = Negociacao::where('oferta_id', $oferta->id)
             ->with([
                 'cliente',
+                'propostas' => fn ($q) => $q->orderBy('id'),
                 'propostas.usuario',
             ])
             ->get();
@@ -225,19 +236,23 @@ class NegociacaoController extends Controller
         if (
             ! $usuario->isAdmin()
             && $usuario->isFornecedor()
+            && $usuario->fornecedor
             && (int) $oferta->fornecedor_id === (int) $usuario->fornecedor->id
         ) {
             return back()->with('error', 'Você não pode negociar sua própria oferta.');
         }
 
-        $negociacaoExistente = Negociacao::where('oferta_id', $oferta->id)
+        // Só reaproveita negociação se ainda estiver em aberto (não paga, não aprovada, não concluída/cancelada)
+        $negociacaoAberta = Negociacao::where('oferta_id', $oferta->id)
             ->where('cliente_id', $usuario->id)
+            ->whereNotIn('status', ['pago', 'aprovado', 'concluida', 'cancelada'])
+            ->latest('id')
             ->first();
 
-        if ($negociacaoExistente) {
+        if ($negociacaoAberta) {
             return redirect()
-                ->route('negociacoes.show', $negociacaoExistente)
-                ->with('success', 'Você já possui uma negociação ativa para esta oferta.');
+                ->route('negociacoes.show', $negociacaoAberta)
+                ->with('success', 'Você já possui uma negociação em andamento para esta oferta.');
         }
 
         $negociacao = Negociacao::create([
@@ -272,6 +287,7 @@ class NegociacaoController extends Controller
             'oferta.produto',
             'oferta.fornecedor',
             'cliente',
+            'propostas' => fn ($q) => $q->orderBy('id'),
             'propostas.usuario',
         ]);
 
@@ -279,13 +295,14 @@ class NegociacaoController extends Controller
             return view('negociacoes.show', compact('negociacao'));
         }
 
-        if ($negociacao->cliente_id === $usuario->id) {
+        if ((int) $negociacao->cliente_id === (int) $usuario->id) {
             return view('negociacoes.show', compact('negociacao'));
         }
 
         if (
             $usuario->isFornecedor() &&
-            $negociacao->oferta->fornecedor_id === $usuario->fornecedor->id
+            $usuario->fornecedor &&
+            (int) ($negociacao->oferta?->fornecedor_id ?? 0) === (int) $usuario->fornecedor->id
         ) {
             return view('negociacoes.show', compact('negociacao'));
         }
@@ -304,8 +321,9 @@ class NegociacaoController extends Controller
         if (! $usuario->isAdmin()) {
             if (
                 ! $usuario->isFornecedor() ||
-                ! $proposta->negociacao->oferta->fornecedor ||
-                $proposta->negociacao->oferta->fornecedor->id !== $usuario->fornecedor->id
+                ! $usuario->fornecedor ||
+                ! $proposta->negociacao?->oferta?->fornecedor ||
+                (int) $proposta->negociacao->oferta->fornecedor->id !== (int) $usuario->fornecedor->id
             ) {
                 abort(403);
             }
@@ -357,7 +375,8 @@ class NegociacaoController extends Controller
         if (! $usuario->isAdmin()) {
             if (
                 ! $usuario->isFornecedor() ||
-                $negociacao->oferta->fornecedor_id !== $usuario->fornecedor->id
+                ! $usuario->fornecedor ||
+                (int) ($negociacao->oferta?->fornecedor_id ?? 0) !== (int) $usuario->fornecedor->id
             ) {
                 abort(403);
             }

@@ -6,7 +6,11 @@
 
 @php
     $usuarioLogado = auth()->user();
-    $isDonoDemanda = $usuarioLogado !== null && (int) $usuarioLogado->id === (int) ($demanda->cliente_id ?? 0);
+    $isDonoDemanda = $usuarioLogado !== null && (
+        (int) $usuarioLogado->id === (int) ($demanda->cliente_id ?? 0)
+        || (int) $usuarioLogado->id === (int) ($demanda->user_id ?? 0)
+        || ($usuarioLogado->cliente && (int) $usuarioLogado->cliente->id === (int) ($demanda->cliente_id ?? 0))
+    );
 
     $statusAtual = strtolower((string) ($demanda->status ?? 'aberta'));
     $statusClasses = match($statusAtual) {
@@ -59,7 +63,22 @@
 
 <div class="max-w-6xl mx-auto px-4 py-6 text-left">
 
-    {{-- CARD PRINCIPAL DA DEMANDA --}}
+    {{-- Alertas de Sucesso / Erro --}}
+    @if(session('success') || session('sucesso'))
+        <div class="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/50 border-l-4 border-emerald-600 dark:border-emerald-400 text-emerald-800 dark:text-emerald-200 rounded-r-md shadow-sm flex items-center gap-2">
+            <span class="material-symbols-outlined text-emerald-600 dark:text-emerald-400 leading-none shrink-0">check_circle</span>
+            <span>{{ session('success') ?? session('sucesso') }}</span>
+        </div>
+    @endif
+
+    @if(session('error') || session('erro'))
+        <div class="mb-6 p-4 bg-red-50 dark:bg-red-950/50 border-l-4 border-red-500 dark:border-red-400 text-red-700 dark:text-red-300 rounded-r-md shadow-sm flex items-center gap-2">
+            <span class="material-symbols-outlined text-red-500 dark:text-red-400 leading-none shrink-0">error</span>
+            <span>{{ session('error') ?? session('erro') }}</span>
+        </div>
+    @endif
+
+    {{-- Card principal da demanda --}}
     <div class="bg-white dark:bg-[#111827] rounded-xl shadow-md border border-gray-200 dark:border-[#273449] overflow-hidden">
 
         {{-- Cabeçalho --}}
@@ -93,7 +112,7 @@
             </div>
         </div>
 
-        {{-- INFORMAÇÕES --}}
+        {{-- Informações --}}
         <div class="p-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {{-- Empresa --}}
@@ -207,7 +226,7 @@
         @endif
     </div>
 
-    {{-- OFERTAS DOS FORNECEDORES --}}
+    {{-- Ofertas dos fornecedores --}}
     <div class="mt-8">
 
         <div class="flex items-center justify-between gap-4 mb-4">
@@ -228,79 +247,115 @@
         @if($ofertasRecebidas->count())
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 @foreach($ofertasRecebidas as $oferta)
-                    <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm border border-gray-200 dark:border-[#273449] hover:shadow-md transition-shadow overflow-hidden">
+                    @php
+                        $statusOfertaRaw = strtolower((string) ($oferta->status ?? 'pendente'));
+                        $ofertaPendente = in_array($statusOfertaRaw, ['pendente', 'aberta', 'enviada', ''], true);
+                        $statusOferta = match($statusOfertaRaw) {
+                            'aceita', 'aprovada' =>
+                                'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
+                            'recusada', 'cancelada' =>
+                                'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60',
+                            default =>
+                                'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60',
+                        };
+                    @endphp
 
-                        {{-- Cabeçalho da oferta --}}
-                        <div class="p-5 border-b border-gray-100 dark:border-[#273449]">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/60
-                                                flex items-center justify-center shrink-0">
-                                        <span class="material-symbols-outlined text-[#236350] dark:text-emerald-400 text-xl leading-none">
-                                            local_shipping
-                                        </span>
+                    <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm border {{ $ofertaPendente && $isDonoDemanda ? 'border-emerald-400 dark:border-emerald-500/70 ring-1 ring-emerald-500/20' : 'border-gray-200 dark:border-[#273449]' }} hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+
+                        <div>
+                            {{-- Cabeçalho da oferta --}}
+                            <div class="p-5 border-b border-gray-100 dark:border-[#273449]">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/60
+                                                    flex items-center justify-center shrink-0">
+                                            <span class="material-symbols-outlined text-[#236350] dark:text-emerald-400 text-xl leading-none">
+                                                local_shipping
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                Fornecedor
+                                            </p>
+                                            <h3 class="font-bold text-gray-800 dark:text-gray-100">
+                                                {{ $oferta->fornecedor?->nome ?? 'Fornecedor não informado' }}
+                                            </h3>
+                                        </div>
+                                    </div>
+
+                                    {{-- Status da oferta --}}
+                                    <span class="px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0 {{ $statusOferta }}">
+                                        {{ ucfirst((string) ($oferta->status ?? 'pendente')) }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {{-- Dados da oferta --}}
+                            <div class="p-5 space-y-4">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                                            Quantidade
+                                        </p>
+                                        <p class="font-semibold text-gray-800 dark:text-gray-100">
+                                            {{ $oferta->quantidade ?? 0 }}
+                                            {{ $demanda->unidade ?? '' }}
+                                        </p>
                                     </div>
 
                                     <div>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                                            Fornecedor
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                                            Valor
                                         </p>
-                                        <h3 class="font-bold text-gray-800 dark:text-gray-100">
-                                            {{ $oferta->fornecedor?->nome ?? 'Fornecedor não informado' }}
-                                        </h3>
+                                        <p class="font-bold text-[#236350] dark:text-emerald-400 text-lg">
+                                            R$ {{ number_format((float) ($oferta->valor ?? 0), 2, ',', '.') }}
+                                        </p>
                                     </div>
                                 </div>
 
-                                {{-- Status da oferta --}}
-                                @php
-                                    $statusOferta = match(strtolower((string) ($oferta->status ?? ''))) {
-                                        'aceita', 'aprovada' =>
-                                            'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60',
-                                        'recusada', 'cancelada' =>
-                                            'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60',
-                                        default =>
-                                            'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60',
-                                    };
-                                @endphp
-                                <span class="px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0 {{ $statusOferta }}">
-                                    {{ ucfirst((string) ($oferta->status ?? 'pendente')) }}
-                                </span>
-                            </div>
-                        </div>
-
-                        {{-- Dados da oferta --}}
-                        <div class="p-5 space-y-4">
-                            <div class="grid grid-cols-2 gap-4">
+                                {{-- Observação --}}
                                 <div>
                                     <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                        Quantidade
+                                        Observação
                                     </p>
-                                    <p class="font-semibold text-gray-800 dark:text-gray-100">
-                                        {{ $oferta->quantidade ?? 0 }}
-                                        {{ $demanda->unidade ?? '' }}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                        Valor
-                                    </p>
-                                    <p class="font-bold text-[#236350] dark:text-emerald-400 text-lg">
-                                        R$ {{ number_format((float) ($oferta->valor ?? 0), 2, ',', '.') }}
+                                    <p class="text-sm text-gray-600 dark:text-gray-300">
+                                        {{ $oferta->observacao ?? 'Sem observação.' }}
                                     </p>
                                 </div>
                             </div>
-
-                            {{-- Observação --}}
-                            <div>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                                    Observação
-                                </p>
-                                <p class="text-sm text-gray-600 dark:text-gray-300">
-                                    {{ $oferta->observacao ?? 'Sem observação.' }}
-                                </p>
-                            </div>
                         </div>
+
+                        {{-- Botões de Aceitar / Recusar para o criador da demanda --}}
+                        @if($isDonoDemanda && $ofertaPendente)
+                            <div class="px-5 py-3.5 bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449] flex items-center justify-end gap-2.5">
+                                <form action="{{ route('ofertas-diretas.update', $oferta) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="recusada">
+                                    <button
+                                        type="submit"
+                                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                                    >
+                                        <span class="material-symbols-outlined text-base leading-none">close</span>
+                                        <span>Recusar</span>
+                                    </button>
+                                </form>
+
+                                <form action="{{ route('ofertas-diretas.update', $oferta) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="aceita">
+                                    <button
+                                        type="submit"
+                                        class="btn-copav inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-all cursor-pointer"
+                                    >
+                                        <span class="material-symbols-outlined text-base leading-none">check_circle</span>
+                                        <span>Aceitar oferta</span>
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
                     </div>
                 @endforeach
             </div>

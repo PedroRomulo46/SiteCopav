@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\OfertaAtualizada;
+use App\Events\PropostaAtualizada;
+use App\Events\PropostaCriada;
 use App\Models\Chat;
 use App\Models\Negociacao;
 use App\Models\Oferta;
 use App\Models\Proposta;
 use Illuminate\Http\Request;
-use App\Events\PropostaCriada;
-use App\Events\PropostaAtualizada;
 use Illuminate\Support\Facades\DB;
 
 class PropostaController extends Controller
@@ -25,10 +26,16 @@ class PropostaController extends Controller
 
         // O dono da oferta não pode fazer proposta na própria oferta
         if (
-            $negociacao->oferta->fornecedor &&
+            $negociacao->oferta?->fornecedor &&
             (int) $negociacao->oferta->fornecedor->user_id === (int) $usuario->id
         ) {
             abort(403);
+        }
+
+        if (in_array($negociacao->status, ['pago', 'aprovado', 'concluida', 'cancelada'], true)) {
+            return redirect()
+                ->route('negociacoes.show', $negociacao)
+                ->with('erro', 'Esta negociação já foi encerrada e não aceita novas propostas.');
         }
 
         return view('propostas.create', compact('negociacao'));
@@ -51,7 +58,7 @@ class PropostaController extends Controller
 
         // Dono da oferta não pode fazer proposta
         if (
-            $negociacao->oferta->fornecedor &&
+            $negociacao->oferta?->fornecedor &&
             (int) $negociacao->oferta->fornecedor->user_id === (int) $usuario->id
         ) {
             abort(403);
@@ -60,6 +67,21 @@ class PropostaController extends Controller
         // Garante que o usuário realmente participa da negociação
         if ((int) $negociacao->cliente_id !== (int) $usuario->id) {
             abort(403);
+        }
+
+        if (in_array($negociacao->status, ['pago', 'aprovado', 'concluida', 'cancelada'], true)) {
+            return redirect()
+                ->route('negociacoes.show', $negociacao)
+                ->with('erro', 'Esta negociação já foi encerrada.');
+        }
+
+        $estoqueAtual = (float) ($negociacao->oferta?->quantidade ?? 0);
+        if ((float) $dados['quantidade'] > $estoqueAtual) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'quantidade' => 'A quantidade informada excede o estoque disponível (' . $estoqueAtual . ').',
+                ]);
         }
 
         $dados['usuario_id'] = $usuario->id;
@@ -86,10 +108,10 @@ class PropostaController extends Controller
 
         $usuario = auth()->user();
         $negociacao = $proposta->negociacao;
-        $oferta = $negociacao->oferta;
+        $oferta = $negociacao?->oferta;
 
         $isAdmin = $usuario?->isAdmin() ?? false;
-        $isDonoDaOferta = $oferta->fornecedor
+        $isDonoDaOferta = $oferta?->fornecedor
             && (int) $oferta->fornecedor->user_id === (int) $usuario->id;
 
         if (! $isAdmin && ! $isDonoDaOferta) {
@@ -119,25 +141,24 @@ class PropostaController extends Controller
                 ];
             }
 
-            $quantidadeAceita = Proposta::where('status', 'aceita')
-                ->whereHas('negociacao', function ($query) use ($ofertaBloqueada) {
-                    $query->where('oferta_id', $ofertaBloqueada->id);
-                })
-                ->sum('quantidade');
+            $quantidadeProposta = (float) $propostaAtual->quantidade;
+            $quantidadeDisponivel = (float) $ofertaBloqueada->quantidade;
 
-            $quantidadeDisponivel =
-                (float) $ofertaBloqueada->quantidade
-                - (float) $quantidadeAceita;
-
-            if (
-                (float) $propostaAtual->quantidade <= 0 ||
-                (float) $propostaAtual->quantidade > $quantidadeDisponivel
-            ) {
+            if ($quantidadeProposta <= 0 || $quantidadeProposta > $quantidadeDisponivel) {
                 return [
                     'sucesso'  => false,
                     'mensagem' => 'Quantidade insuficiente disponível para aceitar esta proposta.',
                 ];
             }
+
+            $novaQuantidade = max(0, $quantidadeDisponivel - $quantidadeProposta);
+            $dadosAtualizacaoOferta = ['quantidade' => $novaQuantidade];
+
+            if ($novaQuantidade <= 0) {
+                $dadosAtualizacaoOferta['status'] = 'encerrada';
+            }
+
+            $ofertaBloqueada->update($dadosAtualizacaoOferta);
 
             $propostaAtual->update([
                 'status' => 'aceita',
@@ -166,6 +187,7 @@ class PropostaController extends Controller
                 'sucesso'       => true,
                 'proposta_id'   => $propostaAtual->id,
                 'negociacao_id' => $propostaAtual->negociacao_id,
+                'oferta_id'     => $ofertaBloqueada->id,
             ];
         });
 
@@ -173,15 +195,20 @@ class PropostaController extends Controller
             return back()->with('erro', $resultado['mensagem']);
         }
 
-        $propostaAtualizada = Proposta::findOrFail(
+        $propostaAtualizada = Proposta::with('negociacao.oferta')->findOrFail(
             $resultado['proposta_id']
         );
 
         event(new PropostaAtualizada($propostaAtualizada));
 
+        $ofertaAtualizada = Oferta::find($resultado['oferta_id']);
+        if ($ofertaAtualizada) {
+            event(new OfertaAtualizada($ofertaAtualizada));
+        }
+
         return redirect()
             ->route('negociacoes.show', $resultado['negociacao_id'])
-            ->with('sucesso', 'Proposta aceita e chat criado com sucesso!');
+            ->with('sucesso', 'Proposta aceita e estoque atualizado com sucesso!');
     }
 
     public function recusar(Proposta $proposta)
@@ -193,7 +220,7 @@ class PropostaController extends Controller
         $usuario = auth()->user();
 
         $isAdmin = $usuario?->isAdmin() ?? false;
-        $isDonoDaOferta = $proposta->negociacao->oferta->fornecedor
+        $isDonoDaOferta = $proposta->negociacao?->oferta?->fornecedor
             && (int) $proposta->negociacao->oferta->fornecedor->user_id === (int) $usuario->id;
 
         if (! $isAdmin && ! $isDonoDaOferta) {
@@ -259,7 +286,7 @@ class PropostaController extends Controller
         if (! $usuario?->isAdmin()) {
             if (
                 ! $usuario?->isFornecedor() ||
-                ! $proposta->negociacao->oferta->fornecedor ||
+                ! $proposta->negociacao?->oferta?->fornecedor ||
                 (int) $proposta->negociacao->oferta->fornecedor->id !== (int) $usuario->fornecedor->id
             ) {
                 abort(403);
