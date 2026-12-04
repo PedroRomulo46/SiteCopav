@@ -100,7 +100,8 @@
 
         {{-- Item 1: Início --}}
         <li class="inline-flex items-center">
-            <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#1B4D3E] dark:hover:text-emerald-400 transition-colors">
+            <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#1B4D3E] dark:hover:text-emerald-400 transition-colors"
+            data-audio-desc="Voltar ao início.">
                 Início
             </a>
         </li>
@@ -172,7 +173,7 @@
                 <div class="pt-0.5">
                     @if($categoriaProduto && \Illuminate\Support\Facades\Route::has('categorias.show'))
                         <a
-                            href="{{ route('categorias.show', $categoriaProduto) }}"
+                            href="{{ route('categorias.show', $categoriaProduto) }}" data-audio-desc="Categoria da oferta: {{ $nomeCategoria }}."
                             class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold text-[#236350] dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/60 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/50 transition-colors"
                         >
                             <span>{{ $nomeCategoria }}</span>
@@ -281,7 +282,7 @@
                                     @csrf
                                     <input type="hidden" name="oferta_id" value="{{ $oferta->id }}">
                                     <button
-                                        type="submit"
+                                        type="submit" data-audio-desc="Clique para negociar um preço por essa oferta."
                                         class="w-full btn-copav p-3 text-white text-sm font-semibold rounded-lg transition-all shadow-sm hover:opacity-95 inline-flex items-center justify-center gap-2 cursor-pointer border-0">
                                         <span class="material-symbols-outlined text-base leading-none">currency_exchange</span>
                                         <span>Negociar Preço</span>
@@ -377,7 +378,7 @@
                 {{-- Botão para acessar a página completa do fornecedor --}}
                 <div class="shrink-0">
                     <a
-                        href="{{ route('fornecedores.show', $fornecedorModel) }}"
+                        href="{{ route('fornecedores.show', $fornecedorModel) }}" data-audio-desc="Abrir perfil do fornecedor dono desta oferta."
                         class="btn-copav inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
                     >
                         <span class="material-symbols-outlined text-base leading-none">storefront</span>
@@ -441,7 +442,8 @@
                         </div>
                     </form>
                 @else
-                    <div class="rounded-lg bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+                    <div class="rounded-lg bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left" 
+                    data-audio-desc="Visitar tela de compras feitas.">
                         <div class="flex items-center gap-2.5 text-xs sm:text-sm text-sky-900 dark:text-sky-200">
                             <span class="material-symbols-outlined text-lg text-sky-600 dark:text-sky-400 leading-none shrink-0">verified</span>
                             <span>

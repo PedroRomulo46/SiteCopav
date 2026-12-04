@@ -95,6 +95,7 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <a
                         href="{{ route('demandas.create') }}"
+                        data-audio-desc="Cadastrar nova demanda."
                         class="btn-copav inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors whitespace-nowrap"
                     >
                         <span class="material-symbols-outlined text-lg leading-none">add</span>
@@ -193,6 +194,7 @@
                         <div class="px-5 py-3 {{ $temDestaqueOferta ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-t border-emerald-200/70 dark:border-emerald-800/50' : 'bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449]' }} flex items-center justify-between gap-2">
                             <a
                                 href="{{ route('demandas.show', $demanda) }}"
+                                data-audio-desc="{{ $temDestaqueOferta ? 'Ver oferta recebida para esta demanda.' : 'Ver detalhes desta demanda.' }}"
                                 class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold {{ $temDestaqueOferta ? 'btn-copav text-white shadow-sm' : 'text-[#1B4D3E] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#143B2F] dark:hover:text-emerald-300' }} transition-colors w-full whitespace-nowrap"
                             >
                                 <span class="material-symbols-outlined text-base leading-none">{{ $temDestaqueOferta ? 'local_offer' : 'visibility' }}</span>
@@ -214,6 +216,7 @@
                 @if(auth()->user()?->podeGerenciarDemandas())
                     <a
                         href="{{ route('demandas.create') }}"
+                        data-audio-desc="Cadastrar nova demanda."
                         class="btn-copav inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
                     >
                         <span class="material-symbols-outlined text-xl leading-none">add</span>

@@ -21,7 +21,8 @@
 
         {{-- Item 1: Início --}}
         <li class="inline-flex items-center">
-            <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors">
+            <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors"
+            data-audio-desc="Voltar para o início.">
                 Início
             </a>
         </li>
@@ -30,7 +31,8 @@
         @if($oferta && $produto)
             <li class="inline-flex items-center gap-2">
                 <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
-                <a href="{{ route('ofertas.show', $oferta) }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors">
+                <a href="{{ route('ofertas.show', $oferta) }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors"
+                data-audio-desc="Visualizar a oferta.">
                     {{ $produto->nome ?? 'Oferta' }}
                 </a>
             </li>
@@ -39,7 +41,8 @@
         {{-- Item 3: Painel de Negociação --}}
         <li class="inline-flex items-center gap-2">
             <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
-            <a href="{{ route('negociacoes.show', $negociacao) }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors">
+            <a href="{{ route('negociacoes.show', $negociacao) }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors"
+            data-audio-desc="Voltar para o painel de negociação.">
                 Painel de Negociação
             </a>
         </li>
