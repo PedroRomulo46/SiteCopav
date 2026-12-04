@@ -680,6 +680,80 @@
             </div>
         </main>
     </div>
+    <div
+    id="lightbox-imagem-chat"
+    class="fixed inset-0 z-[120] hidden flex-col justify-between bg-black/90 p-4 backdrop-blur-xs select-none"
+>
+    {{-- Barra superior --}}
+    <div class="relative z-10 flex items-center justify-between gap-3 text-white">
+        <span id="lightbox-contador" class="text-xs font-medium text-white/80"></span>
+
+        <div class="flex items-center gap-2">
+            <button
+                id="lightbox-zoom-reset"
+                type="button"
+                class="hidden h-9 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25"
+                title="Resetar zoom"
+            >
+                100%
+            </button>
+
+            <a
+                id="lightbox-abrir-aba"
+                href="#"
+                target="_blank"
+                rel="noopener"
+                class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                title="Abrir em nova aba"
+            >
+                <span class="material-symbols-outlined text-lg">open_in_new</span>
+            </a>
+
+            <button
+                id="lightbox-fechar"
+                type="button"
+                class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                title="Fechar (Esc)"
+            >
+                <span class="material-symbols-outlined text-lg">close</span>
+            </button>
+        </div>
+    </div>
+
+    {{-- Área central com imagem e setas --}}
+    <div id="lightbox-palco" class="relative my-auto flex h-[82vh] w-full items-center justify-center overflow-hidden touch-none">
+        <button
+            id="lightbox-anterior"
+            type="button"
+            aria-label="Imagem anterior"
+            class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:left-4"
+        >
+            <span class="material-symbols-outlined text-2xl">chevron_left</span>
+        </button>
+
+        <img
+            id="lightbox-img"
+            src=""
+            alt="Imagem ampliada"
+            draggable="false"
+            class="max-h-full max-w-full rounded-xl object-contain shadow-2xl will-change-transform"
+        >
+
+        <button
+            id="lightbox-proxima"
+            type="button"
+            aria-label="Próxima imagem"
+            class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:right-4"
+        >
+            <span class="material-symbols-outlined text-2xl">chevron_right</span>
+        </button>
+    </div>
+
+    {{-- Dica inferior --}}
+    <p class="text-center text-[11px] text-white/60">
+        Scroll ou duplo clique para zoom · Pinça ou toque duplo no celular · Setas para navegar
+    </p>
+</div>
 </div>
 @endsection
 
@@ -1126,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const img = document.createElement('img');
                     img.src = mensagem.imagem_url;
                     img.alt = 'Foto enviada';
-                    img.className = 'mb-2 max-h-64 max-w-full rounded-xl object-cover';
+                    img.className = 'mb-2 max-h-64 max-w-full rounded-xl object-cover cursor-zoom-in transition hover:brightness-90';
                     img.onerror = () => img.remove();
                     if (horarioExistente) {
                         balaoExistente.insertBefore(img, horarioExistente);
@@ -1184,7 +1258,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const img = document.createElement('img');
             img.src = mensagem.imagem_url;
             img.alt = 'Foto enviada';
-            img.className = 'mb-2 max-h-64 max-w-full rounded-xl object-cover';
+            img.className = 'mb-2 max-h-64 max-w-full rounded-xl object-cover cursor-zoom-in transition hover:brightness-90';
             img.onerror = () => img.remove();
             balao.appendChild(img);
         }
@@ -1220,6 +1294,292 @@ document.addEventListener('DOMContentLoaded', () => {
 
         rolarParaBaixo();
     }
+
+    // --- LIGHTBOX COM CARROSSEL E ZOOM (MOUSE + TOUCH) ---
+    const lightbox = document.getElementById('lightbox-imagem-chat');
+    const lightboxPalco = document.getElementById('lightbox-palco');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxContador = document.getElementById('lightbox-contador');
+    const lightboxAbrirAba = document.getElementById('lightbox-abrir-aba');
+    const lightboxFechar = document.getElementById('lightbox-fechar');
+    const lightboxAnterior = document.getElementById('lightbox-anterior');
+    const lightboxProxima = document.getElementById('lightbox-proxima');
+    const lightboxZoomReset = document.getElementById('lightbox-zoom-reset');
+
+    let galeriaUrls = [];
+    let indiceAtual = 0;
+
+    let escala = 1;
+    let panX = 0;
+    let panY = 0;
+    const ESCALA_MIN = 1;
+    const ESCALA_MAX = 4;
+
+    function limitarPan() {
+        if (!lightboxPalco || !lightboxImg) return;
+        const rectPalco = lightboxPalco.getBoundingClientRect();
+        const baseW = lightboxImg.clientWidth || rectPalco.width;
+        const baseH = lightboxImg.clientHeight || rectPalco.height;
+
+        const maxX = Math.max(0, (baseW * escala - rectPalco.width) / 2);
+        const maxY = Math.max(0, (baseH * escala - rectPalco.height) / 2);
+
+        panX = Math.min(maxX, Math.max(-maxX, panX));
+        panY = Math.min(maxY, Math.max(-maxY, panY));
+    }
+
+    function aplicarTransformacao(animar = false) {
+        if (!lightboxImg) return;
+        if (escala <= 1) {
+            escala = 1;
+            panX = 0;
+            panY = 0;
+        } else {
+            limitarPan();
+        }
+
+        lightboxImg.style.transition = animar ? 'transform 180ms ease-out' : 'none';
+        lightboxImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${escala})`;
+
+        if (lightboxZoomReset) {
+            lightboxZoomReset.classList.toggle('hidden', escala <= 1.01);
+            lightboxZoomReset.textContent = `${Math.round(escala * 100)}%`;
+        }
+    }
+
+    function resetarZoom(animar = false) {
+        escala = 1;
+        panX = 0;
+        panY = 0;
+        aplicarTransformacao(animar);
+    }
+
+    function aplicarZoomEmPonto(novaEscala, clientX, clientY, animar = false) {
+        if (!lightboxImg) return;
+        const escalaAnterior = escala;
+        escala = Math.min(ESCALA_MAX, Math.max(ESCALA_MIN, novaEscala));
+
+        if (escala === 1) {
+            panX = 0;
+            panY = 0;
+            aplicarTransformacao(animar);
+            return;
+        }
+
+        const rect = lightboxImg.getBoundingClientRect();
+        const centroX = rect.left + rect.width / 2;
+        const centroY = rect.top + rect.height / 2;
+
+        const dx = (clientX ?? centroX) - centroX;
+        const dy = (clientY ?? centroY) - centroY;
+
+        const proporcao = escala / escalaAnterior;
+        panX = panX * proporcao + dx * (1 - proporcao);
+        panY = panY * proporcao + dy * (1 - proporcao);
+
+        aplicarTransformacao(animar);
+    }
+
+    function atualizarNavegacaoLightbox() {
+        const total = galeriaUrls.length;
+        const url = galeriaUrls[indiceAtual] || '';
+
+        if (lightboxImg) lightboxImg.src = url;
+        if (lightboxAbrirAba) lightboxAbrirAba.href = url || '#';
+        if (lightboxContador) {
+            lightboxContador.textContent = total > 1 ? `${indiceAtual + 1} / ${total}` : '';
+        }
+        if (lightboxAnterior) lightboxAnterior.disabled = indiceAtual <= 0;
+        if (lightboxProxima) lightboxProxima.disabled = indiceAtual >= total - 1;
+
+        resetarZoom(false);
+    }
+
+    function abrirLightboxPorUrl(urlInicial) {
+        if (!lightbox || !urlInicial) return;
+
+        const imgs = Array.from(lista?.querySelectorAll('img') || []);
+        galeriaUrls = imgs
+            .map(img => img.currentSrc || img.src)
+            .filter(Boolean);
+
+        if (!galeriaUrls.includes(urlInicial)) {
+            galeriaUrls = [urlInicial];
+        }
+
+        indiceAtual = Math.max(0, galeriaUrls.indexOf(urlInicial));
+        atualizarNavegacaoLightbox();
+
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+    }
+
+    function fecharLightboxImagem() {
+        if (!lightbox) return;
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+        resetarZoom(false);
+        if (lightboxImg) lightboxImg.src = '';
+        galeriaUrls = [];
+        indiceAtual = 0;
+    }
+
+    function irParaImagem(delta) {
+        const proximo = indiceAtual + delta;
+        if (proximo < 0 || proximo >= galeriaUrls.length) return;
+        indiceAtual = proximo;
+        atualizarNavegacaoLightbox();
+    }
+
+    lista?.addEventListener('click', (e) => {
+        const img = e.target.closest('img');
+        if (!img || !lista.contains(img)) return;
+        abrirLightboxPorUrl(img.currentSrc || img.src);
+    });
+
+    lightboxFechar?.addEventListener('click', fecharLightboxImagem);
+    lightboxAnterior?.addEventListener('click', () => irParaImagem(-1));
+    lightboxProxima?.addEventListener('click', () => irParaImagem(1));
+    lightboxZoomReset?.addEventListener('click', () => resetarZoom(true));
+
+    lightboxPalco?.addEventListener('click', (e) => {
+        if (e.target === lightboxPalco) {
+            fecharLightboxImagem();
+        }
+    });
+
+    // Zoom com scroll do mouse
+    lightboxPalco?.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const fator = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+        aplicarZoomEmPonto(escala * fator, e.clientX, e.clientY, false);
+    }, { passive: false });
+
+    // Duplo clique no mouse
+    lightboxImg?.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        if (escala > 1.05) {
+            resetarZoom(true);
+        } else {
+            aplicarZoomEmPonto(2.5, e.clientX, e.clientY, true);
+        }
+    });
+
+    // Arrastar com mouse quando ampliado
+    let arrastandoMouse = false;
+    let mouseUltimoX = 0;
+    let mouseUltimoY = 0;
+
+    lightboxImg?.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || escala <= 1) return;
+        arrastandoMouse = true;
+        mouseUltimoX = e.clientX;
+        mouseUltimoY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!arrastandoMouse) return;
+        panX += e.clientX - mouseUltimoX;
+        panY += e.clientY - mouseUltimoY;
+        mouseUltimoX = e.clientX;
+        mouseUltimoY = e.clientY;
+        aplicarTransformacao(false);
+    });
+
+    window.addEventListener('mouseup', () => {
+        arrastandoMouse = false;
+    });
+
+    // Toque no celular: pinça (2 dedos), toque duplo, pan (1 dedo com zoom) e swipe (1 dedo sem zoom)
+    let distanciaPinçaInicial = 0;
+    let escalaPinçaInicial = 1;
+    let toqueUnicoInicioX = 0;
+    let toqueUnicoInicioY = 0;
+    let toqueUltimoX = 0;
+    let toqueUltimoY = 0;
+    let ultimoToqueEm = 0;
+    let gestoPinçaAtivo = false;
+
+    function distanciaEntreToques(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    lightboxPalco?.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+            gestoPinçaAtivo = true;
+            distanciaPinçaInicial = distanciaEntreToques(e.touches[0], e.touches[1]);
+            escalaPinçaInicial = escala;
+        } else if (e.touches.length === 1) {
+            gestoPinçaAtivo = false;
+            const t = e.touches[0];
+            toqueUnicoInicioX = t.clientX;
+            toqueUnicoInicioY = t.clientY;
+            toqueUltimoX = t.clientX;
+            toqueUltimoY = t.clientY;
+
+            const agora = Date.now();
+            if (agora - ultimoToqueEm < 300) {
+                if (escala > 1.05) {
+                    resetarZoom(true);
+                } else {
+                    aplicarZoomEmPonto(2.5, t.clientX, t.clientY, true);
+                }
+                ultimoToqueEm = 0;
+            } else {
+                ultimoToqueEm = agora;
+            }
+        }
+    }, { passive: true });
+
+    lightboxPalco?.addEventListener('touchmove', (e) => {
+        if (!lightbox || lightbox.classList.contains('hidden')) return;
+        e.preventDefault();
+
+        if (e.touches.length === 2) {
+            gestoPinçaAtivo = true;
+            const distAtual = distanciaEntreToques(e.touches[0], e.touches[1]);
+            if (distanciaPinçaInicial > 0) {
+                const meioX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const meioY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                const novaEscala = escalaPinçaInicial * (distAtual / distanciaPinçaInicial);
+                aplicarZoomEmPonto(novaEscala, meioX, meioY, false);
+            }
+        } else if (e.touches.length === 1 && !gestoPinçaAtivo && escala > 1) {
+            const t = e.touches[0];
+            panX += t.clientX - toqueUltimoX;
+            panY += t.clientY - toqueUltimoY;
+            toqueUltimoX = t.clientX;
+            toqueUltimoY = t.clientY;
+            aplicarTransformacao(false);
+        }
+    }, { passive: false });
+
+    lightboxPalco?.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) {
+            gestoPinçaAtivo = false;
+        }
+
+        if (e.changedTouches.length === 1 && escala <= 1 && e.touches.length === 0) {
+            const t = e.changedTouches[0];
+            const deltaX = t.clientX - toqueUnicoInicioX;
+            const deltaY = t.clientY - toqueUnicoInicioY;
+
+            if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) {
+                if (deltaX < 0) {
+                    irParaImagem(1);
+                } else {
+                    irParaImagem(-1);
+                }
+            }
+        }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+        if (!lightbox || lightbox.classList.contains('hidden')) return;
+        if (e.key === 'Escape') fecharLightboxImagem();
+        if (e.key === 'ArrowLeft') irParaImagem(-1);
+        if (e.key === 'ArrowRight') irParaImagem(1);
+    });
 
     if (window.Echo) {
         window.Echo.private(`chat.${chatId}`)
