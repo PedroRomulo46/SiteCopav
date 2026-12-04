@@ -7,40 +7,49 @@
     <div
         x-data="chatIndex()"
         x-init="inicializar()"
-        class="flex min-h-0 flex-1 overflow-hidden rounded-none border-y border-gray-200 bg-white shadow-sm"
+        class="flex min-h-0 flex-1 overflow-hidden rounded-none border-y border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
         {{-- PAINEL ESQUERDO --}}
         <aside
-            class="flex min-h-0 w-full flex-col overflow-hidden border-r border-gray-200 bg-white md:w-[340px] md:shrink-0 lg:w-[390px]"
+            class="flex min-h-0 w-full flex-col overflow-hidden border-r border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:w-[340px] md:shrink-0 lg:w-[390px]"
             :class="conversaSelecionada ? 'hidden md:flex' : 'flex'"
         >
-            
-            <div class="shrink-0 border-b border-gray-100 px-4 py-4">
-                {{-- TÍTULO E VOLTAR --}}
+            <div class="shrink-0 border-b border-gray-100 px-4 py-4 dark:border-slate-800">
+                {{-- TÍTULO, VOLTAR E HOME --}}
                 <div class="flex items-center gap-3">
                     <button
                         type="button"
                         onclick="voltarParaOrigemChat()"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350]"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
                         title="Voltar"
                     >
                         <span class="material-symbols-outlined text-[23px]">arrow_back</span>
                     </button>
 
                     <div class="min-w-0 flex-1">
-                        <h2 class="font-semibold text-gray-900">
+                        <h2 class="truncate font-semibold text-gray-900 dark:text-slate-100">
                             Suas conversas
                         </h2>
 
-                        <p class="mt-1 text-xs text-gray-500">
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
                             {{ $chats->count() }} {{ $chats->count() === 1 ? 'conversa' : 'conversas' }}
                         </p>
                     </div>
+
+                    <a
+                        href="{{ route('home') }}"
+                        data-sair-chat-suspenso
+                        class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
+                        title="Voltar para a home"
+                    >
+                        <span class="material-symbols-outlined text-base leading-none">home</span>
+                        <span>Home</span>
+                    </a>
                 </div>
 
                 {{-- PESQUISA --}}
                 <div class="relative mt-4 w-full">
-                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-gray-400">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-gray-400 dark:text-slate-500">
                         search
                     </span>
 
@@ -48,189 +57,191 @@
                         type="search"
                         x-model="busca"
                         placeholder="Pesquisar contato, assunto ou produto..."
-                        class="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-[#236350] focus:bg-white focus:ring-1 focus:ring-[#236350]"
+                        class="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-[#236350] focus:bg-white focus:ring-1 focus:ring-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-slate-800 dark:focus:ring-emerald-500"
                     >
                 </div>
             </div>
 
             <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                @if ($chats->isEmpty())
+                    <div class="px-6 py-16 text-center">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-slate-600">forum</span>
 
-            @if ($chats->isEmpty())
-                <div class="px-6 py-16 text-center">
-                    <span class="material-symbols-outlined text-4xl text-gray-300">forum</span>
+                        <h3 class="mt-3 font-semibold text-gray-800 dark:text-slate-100">
+                            Nenhuma conversa por enquanto
+                        </h3>
 
-                    <h3 class="mt-3 font-semibold text-gray-800">
-                        Nenhuma conversa por enquanto
-                    </h3>
-
-                    <p class="mt-2 text-sm text-gray-500">
-                        Quando uma proposta for aceita, sua conversa ficará disponível aqui.
-                    </p>
-
-                    <a
-                        href="{{ route('negociacoes.index') }}"
-                        class="mt-5 inline-flex rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1B4D3E]"
-                    >
-                        Ver negociações
-                    </a>
-                </div>
-            @else
-
-            {{-- LISTA: UMA ENTRADA POR CONTATO --}}
-            @forelse ($chats as $chat)
-                @php
-                    $ehCliente = (int) $chat->cliente_id === (int) auth()->id();
-
-                    $nomeParticipante = $ehCliente
-                        ? (
-                            $chat->fornecedor?->usuario?->nome
-                            ?? $chat->fornecedor?->nome
-                            ?? 'Fornecedor'
-                        )
-                        : ($chat->cliente?->nome ?? 'Cliente');
-
-                    $inicial = mb_strtoupper(mb_substr($nomeParticipante, 0, 1));
-                @endphp
-
-                <button
-                    type="button"
-                    x-show="!busca.trim()"
-                    @click="abrirContato({{ $chat->id }})"
-                    :class="Number(conversaSelecionada?.chat_id) === {{ $chat->id }}
-                        ? 'border-l-4 border-[#236350] bg-[#E5EFEA]/70'
-                        : 'border-l-4 border-transparent hover:bg-gray-50'"
-                    class="flex w-full items-center gap-3 border-b border-gray-100 px-4 py-4 text-left transition"
-                >
-                    {{-- AVATAR --}}
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] text-lg font-semibold text-[#1B4D3E]">
-                        {{ $inicial }}
-                    </div>
-
-                    {{-- INFORMAÇÕES DO CONTATO --}}
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <h3 class="truncate text-sm font-semibold text-gray-900">
-                                {{ $nomeParticipante }}
-                            </h3>
-
-                            <span
-                                x-show="conversas.some(item => item.chat_id === {{ $chat->id }} && item.ultima_mensagem_data)"
-                                x-text="formatarHoraLista(
-                                    conversas
-                                        .filter(item => item.chat_id === {{ $chat->id }})
-                                        .sort((a, b) => new Date(b.ultima_mensagem_data || 0) - new Date(a.ultima_mensagem_data || 0))[0]?.ultima_mensagem_data
-                                )"
-                                class="shrink-0 text-[10px] text-gray-400"
-                            ></span>
-                        </div>
-
-                        <p
-                            class="mt-1 truncate text-xs text-gray-500"
-                            x-text="previsualizacaoContato({{ $chat->id }})"
-                        >
-                            Nenhuma mensagem ainda
+                        <p class="mt-2 text-sm text-gray-500 dark:text-slate-400">
+                            Quando uma proposta for aceita, sua conversa ficará disponível aqui.
                         </p>
 
-                        <div class="mt-1 flex items-center justify-between">
-                            <span class="text-[11px] text-gray-400">
-                                {{ $chat->assuntos->count() }} assuntos vinculados
-                            </span>
-
-                            <span
-                                x-show="totalNaoLidasContato({{ $chat->id }}) > 0"
-                                x-cloak
-                                x-text="totalNaoLidasContato({{ $chat->id }})"
-                                class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E]"
-                            ></span>
-                        </div>
+                        <a
+                            href="{{ route('negociacoes.index') }}"
+                            class="mt-5 inline-flex rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1B4D3E] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                        >
+                            Ver negociações
+                        </a>
                     </div>
-                </button>
-            @empty
-                <div class="px-6 py-16 text-center">
-                    <span class="material-symbols-outlined text-4xl text-gray-300">forum</span>
+                @else
+                    {{-- LISTA: UMA ENTRADA POR CONTATO --}}
+                    @forelse ($chats as $chat)
+                        @php
+                            $ehCliente = (int) $chat->cliente_id === (int) auth()->id();
 
-                    <h3 class="mt-3 font-semibold text-gray-800">
-                        Nenhuma conversa por enquanto
-                    </h3>
+                            $nomeParticipante = $ehCliente
+                                ? (
+                                    $chat->fornecedor?->usuario?->nome
+                                    ?? $chat->fornecedor?->nome
+                                    ?? 'Fornecedor'
+                                )
+                                : ($chat->cliente?->nome ?? 'Cliente');
 
-                    <p class="mt-2 text-sm text-gray-500">
-                        Quando uma proposta for aceita, sua conversa ficará disponível aqui.
-                    </p>
+                            $inicial = mb_strtoupper(mb_substr($nomeParticipante, 0, 1));
+                        @endphp
 
-                    <a
-                        href="{{ route('negociacoes.index') }}"
-                        class="mt-5 inline-flex rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1B4D3E]"
-                    >
-                        Ver negociações
-                    </a>
-                </div>
-            @endforelse
-        
-            {{-- RESULTADOS DA PESQUISA --}}
-            <div
-                x-show="busca.trim().length > 0"
-                x-cloak
-                class="divide-y divide-gray-100"
-            >
-                <template x-for="contexto in resultadosBusca()" :key="contexto.contexto_chave">
-                    <button
-                        type="button"
-                        @click="selecionarContexto(contexto.contexto_chave)"
-                        class="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-[#E5EFEA]/50"
-                    >
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350]">
-                            <span
-                                class="material-symbols-outlined"
-                                x-text="contexto.assunto_chat_id ? 'handshake' : 'chat'"
-                            ></span>
-                        </div>
-
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p
-                                    class="truncate text-sm font-semibold text-gray-900"
-                                    x-text="contexto.participante"
-                                ></p>
-
+                        <button
+                            type="button"
+                            x-show="!busca.trim()"
+                            @click="abrirContato({{ $chat->id }})"
+                            :class="Number(conversaSelecionada?.chat_id) === {{ $chat->id }}
+                                ? 'border-l-4 border-[#236350] bg-[#E5EFEA]/70 dark:border-emerald-400 dark:bg-emerald-950/50'
+                                : 'border-l-4 border-transparent hover:bg-gray-50 dark:hover:bg-slate-800/70'"
+                            class="flex w-full items-center gap-3 border-b border-gray-100 px-4 py-4 text-left transition dark:border-slate-800"
+                        >
+                            {{-- AVATAR --}}
+                            <div class="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] text-lg font-semibold text-[#1B4D3E] dark:bg-emerald-950/80 dark:text-emerald-300">
+                                {{ $inicial }}
                                 <span
-                                    x-show="Number(naoLidas[contexto.contexto_chave] || 0) > 0"
-                                    class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E]"
-                                    x-text="naoLidas[contexto.contexto_chave]"
+                                    :title="contatoEstaOnline({{ $chat->id }}) ? 'Online' : 'Offline'"
+                                    :class="contatoEstaOnline({{ $chat->id }}) ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-600'"
+                                    class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-slate-900"
                                 ></span>
                             </div>
 
-                            <p
-                                class="mt-0.5 truncate text-xs font-medium text-[#236350]"
-                                x-text="contexto.titulo"
-                            ></p>
+                            {{-- INFORMAÇÕES DO CONTATO --}}
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="truncate text-sm font-semibold text-gray-900 dark:text-slate-100">
+                                        {{ $nomeParticipante }}
+                                    </h3>
 
-                            <p
-                                class="mt-1 truncate text-xs text-gray-500"
-                                x-text="resumoContexto(contexto)"
-                            ></p>
+                                    <span
+                                        x-show="conversas.some(item => item.chat_id === {{ $chat->id }} && item.ultima_mensagem_data)"
+                                        x-text="formatarHoraLista(
+                                            conversas
+                                                .filter(item => item.chat_id === {{ $chat->id }})
+                                                .sort((a, b) => new Date(b.ultima_mensagem_data || 0) - new Date(a.ultima_mensagem_data || 0))[0]?.ultima_mensagem_data
+                                        )"
+                                        class="shrink-0 text-[10px] text-gray-400 dark:text-slate-500"
+                                    ></span>
+                                </div>
+
+                                <p
+                                    class="mt-1 truncate text-xs text-gray-500 dark:text-slate-400"
+                                    x-text="previsualizacaoContato({{ $chat->id }})"
+                                >
+                                    Nenhuma mensagem ainda
+                                </p>
+
+                                <div class="mt-1 flex items-center justify-between">
+                                    <span class="text-[11px] text-gray-400 dark:text-slate-500">
+                                        {{ $chat->assuntos->count() }} assuntos vinculados
+                                    </span>
+
+                                    <span
+                                        x-show="totalNaoLidasContato({{ $chat->id }}) > 0"
+                                        x-cloak
+                                        x-text="totalNaoLidasContato({{ $chat->id }})"
+                                        class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-500/30 dark:bg-emerald-950 dark:text-emerald-200"
+                                    ></span>
+                                </div>
+                            </div>
+                        </button>
+                    @empty
+                        <div class="px-6 py-16 text-center">
+                            <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-slate-600">forum</span>
+
+                            <h3 class="mt-3 font-semibold text-gray-800 dark:text-slate-100">
+                                Nenhuma conversa por enquanto
+                            </h3>
+
+                            <p class="mt-2 text-sm text-gray-500 dark:text-slate-400">
+                                Quando uma proposta for aceita, sua conversa ficará disponível aqui.
+                            </p>
+
+                            <a
+                                href="{{ route('negociacoes.index') }}"
+                                class="mt-5 inline-flex rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1B4D3E] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                            >
+                                Ver negociações
+                            </a>
                         </div>
+                    @endforelse
 
-                        <span class="material-symbols-outlined shrink-0 text-gray-400">
-                            chevron_right
-                        </span>
-                    </button>
-                </template>
+                    {{-- RESULTADOS DA PESQUISA --}}
+                    <div
+                        x-show="busca.trim().length > 0"
+                        x-cloak
+                        class="divide-y divide-gray-100 dark:divide-slate-800"
+                    >
+                        <template x-for="contexto in resultadosBusca()" :key="contexto.contexto_chave">
+                            <button
+                                type="button"
+                                @click="selecionarContexto(contexto.contexto_chave)"
+                                class="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-[#E5EFEA]/50 dark:hover:bg-slate-800/70"
+                            >
+                                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950/80 dark:text-emerald-300">
+                                    <span
+                                        class="material-symbols-outlined"
+                                        x-text="contexto.assunto_chat_id ? 'handshake' : 'chat'"
+                                    ></span>
+                                </div>
 
-                <div
-                    x-show="resultadosBusca().length === 0"
-                    class="px-5 py-10 text-center"
-                >
-                    <span class="material-symbols-outlined text-3xl text-gray-300">search_off</span>
-                    <p class="mt-2 text-sm font-medium text-gray-600">
-                        Nenhum resultado encontrado
-                    </p>
-                    <p class="mt-1 text-xs text-gray-400">
-                        Tente pesquisar pelo nome, assunto ou produto.
-                    </p>
-                </div>
-            </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p
+                                            class="truncate text-sm font-semibold text-gray-900 dark:text-slate-100"
+                                            x-text="contexto.participante"
+                                        ></p>
 
-            @endif
+                                        <span
+                                            x-show="Number(naoLidas[contexto.contexto_chave] || 0) > 0"
+                                            class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-500/30 dark:bg-emerald-950 dark:text-emerald-200"
+                                            x-text="naoLidas[contexto.contexto_chave]"
+                                        ></span>
+                                    </div>
+
+                                    <p
+                                        class="mt-0.5 truncate text-xs font-medium text-[#236350] dark:text-emerald-400"
+                                        x-text="contexto.titulo"
+                                    ></p>
+
+                                    <p
+                                        class="mt-1 truncate text-xs text-gray-500 dark:text-slate-400"
+                                        x-text="resumoContexto(contexto)"
+                                    ></p>
+                                </div>
+
+                                <span class="material-symbols-outlined shrink-0 text-gray-400 dark:text-slate-500">
+                                    chevron_right
+                                </span>
+                            </button>
+                        </template>
+
+                        <div
+                            x-show="resultadosBusca().length === 0"
+                            class="px-5 py-10 text-center"
+                        >
+                            <span class="material-symbols-outlined text-3xl text-gray-300 dark:text-slate-600">search_off</span>
+                            <p class="mt-2 text-sm font-medium text-gray-600 dark:text-slate-300">
+                                Nenhum resultado encontrado
+                            </p>
+                            <p class="mt-1 text-xs text-gray-400 dark:text-slate-500">
+                                Tente pesquisar pelo nome, assunto ou produto.
+                            </p>
+                        </div>
+                    </div>
+                @endif
 
                 {{-- DADOS DOS CONTEXTOS: USADOS PELO JAVASCRIPT --}}
                 <div class="hidden" aria-hidden="true">
@@ -307,7 +318,7 @@
 
         {{-- PAINEL DIREITO --}}
         <section
-            class="min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#F5F5F0]"
+            class="min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#F5F5F0] dark:bg-slate-950/80"
             :class="conversaSelecionada ? 'flex' : 'hidden md:flex'"
         >
             {{-- Estado inicial --}}
@@ -315,17 +326,17 @@
                 x-show="!conversaSelecionada"
                 class="flex flex-1 flex-col items-center justify-center px-6 text-center"
             >
-                <div class="flex h-24 w-24 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350]">
+                <div class="flex h-24 w-24 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950/70 dark:text-emerald-300">
                     <span class="material-symbols-outlined text-5xl">forum</span>
                 </div>
 
-                <h2 class="mt-5 text-xl font-semibold text-gray-800">Suas mensagens</h2>
+                <h2 class="mt-5 text-xl font-semibold text-gray-800 dark:text-slate-100">Suas mensagens</h2>
 
-                <p class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500">
+                <p class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500 dark:text-slate-400">
                     Selecione uma conversa ao lado para visualizar as mensagens e continuar sua negociação.
                 </p>
 
-                <div class="mt-6 flex items-center gap-2 text-xs text-gray-400">
+                <div class="mt-6 flex items-center gap-2 text-xs text-gray-400 dark:text-slate-500">
                     <span class="material-symbols-outlined text-base">lock</span>
                     Suas conversas são privadas.
                 </div>
@@ -337,29 +348,35 @@
                 class="flex min-h-0 flex-1 flex-col"
                 style="display: none;"
             >
-                <header class="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
+                <header class="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
                     <button
                         type="button"
                         @click="voltarLista()"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] md:hidden"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400 md:hidden"
                         title="Voltar às conversas"
                         aria-label="Voltar às conversas"
                     >
                         <span class="material-symbols-outlined">arrow_back</span>
                     </button>
 
-                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] font-semibold text-[#1B4D3E]">
+                    <div class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] font-semibold text-[#1B4D3E] dark:bg-emerald-950/80 dark:text-emerald-300">
                         <span x-text="conversaSelecionada?.participante?.charAt(0).toUpperCase() || '?'"></span>
+                        <span
+                            x-show="conversaSelecionada"
+                            :title="participanteEstaOnline(conversaSelecionada) ? 'Online' : 'Offline'"
+                            :class="participanteEstaOnline(conversaSelecionada) ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-600'"
+                            class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-slate-900"
+                        ></span>
                     </div>
 
                     <div class="min-w-0 flex-1">
                         <h2
-                            class="truncate font-semibold text-gray-900"
+                            class="truncate font-semibold text-gray-900 dark:text-slate-100"
                             x-text="conversaSelecionada?.participante"
                         ></h2>
 
                         <p
-                            class="truncate text-sm font-medium text-[#1B4D3E]"
+                            class="truncate text-sm font-medium text-[#1B4D3E] dark:text-emerald-400"
                             x-text="conversaSelecionada?.titulo"
                         ></p>
                     </div>
@@ -371,8 +388,8 @@
                         :aria-disabled="urlNegociacaoSelecionada() === '#'"
                         :tabindex="urlNegociacaoSelecionada() !== '#' ? 0 : -1"
                         :class="urlNegociacaoSelecionada() !== '#'
-                            ? 'text-gray-600 hover:bg-gray-100 hover:text-[#236350]'
-                            : 'pointer-events-none cursor-not-allowed text-gray-300 opacity-50'"
+                            ? 'text-gray-600 hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400'
+                            : 'pointer-events-none cursor-not-allowed text-gray-300 opacity-50 dark:text-slate-600'"
                         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
                         :title="urlNegociacaoSelecionada() !== '#'
                             ? 'Acessar a negociação selecionada'
@@ -389,7 +406,7 @@
                                     ? '?assunto_chat_id=' + conversaSelecionada.assunto_chat_id
                                     : '')
                             : '#'"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350]"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
                         title="Abrir conversa em página completa"
                         aria-label="Abrir conversa em página completa"
                     >
@@ -398,11 +415,11 @@
                 </header>
 
                 {{-- CONVERSAS E NEGOCIAÇÕES ENTRE OS PARTICIPANTES --}}
-                <div class="shrink-0 border-b border-gray-200 bg-white px-4 py-2 sm:px-6">
+                <div class="shrink-0 border-b border-gray-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
                     <button
                         type="button"
                         @click="cardNegociacaoAberto = !cardNegociacaoAberto"
-                        class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-sm font-medium text-[#236350] transition hover:bg-[#E5EFEA]/60"
+                        class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-sm font-medium text-[#236350] transition hover:bg-[#E5EFEA]/60 dark:text-emerald-400 dark:hover:bg-slate-800"
                     >
                         <span class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[20px]">
@@ -412,7 +429,7 @@
                             Conversas e negociações
 
                             <span
-                                class="rounded-full bg-[#E5EFEA] px-2 py-0.5 text-[10px] font-semibold text-[#236350]"
+                                class="rounded-full bg-[#E5EFEA] px-2 py-0.5 text-[10px] font-semibold text-[#236350] dark:bg-emerald-950 dark:text-emerald-300"
                                 x-text="contextosDoChat().length"
                             ></span>
                         </span>
@@ -431,7 +448,6 @@
                         x-cloak
                         class="mt-1 space-y-2 pb-2"
                     >
-
                         <template
                             x-for="contexto in contextosDoChat()"
                             :key="contexto.contexto_chave"
@@ -441,14 +457,14 @@
                                 @click="selecionarContexto(contexto.contexto_chave)"
                                 class="flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition"
                                 :class="contextoSelecionado === contexto.contexto_chave
-                                    ? 'border-[#236350] bg-[#E5EFEA]/70'
-                                    : 'border-gray-100 bg-white hover:border-gray-300 hover:bg-gray-50'"
+                                    ? 'border-[#236350] bg-[#E5EFEA]/70 dark:border-emerald-500 dark:bg-emerald-950/50'
+                                    : 'border-gray-100 bg-white hover:border-gray-300 hover:bg-gray-50 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-slate-700 dark:hover:bg-slate-800'"
                             >
                                 <div
                                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                                     :class="contexto.assunto_chat_id
-                                        ? 'bg-[#E5EFEA] text-[#236350]'
-                                        : 'bg-gray-100 text-gray-500'"
+                                        ? 'bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950 dark:text-emerald-300'
+                                        : 'bg-gray-100 text-gray-500 dark:bg-slate-700 dark:text-slate-300'"
                                 >
                                     <span
                                         class="material-symbols-outlined text-[19px]"
@@ -458,12 +474,12 @@
 
                                 <div class="min-w-0 flex-1">
                                     <p
-                                        class="truncate text-sm font-semibold text-gray-800"
+                                        class="truncate text-sm font-semibold text-gray-800 dark:text-slate-100"
                                         x-text="contexto.titulo"
                                     ></p>
 
                                     <p
-                                        class="mt-0.5 truncate text-xs text-gray-500"
+                                        class="mt-0.5 truncate text-xs text-gray-500 dark:text-slate-400"
                                         x-text="resumoContexto(contexto)"
                                     ></p>
                                 </div>
@@ -471,13 +487,13 @@
                                 <span
                                     x-show="Number(naoLidas[contexto.contexto_chave] || 0) > 0"
                                     x-cloak
-                                    class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E]"
+                                    class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-500/30 dark:bg-emerald-950 dark:text-emerald-200"
                                     x-text="naoLidas[contexto.contexto_chave]"
                                 ></span>
 
                                 <span
                                     x-show="contextoSelecionado === contexto.contexto_chave"
-                                    class="material-symbols-outlined shrink-0 text-[19px] text-[#236350]"
+                                    class="material-symbols-outlined shrink-0 text-[19px] text-[#236350] dark:text-emerald-400"
                                 >
                                     check_circle
                                 </span>
@@ -490,19 +506,19 @@
                 <div
                     x-show="mensagensGeraisBloqueadas()"
                     x-cloak
-                    class="flex flex-1 flex-col items-center justify-center bg-[#F5F5F0] px-6 py-10 text-center"
+                    class="flex flex-1 flex-col items-center justify-center bg-[#F5F5F0] px-6 py-10 text-center dark:bg-slate-950/80"
                 >
-                    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350]">
+                    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950/80 dark:text-emerald-300">
                         <span class="material-symbols-outlined text-3xl">lock</span>
                     </div>
 
-                    <h3 class="mt-4 text-base font-semibold text-gray-800">
+                    <h3 class="mt-4 text-base font-semibold text-gray-800 dark:text-slate-100">
                         Conversa geral
                     </h3>
 
                     <p
                         x-show="conversaSelecionada?.mensagens_gerais_status === 'inativo'"
-                        class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500"
+                        class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500 dark:text-slate-400"
                     >
                         Para trocar mensagens gerais, é necessário solicitar a liberação ao outro participante.
                     </p>
@@ -510,7 +526,7 @@
                     <p
                         x-show="conversaSelecionada?.mensagens_gerais_status === 'solicitado'
                             && conversaSelecionada?.mensagens_gerais_sou_solicitante"
-                        class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500"
+                        class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500 dark:text-slate-400"
                     >
                         Sua solicitação foi enviada. Aguarde o outro participante aprovar o acesso às mensagens gerais.
                     </p>
@@ -518,7 +534,7 @@
                     <p
                         x-show="conversaSelecionada?.mensagens_gerais_status === 'solicitado'
                             && conversaSelecionada?.mensagens_gerais_pode_aprovar"
-                        class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500"
+                        class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500 dark:text-slate-400"
                     >
                         O outro participante solicitou a liberação das mensagens gerais. Você pode aprovar a solicitação abaixo.
                     </p>
@@ -527,7 +543,7 @@
                         x-show="conversaSelecionada?.mensagens_gerais_status === 'inativo'"
                         type="button"
                         @click="solicitarMensagensGerais()"
-                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B4D3E]"
+                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B4D3E] dark:bg-emerald-700 dark:hover:bg-emerald-600"
                     >
                         <span class="material-symbols-outlined text-lg">send</span>
                         Solicitar chat geral
@@ -538,7 +554,7 @@
                             && conversaSelecionada?.mensagens_gerais_pode_aprovar"
                         type="button"
                         @click="aprovarMensagensGerais()"
-                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B4D3E]"
+                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#236350] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1B4D3E] dark:bg-emerald-700 dark:hover:bg-emerald-600"
                     >
                         <span class="material-symbols-outlined text-lg">check_circle</span>
                         Aprovar solicitação
@@ -547,7 +563,7 @@
                     <p
                         x-show="erroEnvio"
                         x-text="erroEnvio"
-                        class="mt-4 text-sm text-red-600"
+                        class="mt-4 text-sm text-red-600 dark:text-red-400"
                     ></p>
                 </div>
 
@@ -560,17 +576,17 @@
                 >
                     <div
                         x-show="carregandoMensagens"
-                        class="py-8 text-center text-sm text-gray-500"
+                        class="py-8 text-center text-sm text-gray-500 dark:text-slate-400"
                     >
                         Carregando mensagens...
                     </div>
 
                     <div
                         x-show="erroMensagens"
-                        class="mx-auto max-w-md rounded-lg bg-red-50 p-3 text-center text-sm text-red-600"
+                        class="mx-auto max-w-md rounded-lg bg-red-50 p-3 text-center text-sm text-red-600 dark:bg-red-950/60 dark:text-red-300"
                         x-text="erroMensagens"
                     ></div>
-          
+
                     <template x-for="mensagem in mensagens" :key="mensagem.id">
                         <div class="space-y-2">
                             {{-- DIVISÓRIA DE NOVAS MENSAGENS --}}
@@ -582,14 +598,14 @@
                                 x-cloak
                                 class="flex items-center gap-3 py-3"
                             >
-                                <div class="h-px flex-1 bg-[#236350]"></div>
+                                <div class="h-px flex-1 bg-[#236350] dark:bg-emerald-600"></div>
 
-                                <span class="flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-2 text-[10px] font-bold text-[#1B4D3E]">
+                                <span class="flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-2 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-500/30 dark:bg-emerald-950 dark:text-emerald-200">
                                     Novas mensagens:
                                     <span x-text="marcadorNovasMensagens.quantidade"></span>
                                 </span>
 
-                                <div class="h-px flex-1 bg-[#236350]"></div>
+                                <div class="h-px flex-1 bg-[#236350] dark:bg-emerald-600"></div>
                             </div>
 
                             {{-- MENSAGEM --}}
@@ -602,30 +618,51 @@
                                 <div
                                     class="max-w-[88%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%]"
                                     :class="Number(mensagem.usuario_id) === usuarioId
-                                        ? 'rounded-br-sm bg-[#D9F2DF] text-gray-800'
-                                        : 'rounded-bl-sm bg-white text-gray-800'"
+                                        ? 'rounded-br-md bg-[#D9F2DF] text-gray-800 dark:bg-emerald-900/75 dark:text-emerald-50'
+                                        : 'rounded-bl-sm bg-white text-gray-800 dark:bg-slate-800 dark:text-slate-100'"
                                 >
-                                <template x-if="mensagem.proposta">
-                                    <div class="mb-2 rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs">
-                                        <p class="font-bold text-[#1B4D3E]" x-text="`Proposta aceita #${mensagem.proposta.id} · ${mensagem.proposta.produto}`"></p>
-                                        <p class="mt-0.5 text-gray-600" x-text="`Qtd: ${mensagem.proposta.quantidade} ${mensagem.proposta.unidade || ''} · R$ ${Number(mensagem.proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
-                                    </div>
-                                </template>
-                                <template x-if="mensagem.imagem_url">
-                                    <img
-                                        :src="mensagem.imagem_url"
-                                        alt="Foto enviada"
-                                        class="mb-2 max-h-64 max-w-full rounded-xl object-cover"
-                                        @@error="$event.target.remove()"
-                                    >
-                                </template>
+                                    {{-- Proposta citada --}}
+                                    <template x-if="mensagem.proposta">
+                                        <a
+                                            :href="mensagem.proposta.negociacao_id
+                                                ? `/negociacoes/${encodeURIComponent(mensagem.proposta.negociacao_id)}?destaque_proposta=${encodeURIComponent(mensagem.proposta.id)}#card-proposta-${encodeURIComponent(mensagem.proposta.id)}`
+                                                : '#'"
+                                            class="mb-2 block rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs transition hover:bg-black/10 dark:border-emerald-400 dark:bg-white/5 dark:hover:bg-white/10"
+                                            title="Ver proposta na negociação"
+                                        >
+                                            <p
+                                                class="font-bold text-[#1B4D3E] dark:text-emerald-300"
+                                                x-text="`Proposta aceita #${mensagem.proposta.id} · ${mensagem.proposta.produto || 'Proposta'}`"
+                                            ></p>
+                                            <p
+                                                class="mt-0.5 text-gray-600 dark:text-slate-300"
+                                                x-text="`Qtd: ${mensagem.proposta.quantidade} ${mensagem.proposta.unidade || ''} · R$ ${Number(mensagem.proposta.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"
+                                            ></p>
+                                        </a>
+                                    </template>
+
+                                    {{-- Imagem enviada --}}
+                                    <template x-if="mensagem.imagem_url || mensagem.imagem">
+                                        <img
+                                            :src="mensagem.imagem_url || (String(mensagem.imagem).startsWith('http') ? mensagem.imagem : `/storage/${String(mensagem.imagem).replace(/^\/?(storage\/)?/, '')}`)"
+                                            alt="Foto enviada"
+                                            class="mb-2 max-h-64 max-w-full rounded-xl object-cover"
+                                            loading="lazy"
+                                            @@error="$event.target.remove()"
+                                        >
+                                    </template>
+
                                     <p
-                                        class="whitespace-pre-wrap wrap-break-words text-sm leading-relaxed"
-                                        x-text="mensagem.conteudo"
+                                        x-show="(mensagem.conteudo || '').trim().length > 0"
+                                        class="whitespace-pre-wrap break-words text-sm leading-relaxed"
+                                        x-text="(mensagem.conteudo || '').trim()"
                                     ></p>
 
                                     <p
-                                        class="mt-2 text-right text-[11px] text-gray-500"
+                                        class="mt-2 text-right text-[11px]"
+                                        :class="Number(mensagem.usuario_id) === usuarioId
+                                            ? 'text-gray-500 dark:text-emerald-200/70'
+                                            : 'text-gray-400 dark:text-slate-400'"
                                         x-text="formatarDataHora(mensagem.created_at)"
                                     ></p>
                                 </div>
@@ -637,8 +674,8 @@
                         x-show="!carregandoMensagens && mensagens.length === 0 && !erroMensagens"
                         class="py-12 text-center"
                     >
-                        <p class="text-sm text-gray-500">Nenhuma mensagem ainda.</p>
-                        <p class="mt-1 text-xs text-gray-400">
+                        <p class="text-sm text-gray-500 dark:text-slate-400">Nenhuma mensagem ainda.</p>
+                        <p class="mt-1 text-xs text-gray-400 dark:text-slate-500">
                             Envie uma mensagem para iniciar a conversa.
                         </p>
                     </div>
@@ -647,56 +684,59 @@
                 {{-- Erro de envio --}}
                 <div
                     x-show="erroEnvio"
-                    class="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600"
+                    class="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/60 dark:text-red-300"
                     x-text="erroEnvio"
                 ></div>
 
-                {{-- Formulário --}}
+                {{-- Prévia da proposta citada --}}
                 <div
                     x-show="propostaCitada"
                     x-cloak
-                    class="flex shrink-0 items-center justify-between gap-3 border-t border-[#236350]/20 bg-[#E5EFEA]/60 px-4 py-2 text-xs text-gray-800"
+                    class="flex shrink-0 items-center justify-between gap-3 border-t border-[#236350]/20 bg-[#E5EFEA]/60 px-4 py-2 text-xs text-gray-800 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-slate-100"
                 >
-                    <div class="min-w-0 flex-1 border-l-4 border-[#236350] pl-2.5">
-                        <p class="font-bold text-[#1B4D3E]" x-text="propostaCitada ? `Mencionando proposta aceita #${propostaCitada.id} (${propostaCitada.produto})` : ''"></p>
-                        <p class="truncate text-gray-600" x-text="propostaCitada ? `Qtd: ${propostaCitada.quantidade} ${propostaCitada.unidade || ''} · Valor: R$ ${Number(propostaCitada.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''"></p>
+                    <div class="min-w-0 flex-1 border-l-4 border-[#236350] pl-2.5 dark:border-emerald-400">
+                        <p class="font-bold text-[#1B4D3E] dark:text-emerald-300" x-text="propostaCitada ? `Mencionando proposta aceita #${propostaCitada.id} (${propostaCitada.produto})` : ''"></p>
+                        <p class="truncate text-gray-600 dark:text-slate-300" x-text="propostaCitada ? `Qtd: ${propostaCitada.quantidade} ${propostaCitada.unidade || ''} · Valor: R$ ${Number(propostaCitada.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''"></p>
                     </div>
                     <button
                         type="button"
                         @click="limparCitacao()"
                         aria-label="Cancelar menção de proposta"
-                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
                     >
                         <span class="material-symbols-outlined text-base">close</span>
                     </button>
                 </div>
+
                 {{-- Prévia da foto selecionada --}}
                 <div
                     x-show="fotoPreviewUrl"
                     x-cloak
-                    class="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-800"
+                    class="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-800 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-100"
                 >
                     <div class="flex min-w-0 items-center gap-2.5">
                         <img
                             :src="fotoPreviewUrl"
                             alt="Prévia da foto"
-                            class="h-11 w-11 shrink-0 rounded-lg border border-gray-200 object-cover"
+                            class="h-11 w-11 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-slate-700"
                         >
-                        <span class="truncate font-medium text-gray-700" x-text="fotoNome"></span>
+                        <span class="truncate font-medium text-gray-700 dark:text-slate-200" x-text="fotoNome"></span>
                     </div>
                     <button
                         type="button"
                         @click="limparFoto()"
                         aria-label="Remover foto selecionada"
-                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-200 hover:text-gray-800"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-200 hover:text-gray-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
                     >
                         <span class="material-symbols-outlined text-base">close</span>
                     </button>
                 </div>
+
+                {{-- Formulário --}}
                 <form
                     x-show="!mensagensGeraisBloqueadas()"
                     @submit.prevent="enviarMensagem()"
-                    class="relative flex shrink-0 flex-col border-t border-gray-200 bg-white px-3 py-3 sm:px-5"
+                    class="relative flex shrink-0 flex-col border-t border-gray-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-5"
                 >
                     {{-- MENU DE OPÇÕES (+) --}}
                     <div
@@ -705,15 +745,15 @@
                         @click.outside="fecharMenuOpcoes()"
                         @keydown.escape.window="fecharMenuOpcoes()"
                         x-transition
-                        class="absolute bottom-20 left-3 z-30 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg sm:left-5"
+                        class="absolute bottom-20 left-3 z-30 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 sm:left-5"
                     >
                         <div class="py-1.5">
                             <button
                                 type="button"
                                 @click="abrirCamera()"
-                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                             >
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350]">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350] dark:bg-emerald-950 dark:text-emerald-300">
                                     <span class="material-symbols-outlined text-lg">photo_camera</span>
                                 </span>
                                 <span>Tirar foto</span>
@@ -722,9 +762,9 @@
                             <button
                                 type="button"
                                 @click="abrirGaleria()"
-                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                             >
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350]">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350] dark:bg-emerald-950 dark:text-emerald-300">
                                     <span class="material-symbols-outlined text-lg">photo_library</span>
                                 </span>
                                 <span>Selecionar foto</span>
@@ -733,14 +773,14 @@
                             <button
                                 type="button"
                                 @click="abrirModalPropostas()"
-                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                                class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                             >
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350]">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950 dark:text-emerald-300">
                                     <span class="material-symbols-outlined text-lg">format_quote</span>
                                 </span>
                                 <div class="min-w-0 flex-1">
-                                    <p class="font-medium text-gray-800">Mencionar proposta aceita</p>
-                                    <p class="text-[11px] text-gray-400">
+                                    <p class="font-medium text-gray-800 dark:text-slate-100">Mencionar proposta aceita</p>
+                                    <p class="text-[11px] text-gray-400 dark:text-slate-400">
                                         Selecionar proposta na conversa
                                     </p>
                                 </div>
@@ -771,7 +811,7 @@
                             :aria-expanded="menuOpcoesAberto"
                             aria-label="Mais opções"
                             title="Mais opções"
-                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350]"
+                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:bg-slate-700 dark:hover:text-emerald-300"
                         >
                             <span
                                 class="material-symbols-outlined text-xl transition-transform"
@@ -785,18 +825,18 @@
                             rows="1"
                             maxlength="5000"
                             placeholder="Digite sua mensagem..."
-                            class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350]"
+                            class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:caret-emerald-400 dark:focus:border-emerald-500 dark:focus:ring-emerald-500"
                         ></textarea>
 
                         <div class="flex shrink-0 flex-col items-center gap-1">
-                            <span class="hidden text-[11px] text-gray-400 sm:block">
+                            <span class="hidden text-[11px] text-gray-400 dark:text-slate-500 sm:block">
                                 Ctrl + Enter
                             </span>
 
                             <button
                                 type="submit"
-                                :disabled="(!mensagemNova.trim() && !fotoSelecionada) || enviandoMensagem"
-                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#236350] text-white transition hover:bg-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-40"
+                                :disabled="(!mensagemNova.trim() && !fotoSelecionada && !propostaCitada) || enviandoMensagem"
+                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#236350] text-white transition hover:bg-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-700 dark:hover:bg-emerald-600"
                                 aria-label="Enviar mensagem"
                                 :title="enviandoMensagem ? 'Enviando mensagem...' : 'Enviar mensagem'"
                             >
@@ -814,22 +854,23 @@
                         </div>
                     </div>
                 </form>
+
                 {{-- POP-UP DE PROPOSTAS ACEITAS --}}
                 <div
                     x-show="modalPropostasAberto"
                     x-cloak
                     @keydown.escape.window="fecharModalPropostas()"
-                    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 dark:bg-black/60"
                 >
                     <div
                         @click.outside="fecharModalPropostas()"
-                        class="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
+                        class="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
                     >
-                        <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                        <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-slate-800">
                             <div>
-                                <h3 class="text-base font-bold text-gray-900">Mencionar proposta aceita</h3>
+                                <h3 class="text-base font-bold text-gray-900 dark:text-slate-100">Mencionar proposta aceita</h3>
                                 <p
-                                    class="text-xs text-gray-500"
+                                    class="text-xs text-gray-500 dark:text-slate-400"
                                     x-text="`Propostas aceitas entre você e ${conversaSelecionada?.participante || 'o participante'}`"
                                 ></p>
                             </div>
@@ -837,42 +878,42 @@
                                 type="button"
                                 @click="fecharModalPropostas()"
                                 aria-label="Fechar"
-                                class="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                                class="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                             >
                                 <span class="material-symbols-outlined text-xl">close</span>
                             </button>
                         </div>
 
                         {{-- ÁREA DE PESQUISA --}}
-                        <div class="border-b border-gray-100 bg-gray-50/70 px-5 py-3">
+                        <div class="border-b border-gray-100 bg-gray-50/70 px-5 py-3 dark:border-slate-800 dark:bg-slate-800/50">
                             <div class="relative">
-                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-gray-400">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-gray-400 dark:text-slate-500">
                                     search
                                 </span>
                                 <input
                                     type="search"
                                     x-model="buscaPropostas"
                                     placeholder="Buscar por produto, proposta ou negociação..."
-                                    class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-10 pr-3 text-sm text-gray-800 outline-none focus:border-[#236350]"
+                                    class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-10 pr-3 text-sm text-gray-800 outline-none focus:border-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
                                 >
                             </div>
                         </div>
 
                         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-                            <div x-show="carregandoPropostas" class="py-8 text-center text-sm text-gray-500">
+                            <div x-show="carregandoPropostas" class="py-8 text-center text-sm text-gray-500 dark:text-slate-400">
                                 Carregando propostas aceitas...
                             </div>
 
                             <div
                                 x-show="erroPropostas && !carregandoPropostas"
-                                class="rounded-lg bg-red-50 p-3 text-center text-sm text-red-600"
+                                class="rounded-lg bg-red-50 p-3 text-center text-sm text-red-600 dark:bg-red-950/60 dark:text-red-300"
                                 x-text="erroPropostas"
                             ></div>
 
                             <template x-if="!carregandoPropostas && !erroPropostas">
                                 <div class="space-y-4">
                                     <div x-show="propostasDestaque().length > 0" class="space-y-2">
-                                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#236350]">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#236350] dark:text-emerald-400">
                                             Deste assunto / oferta
                                         </p>
                                         <div class="space-y-2">
@@ -880,17 +921,17 @@
                                                 <button
                                                     type="button"
                                                     @click="selecionarPropostaCitada(proposta)"
-                                                    class="w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40"
+                                                    class="w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-emerald-500 dark:hover:bg-slate-800"
                                                 >
-                                                    <p class="text-sm font-bold text-[#1B4D3E]" x-text="`Proposta aceita #${proposta.id} · ${proposta.produto}`"></p>
-                                                    <p class="mt-0.5 text-xs text-gray-600" x-text="`Qtd: ${Number(proposta.quantidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${proposta.unidade || ''} · R$ ${Number(proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
+                                                    <p class="text-sm font-bold text-[#1B4D3E] dark:text-emerald-300" x-text="`Proposta aceita #${proposta.id} · ${proposta.produto}`"></p>
+                                                    <p class="mt-0.5 text-xs text-gray-600 dark:text-slate-300" x-text="`Qtd: ${Number(proposta.quantidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${proposta.unidade || ''} · R$ ${Number(proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
                                                 </button>
                                             </template>
                                         </div>
                                     </div>
 
                                     <div x-show="propostasOutras().length > 0" class="space-y-2">
-                                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-500">
                                             Outras propostas aceitas
                                         </p>
                                         <div class="space-y-2">
@@ -898,18 +939,18 @@
                                                 <button
                                                     type="button"
                                                     @click="selecionarPropostaCitada(proposta)"
-                                                    class="w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40"
+                                                    class="w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-emerald-500 dark:hover:bg-slate-800"
                                                 >
-                                                    <p class="text-sm font-bold text-[#1B4D3E]" x-text="`Proposta aceita #${proposta.id} · ${proposta.produto}`"></p>
-                                                    <p class="mt-0.5 text-xs text-gray-600" x-text="`Qtd: ${Number(proposta.quantidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${proposta.unidade || ''} · R$ ${Number(proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
+                                                    <p class="text-sm font-bold text-[#1B4D3E] dark:text-emerald-300" x-text="`Proposta aceita #${proposta.id} · ${proposta.produto}`"></p>
+                                                    <p class="mt-0.5 text-xs text-gray-600 dark:text-slate-300" x-text="`Qtd: ${Number(proposta.quantidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${proposta.unidade || ''} · R$ ${Number(proposta.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`"></p>
                                                 </button>
                                             </template>
                                         </div>
                                     </div>
 
                                     <div x-show="propostasFiltradas().length === 0" class="py-8 text-center">
-                                        <span class="material-symbols-outlined text-3xl text-gray-300">receipt_long</span>
-                                        <p class="mt-2 text-sm font-medium text-gray-600">Nenhuma proposta aceita encontrada</p>
+                                        <span class="material-symbols-outlined text-3xl text-gray-300 dark:text-slate-600">receipt_long</span>
+                                        <p class="mt-2 text-sm font-medium text-gray-600 dark:text-slate-300">Nenhuma proposta aceita encontrada</p>
                                     </div>
                                 </div>
                             </template>
@@ -1009,6 +1050,7 @@ window.chatIndex = function () {
         canaisInscritos: [],
         requisicaoMensagens: 0,
         eventosPendentes: [],
+        timerPresenca: null,
 
         async inicializar() {
             this.conversas = Array.from(
@@ -1039,6 +1081,8 @@ window.chatIndex = function () {
             });
 
             await this.carregarContadores();
+
+            this.iniciarMonitoramentoPresenca();
 
             const parametros = new URLSearchParams(window.location.search);
 
@@ -1332,6 +1376,13 @@ window.chatIndex = function () {
                         this.naoLidas[contexto.contexto_chave] =
                             Number(assunto.mensagens_nao_lidas || 0);
                     });
+
+                    this.conversas
+                    .filter(contexto => contexto.chat_id === Number(item.chat_id))
+                    .forEach(contexto => {
+                        contexto.participante_online_em =
+                            item.participante_online_em || item.ultima_mensagem_data || null;
+                    });
                 });
 
             } catch (erro) {
@@ -1473,6 +1524,12 @@ window.chatIndex = function () {
             contexto.ultima_mensagem_data = mensagem.created_at;
 
             const propria = Number(mensagem.usuario_id) === this.usuarioId;
+
+            if (!propria) {
+                contexto.participante_online_em =
+                    mensagem.created_at || new Date().toISOString();
+            }
+
             const contextoAberto = this.contextoSelecionado === chave;
 
             if (contextoAberto && this.carregandoMensagens) {
@@ -1973,6 +2030,12 @@ window.chatIndex = function () {
                 }
 
                 this.adicionarMensagem(dados.mensagem);
+
+                if (this.conversaSelecionada) {
+                    this.conversaSelecionada.ultima_mensagem_data =
+                        dados.mensagem?.created_at || new Date().toISOString();
+                }
+
                 this.mensagemNova = '';
                 this.propostaCitada = null;
                 this.limparFoto();
@@ -2049,10 +2112,44 @@ window.chatIndex = function () {
                 hour: '2-digit',
                 minute: '2-digit'
             });
+        },
+
+        participanteEstaOnline(conversa) {
+            const ts = conversa?.participante_online_em || conversa?.ultima_mensagem_data;
+            if (!ts) return false;
+            const diffMs = Date.now() - new Date(ts).getTime();
+            return !Number.isNaN(diffMs) && diffMs >= 0 && diffMs <= 60000;
+        },
+
+        contatoEstaOnline(chatId) {
+            const conv = this.conversas.find(item => Number(item.chat_id) === Number(chatId));
+            return this.participanteEstaOnline(conv);
+        },
+
+        async enviarPingPresenca() {
+            try {
+                await fetch('/chat/presenca', {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+            } catch (e) {}
+        },
+
+        iniciarMonitoramentoPresenca() {
+            clearInterval(this.timerPresenca);
+            this.enviarPingPresenca();
+
+            this.timerPresenca = setInterval(async () => {
+                await this.enviarPingPresenca();
+                await this.carregarContadores();
+            }, 15000);
         }
-    };
+    }
 };
-
-
 </script>
 @endpush

@@ -98,32 +98,46 @@
 
 <div class="flex h-full min-h-0 w-full flex-col overflow-hidden">
 
-    <div class="flex min-h-0 flex-1 overflow-hidden border-y border-gray-200 bg-white shadow-sm">
+    <div class="flex min-h-0 flex-1 overflow-hidden border-y border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
 
         {{-- PAINEL ESQUERDO --}}
         <aside
             id="painel-assuntos"
-            class="{{ $mostrarConversaMobile ? 'hidden' : 'flex' }} min-h-0 w-full shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white md:flex md:w-[340px] lg:w-[390px]"
+            class="{{ $mostrarConversaMobile ? 'hidden' : 'flex' }} min-h-0 w-full shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:flex md:w-[340px] lg:w-[390px]"
         >
             {{-- CABEÇALHO DA LISTA --}}
-            <div class="shrink-0 border-b border-gray-200 bg-white px-4 py-4">
-                <a href="{{ route('chat') }}"
-                   class="mb-4 inline-flex items-center gap-2 text-sm text-gray-500 transition hover:text-[#236350]">
-                    <span class="material-symbols-outlined text-lg">arrow_back</span>
-                    Voltar às conversas
-                </a>
+            <div class="shrink-0 border-b border-gray-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
+                <div class="mb-4 flex items-center justify-between gap-2">
+                    <a
+                        href="{{ route('chat') }}"
+                        class="inline-flex items-center gap-2 text-sm text-gray-500 transition hover:text-[#236350] dark:text-slate-400 dark:hover:text-emerald-400"
+                    >
+                        <span class="material-symbols-outlined text-lg">arrow_back</span>
+                        <span>Voltar às conversas</span>
+                    </a>
+
+                    <a
+                        href="{{ route('home') }}"
+                        data-sair-chat-suspenso
+                        class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
+                        title="Voltar para a home"
+                    >
+                        <span class="material-symbols-outlined text-base leading-none">home</span>
+                        <span>Home</span>
+                    </a>
+                </div>
 
                 <div class="flex items-center gap-3">
-                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] font-semibold text-[#1B4D3E]">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] font-semibold text-[#1B4D3E] dark:bg-emerald-950/80 dark:text-emerald-300">
                         {{ $inicialParticipante }}
                     </div>
 
                     <div class="min-w-0">
-                        <h1 class="truncate text-base font-bold text-gray-900">
+                        <h1 class="truncate text-base font-bold text-gray-900 dark:text-slate-100">
                             {{ $participante }}
                         </h1>
 
-                        <p class="mt-0.5 text-xs text-gray-500">
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
                             {{ $tipoParticipante }} · Conversa privada
                         </p>
                     </div>
@@ -132,7 +146,7 @@
 
             {{-- LISTA DE ASSUNTOS --}}
             <div class="min-h-0 flex-1 overflow-y-auto p-3">
-                <p class="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                <p class="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
                     Histórico
                 </p>
 
@@ -144,26 +158,26 @@
                     data-produto=""
                     class="item-assunto mb-2 flex w-full items-center gap-3 rounded-xl border p-3 text-left transition
                     {{ !$assuntoSelecionadoId
-                        ? 'border-[#236350]/30 bg-[#EAF2ED]'
-                        : 'border-transparent bg-white hover:border-gray-200 hover:bg-gray-50' }}"
+                        ? 'border-[#236350]/30 bg-[#EAF2ED] dark:border-emerald-600/50 dark:bg-emerald-950/60'
+                        : 'border-transparent bg-white hover:border-gray-200 hover:bg-gray-50 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/70' }}"
                 >
                     <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl
                         {{ !$assuntoSelecionadoId
-                            ? 'bg-[#236350] text-white'
-                            : 'bg-gray-100 text-gray-500' }}">
+                            ? 'bg-[#236350] text-white dark:bg-emerald-700'
+                            : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400' }}">
                         <span class="material-symbols-outlined text-xl">chat</span>
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-semibold text-gray-800">
+                        <p class="text-sm font-semibold text-gray-800 dark:text-slate-100">
                             Mensagens gerais
                         </p>
-                        <p class="mt-1 truncate text-xs text-gray-500">
+                        <p class="mt-1 truncate text-xs text-gray-500 dark:text-slate-400">
                             Conversa sem vínculo com negociação
                         </p>
                     </div>
 
-                    <span class="material-symbols-outlined text-lg text-gray-400">
+                    <span class="material-symbols-outlined text-lg text-gray-400 dark:text-slate-500">
                         chevron_right
                     </span>
                 </button>
@@ -189,12 +203,10 @@
                         } elseif (\Illuminate\Support\Str::startsWith($rawImagem, ['http://', 'https://'])) {
                             $urlImagemProduto = $rawImagem;
                         } elseif (\Illuminate\Support\Str::startsWith($caminhoSemBarra, 'assets/')) {
-                            // Arquivo está em public/assets/...
                             $urlImagemProduto = asset($caminhoSemBarra);
                         } elseif (\Illuminate\Support\Str::startsWith($caminhoSemBarra, 'storage/')) {
                             $urlImagemProduto = asset($caminhoSemBarra);
                         } else {
-                            // Caminho relativo do disk public (ex.: produtos/tomate.png)
                             $urlImagemProduto = asset('storage/' . $caminhoSemBarra);
                         }
                     @endphp
@@ -206,33 +218,33 @@
                         data-produto="{{ $produtoPrincipal?->nome ?? '' }}"
                         class="item-assunto mb-2 flex w-full items-center gap-3 rounded-xl border p-3 text-left transition
                         {{ $selecionado
-                            ? 'border-[#236350]/30 bg-[#EAF2ED]'
-                            : 'border-transparent bg-white hover:border-gray-200 hover:bg-gray-50' }}"
+                            ? 'border-[#236350]/30 bg-[#EAF2ED] dark:border-emerald-600/50 dark:bg-emerald-950/60'
+                            : 'border-transparent bg-white hover:border-gray-200 hover:bg-gray-50 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/70' }}"
                     >
                         @if ($urlImagemProduto)
                             <img
                                 src="{{ $urlImagemProduto }}"
                                 alt="{{ $produtoPrincipal->nome }}"
-                                class="h-12 w-12 shrink-0 rounded-xl border border-gray-200 bg-white object-cover"
+                                class="h-12 w-12 shrink-0 rounded-xl border border-gray-200 bg-white object-cover dark:border-slate-700 dark:bg-slate-800"
                                 loading="lazy"
                                 onerror="this.remove();"
                             >
                         @else
-                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-400">
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-slate-800 dark:text-slate-500">
                                 <span class="material-symbols-outlined text-2xl">inventory_2</span>
                             </div>
                         @endif
 
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-semibold text-gray-800">
+                            <p class="truncate text-sm font-semibold text-gray-800 dark:text-slate-100">
                                 {{ $produtoPrincipal?->nome ?? $assunto->titulo }}
                             </p>
 
-                            <p class="mt-1 truncate text-xs text-gray-500">
+                            <p class="mt-1 truncate text-xs text-gray-500 dark:text-slate-400">
                                 {{ $assunto->titulo }}
                             </p>
 
-                            <p class="mt-1 text-[11px] font-medium text-[#236350]">
+                            <p class="mt-1 text-[11px] font-medium text-[#236350] dark:text-emerald-400">
                                 {{ $assunto->negociacoes->count() }}
                                 {{ $assunto->negociacoes->count() === 1 ? 'negociação' : 'negociações' }}
                                 ·
@@ -241,16 +253,16 @@
                             </p>
                         </div>
 
-                        <span class="material-symbols-outlined shrink-0 text-lg text-gray-400">
+                        <span class="material-symbols-outlined shrink-0 text-lg text-gray-400 dark:text-slate-500">
                             chevron_right
                         </span>
                     </button>
                 @empty
                     <div class="px-4 py-10 text-center">
-                        <span class="material-symbols-outlined text-3xl text-gray-300">
+                        <span class="material-symbols-outlined text-3xl text-gray-300 dark:text-slate-600">
                             forum
                         </span>
-                        <p class="mt-2 text-sm text-gray-500">
+                        <p class="mt-2 text-sm text-gray-500 dark:text-slate-400">
                             Nenhum assunto de negociação disponível.
                         </p>
                     </div>
@@ -264,37 +276,37 @@
             class="{{ $mostrarConversaMobile ? 'flex' : 'hidden' }} relative min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex"
         >
             {{-- CABEÇALHO DO CHAT --}}
-            <header class="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
+            <header class="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
                 <button
                     id="voltar-lista-assuntos"
                     type="button"
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] md:hidden"
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400 md:hidden"
                     title="Voltar"
                     aria-label="Voltar"
                 >
                     <span class="material-symbols-outlined text-[23px]">arrow_back</span>
                 </button>
 
-                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] font-semibold text-[#1B4D3E]">
+                <div class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5EFEA] font-semibold text-[#1B4D3E] dark:bg-emerald-950/80 dark:text-emerald-300">
                     {{ $inicialParticipante }}
+                    <span
+                        id="ponto-presenca-chat"
+                        title="Offline"
+                        class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-gray-300 dark:border-slate-900 dark:bg-slate-600"
+                    ></span>
                 </div>
 
                 <div class="min-w-0 flex-1">
-                    <h2 id="titulo-assunto" class="truncate text-sm font-semibold text-gray-900">
+                    <h2 id="titulo-assunto" class="truncate text-sm font-semibold text-gray-900 dark:text-slate-100">
                         {{ $assuntoInicial?->titulo ?? 'Mensagens gerais' }}
                     </h2>
 
-                    <p id="descricao-assunto" class="mt-0.5 truncate text-xs text-gray-500">
+                    <p id="descricao-assunto" class="mt-0.5 truncate text-xs text-gray-500 dark:text-slate-400">
                         @if ($produtosIniciais->isNotEmpty())
                             {{ $produtosIniciais->first()->nome }} ·
                         @endif
                         Conversa com {{ $participante }}
                     </p>
-                </div>
-
-                <div class="hidden items-center gap-2 rounded-full bg-[#EAF2ED] px-3 py-1.5 text-xs font-medium text-[#236350] sm:flex">
-                    <span class="h-2 w-2 rounded-full bg-green-600"></span>
-                    Chat privado
                 </div>
             </header>
 
@@ -303,7 +315,7 @@
                 id="lista-mensagens"
                 data-chat-id="{{ $chat->id }}"
                 data-assunto-id="{{ $assuntoSelecionadoId ?? '' }}"
-                class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F5F5F0] px-4 py-5 sm:px-6"
+                class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F5F5F0] px-4 py-5 dark:bg-slate-950/80 sm:px-6"
                 style="visibility: hidden;"
             >
                 @forelse ($mensagensIniciais as $mensagem)
@@ -320,18 +332,27 @@
                     >
                         <div class="max-w-[88%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%]
                             {{ $minhaMensagem
-                                ? 'rounded-br-md bg-[#D9F2DF] text-gray-800'
-                                : 'rounded-bl-sm bg-white text-gray-800' }}">
+                                ? 'rounded-br-md bg-[#D9F2DF] text-gray-800 dark:bg-emerald-900/75 dark:text-emerald-50'
+                                : 'rounded-bl-sm bg-white text-gray-800 dark:bg-slate-800 dark:text-slate-100' }}">
 
                             @if ($prop)
-                                <div class="mb-2 rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs">
-                                    <p class="font-bold text-[#1B4D3E]">
+                                @php
+                                    $urlNegociacaoDestaque = $prop->negociacao_id
+                                        ? route('negociacoes.show', $prop->negociacao_id) . '?destaque_proposta=' . $prop->id . '#card-proposta-' . $prop->id
+                                        : '#';
+                                @endphp
+                                <a
+                                    href="{{ $urlNegociacaoDestaque }}"
+                                    class="mb-2 block rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs transition hover:bg-black/10 dark:border-emerald-400 dark:bg-white/5 dark:hover:bg-white/10"
+                                    title="Ver proposta na negociação"
+                                >
+                                    <p class="font-bold text-[#1B4D3E] dark:text-emerald-300">
                                         Proposta aceita #{{ $prop->id }} · {{ $prodNome }}
                                     </p>
-                                    <p class="mt-0.5 text-gray-600">
+                                    <p class="mt-0.5 text-gray-600 dark:text-slate-300">
                                         Qtd: {{ number_format((float) $prop->quantidade, 2, ',', '.') }} {{ $unidProp }} · R$ {{ number_format((float) $prop->valor, 2, ',', '.') }}
                                     </p>
-                                </div>
+                                </a>
                             @endif
 
                             @if ($mensagem->imagem)
@@ -355,22 +376,22 @@
                             @endif
 
                             <p class="mt-2 text-right text-[11px]
-                                {{ $minhaMensagem ? 'text-gray-500' : 'text-gray-400' }}">
+                                {{ $minhaMensagem ? 'text-gray-500 dark:text-emerald-200/70' : 'text-gray-400 dark:text-slate-400' }}">
                                 {{ $mensagem->created_at->format('d/m/Y H:i') }}
                             </p>
                         </div>
                     </div>
                 @empty
                     <div id="mensagens-vazias" class="flex h-full min-h-[220px] flex-col items-center justify-center text-center">
-                        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E5EFEA] text-[#236350]">
+                        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950/80 dark:text-emerald-300">
                             <span class="material-symbols-outlined text-3xl">chat_bubble_outline</span>
                         </div>
 
-                        <h3 class="mt-4 font-semibold text-gray-800">
+                        <h3 class="mt-4 font-semibold text-gray-800 dark:text-slate-100">
                             Nenhuma mensagem por aqui
                         </h3>
 
-                        <p class="mt-1 text-sm text-gray-500">
+                        <p class="mt-1 text-sm text-gray-500 dark:text-slate-400">
                             Envie uma mensagem para iniciar esta conversa.
                         </p>
                     </div>
@@ -380,43 +401,44 @@
             {{-- PRÉVIA DA PROPOSTA CITADA --}}
             <div
                 id="previa-proposta-citada"
-                class="hidden shrink-0 items-center justify-between gap-3 border-t border-[#236350]/20 bg-[#E5EFEA]/70 px-4 py-2 text-xs text-gray-800"
+                class="hidden shrink-0 items-center justify-between gap-3 border-t border-[#236350]/20 bg-[#E5EFEA]/70 px-4 py-2 text-xs text-gray-800 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-slate-100"
             >
-                <div class="min-w-0 flex-1 border-l-4 border-[#236350] pl-2.5">
-                    <p id="previa-proposta-titulo" class="truncate font-bold text-[#1B4D3E]"></p>
-                    <p id="previa-proposta-detalhes" class="truncate text-gray-600"></p>
+                <div class="min-w-0 flex-1 border-l-4 border-[#236350] pl-2.5 dark:border-emerald-400">
+                    <p id="previa-proposta-titulo" class="truncate font-bold text-[#1B4D3E] dark:text-emerald-300"></p>
+                    <p id="previa-proposta-detalhes" class="truncate text-gray-600 dark:text-slate-300"></p>
                 </div>
                 <button
                     id="btn-cancelar-citacao"
                     type="button"
                     aria-label="Cancelar menção de proposta"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900"
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+                >
+                    <span class="material-symbols-outlined text-base">close</span>
+                </button>
+            </div>
+
+            {{-- PRÉVIA DA FOTO SELECIONADA --}}
+            <div
+                id="previa-foto-selecionada"
+                class="hidden shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-800 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-100"
+            >
+                <div class="flex min-w-0 items-center gap-3">
+                    <img id="previa-foto-img" src="" alt="Prévia da foto" class="h-12 w-12 rounded-lg border border-gray-200 object-cover dark:border-slate-700">
+                    <span id="previa-foto-nome" class="truncate font-medium text-gray-700 dark:text-slate-200"></span>
+                </div>
+                <button
+                    id="btn-cancelar-foto"
+                    type="button"
+                    aria-label="Remover foto"
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
                 >
                     <span class="material-symbols-outlined text-base">close</span>
                 </button>
             </div>
 
             {{-- FORMULÁRIO DE ENVIO --}}
-            <div
-                id="previa-foto-selecionada"
-                class="hidden shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-800"
-            >
-                <div class="flex min-w-0 items-center gap-3">
-                    <img id="previa-foto-img" src="" alt="Prévia da foto" class="h-12 w-12 rounded-lg border border-gray-200 object-cover">
-                    <span id="previa-foto-nome" class="truncate font-medium text-gray-700"></span>
-                </div>
-                <button
-                    id="btn-cancelar-foto"
-                    type="button"
-                    aria-label="Remover foto"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-black/10 hover:text-gray-900"
-                >
-                    <span class="material-symbols-outlined text-base">close</span>
-                </button>
-            </div>
-
             <form id="form-mensagem"
-                class="relative shrink-0 border-t border-gray-200 bg-white px-3 py-3 sm:px-5">
+                class="relative shrink-0 border-t border-gray-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-5">
 
                 @csrf
 
@@ -426,15 +448,15 @@
                 {{-- MENU DE OPÇÕES (+) --}}
                 <div
                     id="menu-opcoes-chat"
-                    class="absolute bottom-20 left-3 z-30 hidden w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg sm:left-5"
+                    class="absolute bottom-20 left-3 z-30 hidden w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 sm:left-5"
                 >
                     <div class="py-1.5">
                         <button
                             id="btn-tirar-foto"
                             type="button"
-                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                         >
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350]">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350] dark:bg-emerald-950 dark:text-emerald-300">
                                 <span class="material-symbols-outlined text-lg">photo_camera</span>
                             </span>
                             <span>Tirar foto</span>
@@ -443,9 +465,9 @@
                         <button
                             id="btn-selecionar-foto"
                             type="button"
-                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                         >
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350]">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-[#236350] dark:bg-emerald-950 dark:text-emerald-300">
                                 <span class="material-symbols-outlined text-lg">photo_library</span>
                             </span>
                             <span>Selecionar foto</span>
@@ -454,14 +476,14 @@
                         <button
                             id="btn-abrir-modal-propostas"
                             type="button"
-                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-700/70"
                         >
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350]">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950 dark:text-emerald-300">
                                 <span class="material-symbols-outlined text-lg">format_quote</span>
                             </span>
                             <div class="min-w-0 flex-1">
-                                <p class="font-medium text-gray-800">Mencionar proposta aceita</p>
-                                <p class="text-[11px] text-gray-400">
+                                <p class="font-medium text-gray-800 dark:text-slate-100">Mencionar proposta aceita</p>
+                                <p class="text-[11px] text-gray-400 dark:text-slate-400">
                                     {{ $todasPropostasAceitas->count() }} aceita(s) na conversa
                                 </p>
                             </div>
@@ -475,7 +497,7 @@
                         type="button"
                         aria-label="Mais opções"
                         title="Mais opções"
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350]"
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:bg-slate-700 dark:hover:text-emerald-300"
                     >
                         <span id="icone-menu-opcoes" class="material-symbols-outlined text-xl transition-transform">add</span>
                     </button>
@@ -486,19 +508,19 @@
                         rows="1"
                         maxlength="5000"
                         placeholder="Digite sua mensagem..."
-                        class="h-11 min-h-11 flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350]"
+                        class="h-11 min-h-11 flex-1 resize-none overflow-hidden rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:caret-emerald-400 dark:focus:border-emerald-500 dark:focus:ring-emerald-500"
                     ></textarea>
 
                     {{-- BOTÃO E ATALHO --}}
                     <div class="flex shrink-0 flex-col items-center gap-1">
-                        <span class="hidden text-[11px] text-gray-400 sm:block">
+                        <span class="hidden text-[11px] text-gray-400 dark:text-slate-500 sm:block">
                             Ctrl + Enter
                         </span>
 
                         <button
                             type="submit"
                             disabled
-                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#236350] text-white transition hover:bg-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-40"
+                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#236350] text-white transition hover:bg-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-700 dark:hover:bg-emerald-600"
                             aria-label="Enviar mensagem"
                             title="Enviar mensagem"
                         >
@@ -512,57 +534,57 @@
             {{-- POP-UP DE PROPOSTAS ACEITAS --}}
             <div
                 id="modal-propostas-aceitas"
-                class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4"
+                class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 dark:bg-black/60"
             >
-                <div class="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-                    <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                <div class="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                    <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-slate-800">
                         <div>
-                            <h3 class="text-base font-bold text-gray-900">Mencionar proposta aceita</h3>
-                            <p class="text-xs text-gray-500">Propostas aceitas entre você e {{ $participante }}</p>
+                            <h3 class="text-base font-bold text-gray-900 dark:text-slate-100">Mencionar proposta aceita</h3>
+                            <p class="text-xs text-gray-500 dark:text-slate-400">Propostas aceitas entre você e {{ $participante }}</p>
                         </div>
                         <button
                             id="btn-fechar-modal-propostas"
                             type="button"
                             aria-label="Fechar"
-                            class="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                            class="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                         >
                             <span class="material-symbols-outlined text-xl">close</span>
                         </button>
                     </div>
 
                     {{-- ÁREA DE PESQUISA --}}
-                    <div class="border-b border-gray-100 bg-gray-50/70 px-5 py-3">
+                    <div class="border-b border-gray-100 bg-gray-50/70 px-5 py-3 dark:border-slate-800 dark:bg-slate-800/50">
                         <div class="relative">
-                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-gray-400">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-gray-400 dark:text-slate-500">
                                 search
                             </span>
                             <input
                                 id="busca-propostas-aceitas"
                                 type="search"
                                 placeholder="Buscar por produto, proposta ou negociação..."
-                                class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-10 pr-3 text-sm text-gray-800 outline-none focus:border-[#236350]"
+                                class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-10 pr-3 text-sm text-gray-800 outline-none focus:border-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
                             >
                         </div>
                     </div>
 
                     <div id="lista-propostas-modal" class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                         <div id="secao-propostas-destaque" class="hidden space-y-2">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#236350]">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#236350] dark:text-emerald-400">
                                 Deste assunto / oferta
                             </p>
                             <div id="container-propostas-destaque" class="space-y-2"></div>
                         </div>
 
                         <div id="secao-propostas-outras" class="space-y-2">
-                            <p id="titulo-secao-outras" class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                            <p id="titulo-secao-outras" class="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-500">
                                 Outras propostas aceitas
                             </p>
                             <div id="container-propostas-outras" class="space-y-2"></div>
                         </div>
 
                         <div id="estado-vazio-propostas" class="hidden py-8 text-center">
-                            <span class="material-symbols-outlined text-3xl text-gray-300">receipt_long</span>
-                            <p class="mt-2 text-sm font-medium text-gray-600">Nenhuma proposta aceita encontrada</p>
+                            <span class="material-symbols-outlined text-3xl text-gray-300 dark:text-slate-600">receipt_long</span>
+                            <p class="mt-2 text-sm font-medium text-gray-600 dark:text-slate-300">Nenhuma proposta aceita encontrada</p>
                         </div>
                     </div>
                 </div>
@@ -620,13 +642,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let fotoSelecionada = null;
     let fotoPreviewUrl = null;
+    let propostaCitada = null;
 
     function atualizarBotaoEnvio() {
-        botao.disabled = !campo.value.trim() && !fotoSelecionada;
+        botao.disabled = !campo.value.trim() && !fotoSelecionada && !propostaCitada;
     }
 
     function alterarEstadoEnvio(enviando) {
-        botao.disabled = enviando || (!campo.value.trim() && !fotoSelecionada);
+        botao.disabled = enviando || (!campo.value.trim() && !fotoSelecionada && !propostaCitada);
         if (iconeEnviar) iconeEnviar.style.display = enviando ? 'none' : '';
         if (iconeCarregando) iconeCarregando.style.display = enviando ? '' : 'none';
     }
@@ -725,7 +748,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- MENÇÃO DE PROPOSTA ACEITA ---
     const propostasAceitas = @json($todasPropostasAceitas);
     const propostaInicial = @json($propostaInicialCitada);
-    let propostaCitada = null;
 
     const previaBox = document.getElementById('previa-proposta-citada');
     const previaTitulo = document.getElementById('previa-proposta-titulo');
@@ -754,13 +776,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         previaBox?.classList.remove('hidden');
         previaBox?.classList.add('flex');
-    }
 
-    function selecionarPropostaParaMencionar(proposta) {
-        propostaCitada = proposta || null;
-        renderizarPreviaCitacao();
-        fecharModalPropostas();
-        campo.focus();
+        atualizarBotaoEnvio();
     }
 
     btnCancelarCitacao?.addEventListener('click', () => {
@@ -778,6 +795,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const tituloSecaoOutras = document.getElementById('titulo-secao-outras');
     const containerOutras = document.getElementById('container-propostas-outras');
     const estadoVazioPropostas = document.getElementById('estado-vazio-propostas');
+
+    function fecharModalPropostas() {
+        modalPropostas?.classList.add('hidden');
+        modalPropostas?.classList.remove('flex');
+    }
+
+    function selecionarPropostaParaMencionar(proposta) {
+        propostaCitada = proposta || null;
+        renderizarPreviaCitacao();
+        fecharModalPropostas();
+        campo.focus();
+    }
+
+    if (propostaInicial) {
+        selecionarPropostaParaMencionar(propostaInicial);
+    }
 
     function criarBotaoProposta(proposta) {
         const btn = document.createElement('button');
@@ -841,11 +874,6 @@ document.addEventListener('DOMContentLoaded', () => {
         campoBuscaPropostas?.focus();
     }
 
-    function fecharModalPropostas() {
-        modalPropostas?.classList.add('hidden');
-        modalPropostas?.classList.remove('flex');
-    }
-
     btnAbrirModalPropostas?.addEventListener('click', abrirModalPropostas);
     btnFecharModalPropostas?.addEventListener('click', fecharModalPropostas);
     campoBuscaPropostas?.addEventListener('input', renderizarListaModalPropostas);
@@ -857,9 +885,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- MENSAGENS ---
     function rolarParaBaixo(revelar = false) {
+        if (!lista) return;
+
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
                 lista.scrollTop = lista.scrollHeight;
+
                 if (revelar) {
                     lista.style.visibility = 'visible';
                 }
@@ -903,6 +934,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const minhaMensagem = Number(mensagem.usuario_id) === usuarioId;
 
+        if (!minhaMensagem) {
+            participanteOnlineEm = mensagem.created_at || new Date().toISOString();
+            atualizarBadgePresenca();
+        }
+
         const linha = document.createElement('div');
         linha.dataset.messageId = mensagem.id;
         linha.className = `flex ${minhaMensagem ? 'justify-end' : 'justify-start'}`;
@@ -910,19 +946,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const balao = document.createElement('div');
         balao.className = 'max-w-[88%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%] ' +
             (minhaMensagem
-                ? 'rounded-br-md bg-[#D9F2DF] text-gray-800'
-                : 'rounded-bl-sm bg-white text-gray-800');
+                ? 'rounded-br-md bg-[#D9F2DF] text-gray-800 dark:bg-emerald-900/75 dark:text-emerald-50'
+                : 'rounded-bl-sm bg-white text-gray-800 dark:bg-slate-800 dark:text-slate-100');
 
         if (mensagem.proposta) {
-            const citacao = document.createElement('div');
-            citacao.className = 'mb-2 rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs';
+            const temNegociacao = Boolean(mensagem.proposta.negociacao_id);
+            const citacao = document.createElement(temNegociacao ? 'a' : 'div');
+            citacao.className = 'mb-2 block rounded-lg border-l-4 border-[#236350] bg-black/5 px-3 py-2 text-xs transition hover:bg-black/10 dark:border-emerald-400 dark:bg-white/5 dark:hover:bg-white/10';
+
+            if (temNegociacao) {
+                citacao.href = `/negociacoes/${encodeURIComponent(mensagem.proposta.negociacao_id)}?destaque_proposta=${encodeURIComponent(mensagem.proposta.id)}#card-proposta-${encodeURIComponent(mensagem.proposta.id)}`;
+                citacao.title = 'Ver proposta na negociação';
+            }
 
             const citTitulo = document.createElement('p');
-            citTitulo.className = 'font-bold text-[#1B4D3E]';
+            citTitulo.className = 'font-bold text-[#1B4D3E] dark:text-emerald-300';
             citTitulo.textContent = `Proposta aceita #${mensagem.proposta.id} · ${mensagem.proposta.produto || 'Proposta'}`;
 
             const citInfo = document.createElement('p');
-            citInfo.className = 'mt-0.5 text-gray-600';
+            citInfo.className = 'mt-0.5 text-gray-600 dark:text-slate-300';
             citInfo.textContent = `Qtd: ${mensagem.proposta.quantidade} ${mensagem.proposta.unidade || ''} · R$ ${formatarMoeda(mensagem.proposta.valor)}`;
 
             citacao.append(citTitulo, citInfo);
@@ -947,8 +989,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const horario = document.createElement('p');
-        horario.className = 'mt-2 text-right text-[11px] ' +
-            (minhaMensagem ? 'text-gray-500' : 'text-gray-400');
+       horario.className = 'mt-2 text-right text-[11px] ' +
+        (minhaMensagem
+            ? 'text-gray-500 dark:text-emerald-200/70'
+            : 'text-gray-400 dark:text-slate-400');
 
         const data = mensagem.created_at ? new Date(mensagem.created_at) : new Date();
         horario.textContent = Number.isNaN(data.getTime())
@@ -979,10 +1023,10 @@ document.addEventListener('DOMContentLoaded', () => {
         evento.preventDefault();
 
         const conteudo = campo.value.trim();
-        if (!conteudo && !fotoSelecionada) {
-            campo.focus();
-            return;
-        }
+if (!conteudo && !fotoSelecionada && !propostaCitada) {
+    campo.focus();
+    return;
+}
 
         alterarEstadoEnvio(true);
 
@@ -1048,6 +1092,60 @@ document.addEventListener('DOMContentLoaded', () => {
             formulario.requestSubmit();
         }
     });
+
+    const badgePresenca = document.getElementById('badge-presenca-chat');
+    const pontoPresenca = document.getElementById('ponto-presenca-chat');
+    const textoPresenca = document.getElementById('texto-presenca-chat');
+    let participanteOnlineEm = null;
+
+    function atualizarBadgePresenca() {
+        if (!pontoPresenca) return;
+
+        const diffMs = participanteOnlineEm
+            ? Date.now() - new Date(participanteOnlineEm).getTime()
+            : Number.POSITIVE_INFINITY;
+
+        const online = !Number.isNaN(diffMs) && diffMs >= 0 && diffMs <= 60000;
+
+        pontoPresenca.title = online ? 'Online' : 'Offline';
+        pontoPresenca.className = online
+            ? 'absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900'
+            : 'absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-gray-300 dark:border-slate-900 dark:bg-slate-600';
+    }
+
+    async function sincronizarPresencaShow() {
+        try {
+            await fetch('/chat/presenca', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const resp = await fetch(@json(route('chat.conversas')), {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (resp.ok) {
+                const listaConversas = await resp.json();
+                const atual = listaConversas.find(c => Number(c.chat_id) === Number(chatId));
+                if (atual) {
+                    participanteOnlineEm = atual.participante_online_em || atual.ultima_mensagem_data || null;
+                }
+            }
+        } catch (e) {}
+
+        atualizarBadgePresenca();
+    }
+
+    sincronizarPresencaShow();
+    setInterval(sincronizarPresencaShow, 15000);
 
     rolarParaBaixo(true);
 });

@@ -1043,4 +1043,26 @@ class ChatController extends Controller
         return redirect()->route('chat.show', $chat)
             ->with('assunto_chat_id', $assunto->id);
     }
+
+    public function presenca()
+    {
+        $usuario = auth()->user();
+
+        if ($usuario) {
+            $agora = now();
+            $usuario->forceFill([
+                'last_seen_at' => $agora,
+            ])->save();
+
+            return response()->json([
+                'ok' => true,
+                'last_seen_at' => $agora->toIso8601String(),
+            ]);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'last_seen_at' => null,
+        ]);
+    }
 }
