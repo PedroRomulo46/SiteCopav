@@ -29,18 +29,30 @@
             ? (int) $assuntoSolicitado
             : null;
 
-    $mensagensIniciais = $chat->mensagens()
-        ->with(['usuario', 'proposta.negociacao.oferta.produto'])
-        ->when(
-            $assuntoSelecionadoId,
-            fn ($query) => $query->where('assunto_chat_id', $assuntoSelecionadoId),
-            fn ($query) => $query->whereNull('assunto_chat_id')
-        )
-        ->latest()
-        ->limit(50)
-        ->get()
-        ->reverse()
-        ->values();
+    $mensagensGeraisStatus = $chat->mensagens_gerais_status ?? 'inativo';
+    $souSolicitanteMensagensGerais = (int) $chat->mensagens_gerais_solicitado_por === (int) $usuario->id;
+    $podeAprovarMensagensGerais = $mensagensGeraisStatus === 'solicitado'
+        && !$souSolicitanteMensagensGerais
+        && (
+            (int) $chat->cliente_id === (int) $usuario->id
+            || ($usuario->fornecedor && (int) $chat->fornecedor_id === (int) $usuario->fornecedor->id)
+        );
+    $mensagensGeraisBloqueadasInicial = !$assuntoSelecionadoId && $mensagensGeraisStatus !== 'ativo';
+
+    $mensagensIniciais = $mensagensGeraisBloqueadasInicial
+        ? collect()
+        : $chat->mensagens()
+            ->with(['usuario', 'proposta.negociacao.oferta.produto'])
+            ->when(
+                $assuntoSelecionadoId,
+                fn ($query) => $query->where('assunto_chat_id', $assuntoSelecionadoId),
+                fn ($query) => $query->whereNull('assunto_chat_id')
+            )
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->reverse()
+            ->values();
 
     $assuntoInicial = $assuntos->firstWhere('id', $assuntoSelecionadoId);
 
@@ -56,28 +68,38 @@
         ? $assuntoInicial->negociacoes->pluck('id')->map(fn ($id) => (int) $id)->values()
         : collect();
 
-    $todasPropostasAceitas = $assuntos
-        ->flatMap(function ($assunto) use ($negociacoesAssuntoAtual) {
-            return $assunto->negociacoes->flatMap(function ($negociacao) use ($assunto, $negociacoesAssuntoAtual) {
-                $produtoNome = $negociacao->oferta?->produto?->nome ?? 'Proposta';
-                $unidade = $negociacao->oferta?->unidade ?? '';
-                $doAssuntoAtual = $negociacoesAssuntoAtual->contains((int) $negociacao->id);
+    $fornecedorUsuarioId = $usuario->fornecedor?->id;
 
-                return $negociacao->propostas
-                    ->where('status', 'aceita')
-                    ->map(fn ($proposta) => [
-                        'id' => (int) $proposta->id,
-                        'negociacao_id' => (int) $negociacao->id,
-                        'assunto_chat_id' => (int) $assunto->id,
-                        'assunto_titulo' => $assunto->titulo,
-                        'produto' => $produtoNome,
-                        'quantidade' => (float) $proposta->quantidade,
-                        'unidade' => $unidade,
-                        'valor' => (float) $proposta->valor,
-                        'status' => $proposta->status,
-                        'do_assunto_atual' => $doAssuntoAtual,
-                    ]);
-            });
+    $todasPropostasAceitas = $assuntos
+        ->flatMap(function ($assunto) use ($negociacoesAssuntoAtual, $usuario, $fornecedorUsuarioId) {
+            return $assunto->negociacoes
+                ->filter(function ($negociacao) use ($usuario, $fornecedorUsuarioId) {
+                    $isCliente = (int) $negociacao->cliente_id === (int) $usuario->id;
+                    $isFornecedor = $fornecedorUsuarioId
+                        && (int) ($negociacao->oferta?->fornecedor_id ?? 0) === (int) $fornecedorUsuarioId;
+
+                    return $isCliente || $isFornecedor;
+                })
+                ->flatMap(function ($negociacao) use ($assunto, $negociacoesAssuntoAtual) {
+                    $produtoNome = $negociacao->oferta?->produto?->nome ?? 'Proposta';
+                    $unidade = $negociacao->oferta?->unidade ?? '';
+                    $doAssuntoAtual = $negociacoesAssuntoAtual->contains((int) $negociacao->id);
+
+                    return $negociacao->propostas
+                        ->where('status', 'aceita')
+                        ->map(fn ($proposta) => [
+                            'id' => (int) $proposta->id,
+                            'negociacao_id' => (int) $negociacao->id,
+                            'assunto_chat_id' => (int) $assunto->id,
+                            'assunto_titulo' => $assunto->titulo,
+                            'produto' => $produtoNome,
+                            'quantidade' => (float) $proposta->quantidade,
+                            'unidade' => $unidade,
+                            'valor' => (float) $proposta->valor,
+                            'status' => $proposta->status,
+                            'do_assunto_atual' => $doAssuntoAtual,
+                        ]);
+                });
         })
         ->unique('id')
         ->values();
@@ -94,6 +116,16 @@
             }
         }
     }
+
+    $mensagensGeraisStatus = $chat->mensagens_gerais_status ?? 'inativo';
+    $souSolicitanteMensagensGerais = (int) $chat->mensagens_gerais_solicitado_por === (int) $usuario->id;
+    $podeAprovarMensagensGerais = $mensagensGeraisStatus === 'solicitado'
+        && !$souSolicitanteMensagensGerais
+        && (
+            (int) $chat->cliente_id === (int) $usuario->id
+            || ($usuario->fornecedor && (int) $chat->fornecedor_id === (int) $usuario->fornecedor->id)
+        );
+    $mensagensGeraisBloqueadasInicial = !$assuntoSelecionadoId && $mensagensGeraisStatus !== 'ativo';
 @endphp
 
 <div class="flex h-full min-h-0 w-full flex-col overflow-hidden">
@@ -119,11 +151,10 @@
                     <a
                         href="{{ route('home') }}"
                         data-sair-chat-suspenso
-                        class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:border-[#236350] hover:bg-[#E5EFEA]/60 hover:text-[#236350] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-emerald-600 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
                         title="Voltar para a home"
                     >
                         <span class="material-symbols-outlined text-base leading-none">home</span>
-                        <span>Home</span>
                     </a>
                 </div>
 
@@ -171,9 +202,6 @@
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-semibold text-gray-800 dark:text-slate-100">
                             Mensagens gerais
-                        </p>
-                        <p class="mt-1 truncate text-xs text-gray-500 dark:text-slate-400">
-                            Conversa sem vínculo com negociação
                         </p>
                     </div>
 
@@ -309,6 +337,67 @@
                     </p>
                 </div>
             </header>
+
+            <div
+                id="bloqueio-mensagens-gerais"
+                class="{{ $mensagensGeraisBloqueadasInicial ? 'flex' : 'hidden' }} min-h-0 flex-1 flex-col items-center justify-center bg-[#F5F5F0] px-6 py-10 text-center dark:bg-slate-950/80"
+            >
+                <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E5EFEA] text-[#236350] dark:bg-emerald-950/80 dark:text-emerald-300">
+                        <span class="material-symbols-outlined text-2xl">lock</span>
+                    </div>
+
+                    <h3 class="mt-4 text-base font-bold text-gray-900 dark:text-slate-100">
+                        Mensagens gerais
+                    </h3>
+
+                    <p
+                        id="msg-gerais-inativo"
+                        style="{{ $mensagensGeraisStatus === 'inativo' ? '' : 'display: none;' }}"
+                        class="mt-2 text-sm text-gray-500 dark:text-slate-400"
+                    >
+                        As mensagens gerais desta conversa precisam ser solicitadas e aprovadas pelo outro participante antes de serem liberadas.
+                    </p>
+
+                    <p
+                        id="msg-gerais-solicitante"
+                        style="{{ ($mensagensGeraisStatus === 'solicitado' && $souSolicitanteMensagensGerais) ? '' : 'display: none;' }}"
+                        class="mt-2 text-sm text-amber-700 dark:text-amber-300"
+                    >
+                        Você já solicitou a liberação das mensagens gerais. Aguarde a aprovação de {{ $participante }}.
+                    </p>
+
+                    <p
+                        id="msg-gerais-aprovar"
+                        style="{{ ($mensagensGeraisStatus === 'solicitado' && $podeAprovarMensagensGerais) ? '' : 'display: none;' }}"
+                        class="mt-2 text-sm text-gray-600 dark:text-slate-300"
+                    >
+                        {{ $participante }} solicitou liberar as mensagens gerais desta conversa.
+                    </p>
+
+                    <p id="erro-mensagens-gerais" class="mt-2 text-xs font-medium text-red-600 dark:text-red-400"></p>
+
+                    <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                            id="btn-solicitar-mensagens-gerais"
+                            type="button"
+                            style="{{ $mensagensGeraisStatus === 'inativo' ? '' : 'display: none;' }}"
+                            class="btn-copav rounded-xl px-4 py-2.5 text-xs font-semibold transition cursor-pointer"
+                        >
+                            Solicitar chat geral
+                        </button>
+
+                        <button
+                            id="btn-aprovar-mensagens-gerais"
+                            type="button"
+                            style="{{ ($mensagensGeraisStatus === 'solicitado' && $podeAprovarMensagensGerais) ? '' : 'display: none;' }}"
+                            class="btn-copav rounded-xl px-4 py-2.5 text-xs font-semibold transition cursor-pointer"
+                        >
+                            Aprovar solicitação
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             {{-- HISTÓRICO DE MENSAGENS --}}
             <div
@@ -508,7 +597,7 @@
                         rows="1"
                         maxlength="5000"
                         placeholder="Digite sua mensagem..."
-                        class="h-11 min-h-11 flex-1 resize-none overflow-hidden rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:caret-emerald-400 dark:focus:border-emerald-500 dark:focus:ring-emerald-500"
+                        class="h-11 min-h-11 flex-1 resize-none sem-scrollbar overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 caret-[#1B4D3E] outline-none transition focus:border-[#236350] focus:ring-1 focus:ring-[#236350] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:caret-emerald-400 dark:focus:border-emerald-500 dark:focus:ring-emerald-500"
                     ></textarea>
 
                     {{-- BOTÃO E ATALHO --}}
@@ -690,11 +779,135 @@ document.addEventListener('DOMContentLoaded', () => {
     campo.addEventListener('input', atualizarBotaoEnvio);
     atualizarBotaoEnvio();
 
-    const chatId = lista.dataset.chatId;
+    const chatId = Number(lista.dataset.chatId);
     const usuarioId = {{ (int) auth()->id() }};
     const urlEnvio = @json(route('chat.mensagens.store', $chat));
+    const urlSolicitarGeral = @json(route('chat.mensagens-gerais.solicitar', $chat));
+    const urlAprovarGeral = @json(route('chat.mensagens-gerais.aprovar', $chat));
     const token = formulario.querySelector('input[name="_token"]').value;
     let assuntoAtual = lista.dataset.assuntoId || '';
+
+    // --- SOLICITAÇÃO / APROVAÇÃO DE MENSAGENS GERAIS ---
+    let mensagensGeraisStatus = @json($mensagensGeraisStatus ?? ($chat->mensagens_gerais_status ?? 'inativo'));
+    let mensagensGeraisSouSolicitante = @json($souSolicitanteMensagensGerais ?? ((int) $chat->mensagens_gerais_solicitado_por === (int) auth()->id()));
+    let mensagensGeraisPodeAprovar = @json($podeAprovarMensagensGerais ?? false);
+    let processandoMensagensGerais = false;
+
+    const bloqueioGerais = document.getElementById('bloqueio-mensagens-gerais');
+    const msgGeraisInativo = document.getElementById('msg-gerais-inativo');
+    const msgGeraisSolicitante = document.getElementById('msg-gerais-solicitante');
+    const msgGeraisAprovar = document.getElementById('msg-gerais-aprovar');
+    const btnSolicitarGeral = document.getElementById('btn-solicitar-mensagens-gerais');
+    const btnAprovarGeral = document.getElementById('btn-aprovar-mensagens-gerais');
+    const erroGeraisEl = document.getElementById('erro-mensagens-gerais');
+
+    function mensagensGeraisBloqueadas() {
+        return !assuntoAtual && mensagensGeraisStatus !== 'ativo';
+    }
+
+    function setVisivel(el, visivel) {
+        if (!el) return;
+        el.style.display = visivel ? '' : 'none';
+    }
+
+    function renderizarEstadoMensagensGerais() {
+        const bloqueado = mensagensGeraisBloqueadas();
+
+        if (bloqueioGerais) {
+            bloqueioGerais.style.display = bloqueado ? 'flex' : 'none';
+        }
+
+        setVisivel(lista, !bloqueado);
+        setVisivel(formulario, !bloqueado);
+
+        setVisivel(msgGeraisInativo, mensagensGeraisStatus === 'inativo');
+        setVisivel(msgGeraisSolicitante, mensagensGeraisStatus === 'solicitado' && mensagensGeraisSouSolicitante);
+        setVisivel(msgGeraisAprovar, mensagensGeraisStatus === 'solicitado' && mensagensGeraisPodeAprovar);
+
+        setVisivel(btnSolicitarGeral, mensagensGeraisStatus === 'inativo');
+        setVisivel(btnAprovarGeral, mensagensGeraisStatus === 'solicitado' && mensagensGeraisPodeAprovar);
+
+        if (btnSolicitarGeral) btnSolicitarGeral.disabled = processandoMensagensGerais;
+        if (btnAprovarGeral) btnAprovarGeral.disabled = processandoMensagensGerais;
+
+        if (!bloqueado) {
+            rolarParaBaixo(true);
+        } else if (lista) {
+            lista.style.visibility = 'visible';
+        }
+    }
+
+    async function recarregarMensagensGeraisLiberadas() {
+        if (assuntoAtual || mensagensGeraisStatus !== 'ativo') return;
+
+        try {
+            const resp = await fetch(`/chat/${chatId}/mensagens`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            if (!resp.ok) return;
+            const dados = await resp.json();
+            (dados.mensagens || []).forEach(m => adicionarMensagem(m));
+            rolarParaBaixo(true);
+        } catch (e) {}
+    }
+
+    async function executarAcaoMensagensGerais(url, mensagemPadraoErro) {
+        if (processandoMensagensGerais) return;
+        processandoMensagensGerais = true;
+        if (erroGeraisEl) erroGeraisEl.textContent = '';
+        renderizarEstadoMensagensGerais();
+
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const dados = await resp.json();
+            if (!resp.ok || dados.success === false) {
+                throw new Error(dados.message || mensagemPadraoErro);
+            }
+
+            mensagensGeraisStatus = dados.status || mensagensGeraisStatus;
+            mensagensGeraisSouSolicitante = Number(dados.solicitado_por) === usuarioId;
+            mensagensGeraisPodeAprovar = mensagensGeraisStatus === 'solicitado' && !mensagensGeraisSouSolicitante;
+
+            renderizarEstadoMensagensGerais();
+
+            if (mensagensGeraisStatus === 'ativo') {
+                await recarregarMensagensGeraisLiberadas();
+            }
+        } catch (erro) {
+            if (erroGeraisEl) {
+                erroGeraisEl.textContent = erro.message || mensagemPadraoErro;
+            }
+        } finally {
+            processandoMensagensGerais = false;
+            renderizarEstadoMensagensGerais();
+        }
+    }
+
+    btnSolicitarGeral?.addEventListener('click', () => {
+        executarAcaoMensagensGerais(
+            urlSolicitarGeral,
+            'Não foi possível solicitar a liberação das mensagens gerais.'
+        );
+    });
+
+    btnAprovarGeral?.addEventListener('click', () => {
+        executarAcaoMensagensGerais(
+            urlAprovarGeral,
+            'Não foi possível aprovar a solicitação das mensagens gerais.'
+        );
+    });
 
     // --- MENU (+) E FOTOS ---
     const btnMenuOpcoes = document.getElementById('btn-menu-opcoes');
@@ -815,15 +1028,15 @@ document.addEventListener('DOMContentLoaded', () => {
     function criarBotaoProposta(proposta) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40';
+        btn.className = 'flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left transition hover:border-[#236350] hover:bg-[#E5EFEA]/40 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-emerald-500 dark:hover:bg-slate-800';
         btn.innerHTML = `
             <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold text-gray-900">Proposta #${proposta.id} · ${proposta.produto}</p>
-                <p class="mt-0.5 truncate text-xs text-gray-500">Negociação #${proposta.negociacao_id} · Qtd: ${proposta.quantidade} ${proposta.unidade || ''}</p>
+                <p class="truncate text-sm font-bold text-gray-900 dark:text-slate-100">Proposta #${proposta.id} · ${proposta.produto}</p>
+                <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-slate-400">Negociação #${proposta.negociacao_id} · Qtd: ${proposta.quantidade} ${proposta.unidade || ''}</p>
             </div>
             <div class="shrink-0 text-right">
-                <p class="text-sm font-bold text-[#236350]">R$ ${formatarMoeda(proposta.valor)}</p>
-                <span class="text-[11px] font-medium text-emerald-700">Aceita</span>
+                <p class="text-sm font-bold text-[#236350] dark:text-emerald-400">R$ ${formatarMoeda(proposta.valor)}</p>
+                <span class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Aceita</span>
             </div>
         `;
         btn.addEventListener('click', () => selecionarPropostaParaMencionar(proposta));
@@ -878,14 +1091,9 @@ document.addEventListener('DOMContentLoaded', () => {
     btnFecharModalPropostas?.addEventListener('click', fecharModalPropostas);
     campoBuscaPropostas?.addEventListener('input', renderizarListaModalPropostas);
 
-    if (propostaInicial) {
-        propostaCitada = propostaInicial;
-        renderizarPreviaCitacao();
-    }
-
     // --- MENSAGENS ---
     function rolarParaBaixo(revelar = false) {
-        if (!lista) return;
+        if (!lista || mensagensGeraisBloqueadas()) return;
 
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -900,13 +1108,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function adicionarMensagem(mensagem) {
         if (!mensagem || !mensagem.id) return;
-        if (Number(mensagem.chat_id) !== Number(chatId)) return;
+        if (Number(mensagem.chat_id) !== chatId) return;
 
         const assuntoMensagem = mensagem.assunto_chat_id
             ? String(mensagem.assunto_chat_id)
             : '';
 
         if (assuntoMensagem !== String(assuntoAtual)) return;
+        if (mensagensGeraisBloqueadas()) return;
 
         const mensagemExistente = lista.querySelector(`[data-message-id="${mensagem.id}"]`);
         if (mensagemExistente) {
@@ -989,10 +1198,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const horario = document.createElement('p');
-       horario.className = 'mt-2 text-right text-[11px] ' +
-        (minhaMensagem
-            ? 'text-gray-500 dark:text-emerald-200/70'
-            : 'text-gray-400 dark:text-slate-400');
+        horario.className = 'mt-2 text-right text-[11px] ' +
+            (minhaMensagem
+                ? 'text-gray-500 dark:text-emerald-200/70'
+                : 'text-gray-400 dark:text-slate-400');
 
         const data = mensagem.created_at ? new Date(mensagem.created_at) : new Date();
         horario.textContent = Number.isNaN(data.getTime())
@@ -1016,17 +1225,30 @@ document.addEventListener('DOMContentLoaded', () => {
         window.Echo.private(`chat.${chatId}`)
             .listen('.mensagem.enviada', mensagem => {
                 adicionarMensagem(mensagem);
+            })
+            .listen('.mensagens.gerais.atualizadas', async evento => {
+                mensagensGeraisStatus = evento.status || mensagensGeraisStatus;
+                mensagensGeraisSouSolicitante = Number(evento.solicitado_por) === usuarioId;
+                mensagensGeraisPodeAprovar = mensagensGeraisStatus === 'solicitado' && !mensagensGeraisSouSolicitante;
+
+                renderizarEstadoMensagensGerais();
+
+                if (mensagensGeraisStatus === 'ativo') {
+                    await recarregarMensagensGeraisLiberadas();
+                }
             });
     }
 
     formulario.addEventListener('submit', async evento => {
         evento.preventDefault();
 
+        if (mensagensGeraisBloqueadas()) return;
+
         const conteudo = campo.value.trim();
-if (!conteudo && !fotoSelecionada && !propostaCitada) {
-    campo.focus();
-    return;
-}
+        if (!conteudo && !fotoSelecionada && !propostaCitada) {
+            campo.focus();
+            return;
+        }
 
         alterarEstadoEnvio(true);
 
@@ -1093,9 +1315,7 @@ if (!conteudo && !fotoSelecionada && !propostaCitada) {
         }
     });
 
-    const badgePresenca = document.getElementById('badge-presenca-chat');
     const pontoPresenca = document.getElementById('ponto-presenca-chat');
-    const textoPresenca = document.getElementById('texto-presenca-chat');
     let participanteOnlineEm = null;
 
     function atualizarBadgePresenca() {
@@ -1134,9 +1354,12 @@ if (!conteudo && !fotoSelecionada && !propostaCitada) {
 
             if (resp.ok) {
                 const listaConversas = await resp.json();
-                const atual = listaConversas.find(c => Number(c.chat_id) === Number(chatId));
+                const atual = listaConversas.find(c => Number(c.chat_id) === chatId);
                 if (atual) {
-                    participanteOnlineEm = atual.participante_online_em || atual.ultima_mensagem_data || null;
+                    participanteOnlineEm = atual.mensagens_gerais?.participante_online_em
+                        || atual.participante_online_em
+                        || atual.ultima_mensagem_data
+                        || null;
                 }
             }
         } catch (e) {}
@@ -1144,10 +1367,9 @@ if (!conteudo && !fotoSelecionada && !propostaCitada) {
         atualizarBadgePresenca();
     }
 
+    renderizarEstadoMensagensGerais();
     sincronizarPresencaShow();
     setInterval(sincronizarPresencaShow, 15000);
-
-    rolarParaBaixo(true);
 });
 </script>
 @endpush

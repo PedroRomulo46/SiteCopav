@@ -886,30 +886,36 @@ class ChatController extends Controller
         $proposta = null;
 
         if ($propostaId !== null) {
-            if ($assuntoId === null) {
+            $proposta = Proposta::with('negociacao.oferta.fornecedor')
+                ->find($propostaId);
+
+            if (! $proposta || $proposta->status !== 'aceita') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Só é possível mencionar propostas aceitas em assuntos de negociação.',
+                    'message' => 'Apenas propostas aceitas podem ser mencionadas.',
                 ], 422);
             }
 
-            $assunto = $chat->assuntos()
-                ->with('negociacoes')
-                ->findOrFail($assuntoId);
+            $negociacaoProposta = $proposta->negociacao;
 
-            $negociacaoIdsDoAssunto = $assunto->negociacoes->pluck('id');
-
-            $proposta = Proposta::with('negociacao.oferta.produto')
-                ->whereKey($propostaId)
-                ->whereIn('negociacao_id', $negociacaoIdsDoAssunto)
-                ->where('status', 'aceita')
-                ->first();
-
-            if (!$proposta) {
+            if (! $negociacaoProposta || ! $negociacaoProposta->oferta) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Apenas propostas aceitas das negociações deste assunto podem ser mencionadas.',
+                    'message' => 'Proposta inválida para esta conversa.',
                 ], 422);
+            }
+
+            $pertenceAoChat = (int) $negociacaoProposta->cliente_id === (int) $chat->cliente_id
+                && (int) $negociacaoProposta->oferta->fornecedor_id === (int) $chat->fornecedor_id;
+
+            $ehMesmoUsuario = (int) $negociacaoProposta->cliente_id === (int) $usuario->id
+                || ($usuario->fornecedor && (int) $negociacaoProposta->oferta->fornecedor_id === (int) $usuario->fornecedor->id);
+
+            if (! $pertenceAoChat || ! $ehMesmoUsuario) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Você só pode mencionar propostas aceitas das suas negociações nesta conversa.',
+                ], 403);
             }
         }
 
@@ -983,6 +989,50 @@ class ChatController extends Controller
                 'created_at' => $mensagem->created_at->utc()->toISOString(),
             ],
         ], 201);
+    }
+
+   public function criarChatNegociacao(Negociacao $negociacao)
+    {
+        $usuario = auth()->user();
+        $negociacao->loadMissing('oferta.produto');
+
+        $oferta = $negociacao->oferta;
+        abort_unless($oferta, 404);
+
+        $ehCliente = (int) $negociacao->cliente_id === (int) $usuario->id;
+        $ehFornecedor = $usuario->fornecedor
+            && (int) $oferta->fornecedor_id === (int) $usuario->fornecedor->id;
+
+        abort_unless($ehCliente || $ehFornecedor, 403);
+
+        [$chat, $assunto] = DB::transaction(function () use ($negociacao, $oferta) {
+            $chat = Chat::firstOrCreate([
+                'cliente_id' => $negociacao->cliente_id,
+                'fornecedor_id' => $oferta->fornecedor_id,
+            ]);
+
+            $assunto = $chat->assuntos()
+                ->whereHas('negociacoes', function ($query) use ($negociacao) {
+                    $query->where('negociacoes.id', $negociacao->id);
+                })
+                ->first();
+
+            if (!$assunto) {
+                $assunto = $chat->assuntos()->create([
+                    'titulo' => 'Negociação #' . $negociacao->id,
+                ]);
+            }
+
+            $assunto->negociacoes()->syncWithoutDetaching([$negociacao->id]);
+
+            return [$chat, $assunto];
+        });
+
+        return redirect()->route('chat.show', [
+            'chat' => $chat->id,
+            'assunto_chat_id' => $assunto->id,
+            'mostrar_conversa' => 1,
+        ]);
     }
 
     /**

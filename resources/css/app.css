@@ -39,6 +39,44 @@ body {
     transition: background-color 280ms ease, color 280ms ease;
 }
 
+/* Scrollbars no tema escuro */
+html.tema-escuro ::-webkit-scrollbar,
+html[data-theme="dark"] ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+html.tema-escuro ::-webkit-scrollbar-track,
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: var(--bg-canvas);
+}
+
+html.tema-escuro ::-webkit-scrollbar-thumb,
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border-radius: 9999px;
+}
+
+html.tema-escuro ::-webkit-scrollbar-thumb:hover,
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: #3b4d6b;
+}
+
+html.tema-escuro *,
+html[data-theme="dark"] * {
+    scrollbar-color: var(--border-subtle) var(--bg-canvas);
+    scrollbar-width: thin;
+}
+
+.sem-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.sem-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
 /* Botão padrão COPAV consistente nos dois temas */
 .btn-copav {
     background-color: var(--accent-copav);
@@ -54,9 +92,14 @@ body {
 }
 
 html.tema-escuro .btn-copav,
-html[data-theme="dark"] .btn-copav,
+html[data-theme="dark"] .btn-copav {
+    background-color: #047857;
+    color: #ffffff !important;
+}
+
 html.tema-escuro .btn-copav:hover,
 html[data-theme="dark"] .btn-copav:hover {
+    background-color: #065f46;
     color: #ffffff !important;
 }
 
