@@ -45,7 +45,8 @@
     <ol class="inline-flex items-center space-x-2">
         {{-- Item 1: Início --}}
         <li class="inline-flex items-center">
-            <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors">
+            <a href="{{ route('home') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors"
+            data-audio-desc="Voltar para o início.">
                 Início
             </a>
         </li>
@@ -54,14 +55,16 @@
         @if($subCompras)
             <li class="flex items-center space-x-2">
                 <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
-                <a href="{{ route('negociacoes.compras') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors">
+                <a href="{{ route('negociacoes.compras') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors"
+                data-audio-desc="Voltar para as compras.">
                     Minhas Compras
                 </a>
             </li>
         @elseif($subVendas)
             <li class="flex items-center space-x-2">
                 <span class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-sm leading-none">chevron_right</span>
-                <a href="{{ route('negociacoes.vendas') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors">
+                <a href="{{ route('negociacoes.vendas') }}" class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#236350] dark:hover:text-emerald-400 transition-colors"
+                data-audio-desc="Voltar para as vendas.">
                     Minhas Vendas
                 </a>
             </li>
@@ -240,6 +243,7 @@
                 @elseif($podeCriarProposta)
                     <a
                         href="{{ route('propostas.create', $negociacao) }}"
+                        data-audio-desc="Fazer proposta para essa oferta."
                         class="inline-flex items-center justify-center gap-1.5 btn-copav text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm"
                     >
                         <span class="material-symbols-outlined text-base leading-none">add</span>

@@ -30,7 +30,7 @@
                 <a
                     href="{{ route('home') }}"
                     class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-                >
+                    data-audio-desc="Voltar para o início.">
                     Início
                 </a>
             </li>
@@ -84,7 +84,7 @@
                     <a
                         href="{{ route('categorias.sugerir') }}"
                         class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[#1B4D3E] dark:border-emerald-500/60 text-[#1B4D3E] dark:text-emerald-300 bg-transparent hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors whitespace-nowrap"
-                    >
+                        data-audio-desc="Sugerir a criação de uma categoria nova.">
                         <span class="material-symbols-outlined text-lg leading-none">lightbulb</span>
                         <span>Sugerir Categoria</span>
                     </a>
@@ -94,7 +94,7 @@
                     <a
                         href="{{ route('categorias.create') }}"
                         class="btn-copav px-4 py-2 rounded-lg text-sm font-medium gap-2 shadow-sm transition-colors whitespace-nowrap"
-                    >
+                        data-audio-desc="Cadastrar uma categoria nova.">
                         <span class="material-symbols-outlined text-lg leading-none">add</span>
                         <span>Cadastrar Categoria</span>
                     </a>
@@ -127,7 +127,7 @@
                             <a
                                 href="{{ route('categorias.show', [$categoria, 'origem' => 'index']) }}"
                                 class="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-[#1B4D3E] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#143B2F] dark:hover:text-emerald-300 transition-colors whitespace-nowrap {{ $isAdmin ? '' : 'w-full' }}"
-                            >
+                                data-audio-desc="Ver ofertas para esta categorias.">
                                 <span class="material-symbols-outlined text-base leading-none">visibility</span>
                                 <span>Ver</span>
                             </a>
@@ -137,7 +137,7 @@
                                     <a
                                         href="{{ route('categorias.edit', $categoria) }}"
                                         class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300 transition-colors whitespace-nowrap"
-                                    >
+                                        data-audio-desc="Editar categoria.">
                                         <span class="material-symbols-outlined text-base leading-none">edit</span>
                                         <span>Editar</span>
                                     </a>
@@ -146,7 +146,7 @@
                                         type="button"
                                         @click="confirmarExclusao(@js($categoria->nome), '{{ route('categorias.destroy', $categoria) }}')"
                                         class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-300 cursor-pointer transition-colors whitespace-nowrap"
-                                    >
+                                        data-audio-desc="Excluir categoria.">
                                         <span class="material-symbols-outlined text-base leading-none">delete</span>
                                         <span>Excluir</span>
                                     </button>

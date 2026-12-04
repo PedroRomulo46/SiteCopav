@@ -306,24 +306,24 @@
 
           {{-- Links de Navegação Principal --}}
           <nav class="flex items-center gap-6 font-medium">
-            <a href="{{ route('home') }}" data-audio-desc="Clique aqui para voltar para a tela inicial." class="nav-link transition-colors">Início</a>
+            <a href="{{ route('home') }}" data-audio-desc="Voltar para a tela inicial." class="nav-link transition-colors">Início</a>
 
             @auth
               @if($isFornecedorLayout || $isAdminLayout)
                 <a href="{{ route('ofertas.index') }}"
-                data-audio-desc="Clique aqui para acessar as suas ofertas à venda."
+                data-audio-desc="Visualize as suas ofertas à venda."
                 class="nav-link transition-colors">Ofertas</a>
               @endif
 
               @if($podeGerenciarDemandasLayout)
                 <a href="{{ route('demandas.index') }}"
-                data-audio-desc="Clique aqui para acessar as suas demandas e as de outros fornecedores."
+                data-audio-desc="Acesse o menu de demandas."
                 class="nav-link transition-colors">Demandas</a>
               @endif
             @endauth
 
             <a href="{{ route('categorias.index') }}"
-            data-audio-desc="Clique aqui para acessar as categorias do site."
+            data-audio-desc="Acesse as categorias do site."
             class="nav-link transition-colors">Categorias</a>
           </nav>
 
@@ -331,7 +331,7 @@
           <div class="flex items-center gap-6">
             @auth
               <a href="{{ route('negociacoes.compras') }}"
-                data-audio-desc="Aqui você acessa suas negociações e compras realizadas."
+                data-audio-desc="Acesse as suas compras realizadas."
                 class="flex items-center gap-1.5 nav-link transition-colors">
                   <span class="material-symbols-outlined text-lg">shopping_bag</span>
                   <span>Minhas compras</span>
@@ -339,7 +339,7 @@
 
                 @if($isFornecedorLayout || $isAdminLayout)
                     <a href="{{ route('negociacoes.vendas') }}"
-                         data-audio-desc="Aqui você acessa negociações feitas para os seus produtos e suas vendas."
+                         data-audio-desc="Acesse as suas vendas."
                         class="flex items-center gap-1.5 nav-link transition-colors">
                         <span class="material-symbols-outlined text-lg">storefront</span>
                         <span>Minhas Vendas</span>
@@ -349,14 +349,14 @@
                 @if(! $isFornecedorLayout)
                     <a href="{{ route('fornecedores.create') }}"
                     class="flex items-center gap-1.5 nav-link transition-colors"
-                    data-audio-desc="Clique aqui e complete o formulário para virar um fornecedor.">
+                    data-audio-desc="Preencha o formulário para virar um fornecedor.">
                     <span class="material-symbols-outlined text-lg">patient_list</span>
                     <span>Virar Fornecedor</span>
                     </a>
                 @else
                     <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}"
                     class="flex items-center gap-1.5 nav-link transition-colors"
-                    data-audio-desc="Botão menu fornecedor: Edite suas informações como um fornecedor.">
+                    data-audio-desc="Edite suas informações como um fornecedor.">
                     <span class="material-symbols-outlined text-lg">patient_list</span>
                     <span>Menu Fornecedor</span>
                     </a>
@@ -383,7 +383,7 @@
                         :aria-expanded="usuarioMenuAberto"
                         aria-haspopup="menu"
                         data-audio-menu="true"
-                        data-audio-desc="Abre o menu do usuário com opções de perfil e configurações."
+                        data-audio-desc="Abrir menu de usuário com opções de perfil e configurações."
                         class="flex items-center gap-2 cursor-pointer nav-link transition-colors focus:outline-none"
                     >
                         <div class="w-7 h-7 rounded-full overflow-hidden bg-white text-gray-700 flex items-center justify-center shrink-0">
@@ -420,7 +420,7 @@
                     >
                         <a
                             href="{{ route('profile.show') }}"
-                            data-audio-desc="Botão para acessar seu perfil."
+                            data-audio-desc="Acesse seu perfil."
                             class="flex items-center gap-2 w-full px-3 py-2 rounded-md text-gray-700 hover:bg-gray-100 hover:text-[#1B4D3E] transition-colors duration-150"
                         >
                             <span class="material-symbols-outlined text-lg">person</span>
@@ -431,7 +431,7 @@
 
                         <a
                             href="{{ route('profile.edit') }}"
-                            data-audio-desc="Botão para acessar suas configurações gerais do site."
+                            data-audio-desc="Acesse suas configurações gerais."
                             class="flex items-center gap-2 w-full px-3 py-2 rounded-md text-gray-700 hover:bg-gray-100 hover:text-[#1B4D3E] transition-colors duration-150"
                         >
                             <span class="material-symbols-outlined text-lg">settings</span>
@@ -444,7 +444,7 @@
                             @csrf
                             <button
                                 type="submit"
-                                data-audio-desc="Botão para sair da sua conta."
+                                data-audio-desc="Sair da sua conta."
                                 class="flex items-center gap-2 w-full px-3 py-2 rounded-md text-left text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors duration-150 cursor-pointer"
                             >
                                 <span class="material-symbols-outlined text-lg">logout</span>
@@ -457,9 +457,9 @@
 
             @guest
               <div class="flex items-center gap-3">
-                <a href="{{ route('register') }}" class="nav-link transition-colors" data-audio-desc="Botão para criar conta.">Crie a sua conta</a>
+                <a href="{{ route('register') }}" class="nav-link transition-colors" data-audio-desc="Crie uma conta.">Crie a sua conta</a>
                 <span class="text-slate-300">|</span>
-                <a href="{{ route('login') }}" class="nav-link transition-colors font-semibold" data-audio-desc="Botão para entrar se você já tiver uma conta.">Entre</a>
+                <a href="{{ route('login') }}" class="nav-link transition-colors font-semibold" data-audio-desc="Entrar em uma conta existente.">Entre</a>
               </div>
             @endguest
           </div>
@@ -469,31 +469,31 @@
         {{-- Menu Desplegável Mobile --}}
         <div x-show="menuMobileAberto" x-cloak x-transition class="lg:hidden flex flex-col gap-3 border-t border-[#236350] pt-3 text-sm">
           <nav class="flex flex-col gap-1 font-medium">
-            <a href="{{ route('home') }}" data-audio-desc="Clique aqui para voltar para a tela inicial." class="hover:bg-[#236350] p-2 rounded-md">Início</a>
+            <a href="{{ route('home') }}" data-audio-desc="Voltar para a tela inicial." class="hover:bg-[#236350] p-2 rounded-md">Início</a>
 
             @auth
               @if($isFornecedorLayout || $isAdminLayout)
                 <a href="{{ route('ofertas.index') }}"
-                data-audio-desc="Clique aqui para acessar as suas ofertas à venda."
+                data-audio-desc="Acesse as suas ofertas à venda."
                 class="hover:bg-[#236350] p-2 rounded-md">Ofertas</a>
               @endif
 
               @if($podeGerenciarDemandasLayout)
                 <a href="{{ route('demandas.index') }}"
-                data-audio-desc="Clique aqui para acessar as suas demandas e as de outros fornecedores."
+                data-audio-desc="Acesse o painel de demandas."
                 class="hover:bg-[#236350] p-2 rounded-md">Demandas</a>
               @endif
             @endauth
 
             <a href="{{ route('categorias.index') }}"
-            data-audio-desc="Clique aqui para acessar as categorias do site."
+            data-audio-desc="Visualize as categorias do site."
             class="hover:bg-[#236350] p-2 rounded-md">Categorias</a>
           </nav>
 
           <div class="border-t border-[#236350] pt-2 flex flex-col gap-1">
             @auth
               <a href="{{ route('negociacoes.compras') }}"
-                data-audio-desc="Aqui você acessa suas negociações e compras realizadas."
+                data-audio-desc="Acesse suas compras realizadas."
                 class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
                   <span class="material-symbols-outlined text-lg">shopping_bag</span>
                   <span>Minhas Compras</span>
@@ -501,7 +501,7 @@
 
                 @if($isFornecedorLayout || $isAdminLayout)
                     <a href="{{ route('negociacoes.vendas') }}"
-                        data-audio-desc="Aqui você acessa negociações feitas para os seus produtos e suas vendas."
+                        data-audio-desc="Acesse suas vendas."
                         class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
                         <span class="material-symbols-outlined text-lg">storefront</span>
                         <span>Minhas Vendas</span>
@@ -510,13 +510,13 @@
 
                 @if(! $isFornecedorLayout)
                     <a href="{{ route('fornecedores.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
-                        data-audio-desc="Clique aqui e complete o formulário para virar um fornecedor.">
+                        data-audio-desc="Preencha o formulário para virar um fornecedor.">
                         <span class="material-symbols-outlined text-lg">patient_list</span>
                         <span>Virar Fornecedor</span>
                     </a>
                 @else
                     <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
-                        data-audio-desc="Botão menu fornecedor: Edite suas informações como um fornecedor.">
+                        data-audio-desc="Edite suas informações como um fornecedor.">
                         <span class="material-symbols-outlined text-lg">patient_list</span>
                         <span>Menu Fornecedor</span>
                     </a>
@@ -531,14 +531,14 @@
                 @endif
 
               <a href="{{ route('profile.show') }}"
-                data-audio-desc="Botão para acessar seu perfil."
+                data-audio-desc="Acesse seu perfil."
                 class="flex w-full items-center gap-2 p-2 rounded-md text-white hover:bg-[#236350] transition-colors duration-200">
                   <span class="material-symbols-outlined text-lg">person</span>
                   <span>Perfil</span>
               </a>
 
               <a href="{{ route('profile.edit') }}"
-                data-audio-desc="Botão para acessar suas configurações gerais do site."
+                data-audio-desc="Acesse as configurações gerais do site."
                 class="flex w-full items-center gap-2 p-2 rounded-md text-white hover:bg-[#236350] transition-colors duration-200">
                   <span class="material-symbols-outlined text-lg">settings</span>
                   <span>Configurações</span>
@@ -547,7 +547,7 @@
               <form method="POST" action="{{ route('logout') }}" class="w-full">
                   @csrf
                   <button type="submit"
-                    data-audio-desc="Clique aqui para sair da sua conta." 
+                    data-audio-desc="Sair da sua conta." 
                     class="flex w-full items-center gap-2 p-2 rounded-md text-left text-white hover:bg-[#236350] transition-colors duration-200">
                       <span class="material-symbols-outlined text-lg">logout</span>
                       <span>Sair</span>

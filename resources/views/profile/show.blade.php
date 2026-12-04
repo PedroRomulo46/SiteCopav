@@ -48,7 +48,7 @@
         <a
             href="{{ route('profile.edit') }}"
             class="btn-copav inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95"
-        >
+            data-audio-desc="Ir para as configurações.">
             <span class="material-symbols-outlined text-lg leading-none">settings</span>
             <span>Editar configurações</span>
         </a>

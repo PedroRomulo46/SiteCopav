@@ -418,8 +418,12 @@
             </label>
 
             <div class="relative inline-flex items-center">
-                <select id="ordenar-vitrine"
-                    class="appearance-none bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg pl-4 pr-9 py-2 text-sm font-medium text-gray-700 dark:text-gray-100 shadow-xs cursor-pointer transition focus:outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40">
+                <select
+                    id="ordenar-vitrine"
+                    data-audio-menu="true"
+                    data-audio-desc="Abre as opções para ordenar os lotes, mais recentes, menor preço ou maior preço."
+                    class="appearance-none bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg pl-4 pr-9 py-2 text-sm font-medium text-gray-700 dark:text-gray-100 shadow-xs cursor-pointer transition focus:outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40"
+                >
                     <option value="recentes">Mais recentes</option>
                     <option value="menor-preco">Menor preço</option>
                     <option value="maior-preco">Maior preço</option>

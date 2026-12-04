@@ -42,6 +42,18 @@ document.addEventListener('DOMContentLoaded', function () {
         };
     }
 
+function escolherMelhorVozPtBr() {
+    const vozes = window.speechSynthesis.getVoices() || [];
+    const ptVoices = vozes.filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+
+    if (ptVoices.length === 0) return null;
+
+    // Troque 'maria' por 'rudolph' ou 'daniel' se quiser testar outra
+    const preferida = ptVoices.find(v => (v.name || '').toLowerCase().includes('daniel'));
+
+    return preferida || ptVoices[0];
+}
+
     function falar(mensagem) {
         if (!mensagem) return;
 
@@ -50,22 +62,26 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        window.speechSynthesis.cancel();
+        const executarFala = () => {
+            const utterance = new SpeechSynthesisUtterance(mensagem);
+            utterance.lang = 'pt-BR';
+            utterance.rate = 1.25;
+            utterance.pitch = 1.02;
 
-        const utterance = new SpeechSynthesisUtterance(mensagem);
-        utterance.lang = 'pt-BR';
-        utterance.rate = 1.02;
-        utterance.pitch = 1;
+            const vozEscolhida = escolherMelhorVozPtBr();
+            if (vozEscolhida) {
+                utterance.voice = vozEscolhida;
+            }
 
-        const vozes = window.speechSynthesis.getVoices();
-        const vozPt = vozes.find(v => v.lang && v.lang.toLowerCase().startsWith('pt-br'))
-            || vozes.find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+            window.speechSynthesis.speak(utterance);
+        };
 
-        if (vozPt) {
-            utterance.voice = vozPt;
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+            setTimeout(executarFala, 30);
+        } else {
+            executarFala();
         }
-
-        window.speechSynthesis.speak(utterance);
     }
 
     function destacarElemento(elemento) {
