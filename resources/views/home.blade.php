@@ -118,6 +118,7 @@
                          class="flex flex-wrap items-center gap-4 sm:gap-6 border-b border-gray-200 dark:border-[#273449] pb-3 mb-3 text-sm font-bold">
 
                         <button type="button"
+                            data-audio-desc="Clique para ir para a aba que mostra suas ofertas."
                             role="tab"
                             @click="abaAtiva = 'lotes'"
                             :aria-selected="abaAtiva === 'lotes'"
@@ -138,6 +139,7 @@
                         </button>
 
                         <button type="button"
+                            data-audio-desc="Clique para ir para a aba que mostra suas demandas."
                             role="tab"
                             @click="abaAtiva = 'demandas'"
                             :aria-selected="abaAtiva === 'demandas'"
@@ -155,7 +157,9 @@
                     </div>
 
                     {{-- Aba de ofertas --}}
-                    <div x-show="abaAtiva === 'lotes'" x-cloak class="space-y-2">
+                    <div
+                    x-show="abaAtiva === 'lotes'"
+                    x-cloak class="space-y-2">
 
                         @forelse($listaOfertas->take(3) as $oferta)
                             @php
@@ -172,6 +176,7 @@
                                 data-novas-propostas="{{ $quantidadeNovas }}">
 
                                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:mr-auto">
+
                                     <img
                                         class="w-20 h-20 sm:w-16 sm:h-16 object-cover rounded-lg shrink-0 bg-gray-100 dark:bg-slate-800"
                                         src="{{ $imagemProduto ? (str_contains($imagemProduto, 'assets/') ? asset($imagemProduto) : asset('storage/' . ltrim(str_replace('public/', '', $imagemProduto), '/'))) : asset('assets/milho.png') }}"
@@ -379,12 +384,14 @@
 
             <div class="flex gap-2 shrink-0">
                 <a href="{{ route('login') }}"
-                   class="btn-copav text-white text-sm px-4 py-2 rounded-lg font-bold">
+                data-audio-desc="Botão para entrar se você já tiver uma conta."
+                class="btn-copav text-white text-sm px-4 py-2 rounded-lg font-bold">
                     Entrar
                 </a>
 
                 <a href="{{ route('register') }}"
-                   class="bg-white/10 hover:bg-white/20 text-white text-sm px-4 py-2 rounded-lg font-bold transition-colors">
+                data-audio-desc="Botão para criar conta."
+                class="bg-white/10 hover:bg-white/20 text-white text-sm px-4 py-2 rounded-lg font-bold transition-colors">
                     Cadastrar
                 </a>
             </div>
@@ -442,7 +449,8 @@
                     class="card-vitrine group block h-full"
                     data-nome="{{ mb_strtolower($nomeVitrine) }}"
                     data-valor="{{ $valorVitrine }}"
-                    data-id="{{ $item->id }}">
+                    data-id="{{ $item->id }}"
+                    data-audio-desc="Oferta {{ $nomeVitrine }}, pescrição: {{ $descricaoVitrine }}, quantidade: {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }} {{ $item->unidade ?? '' }}, preço: R$ {{ number_format($valorVitrine, 2, ',', '.') }}.">
 
                     <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm group-hover:shadow-lg transition-all duration-300 border border-gray-200 dark:border-[#273449] overflow-hidden flex flex-col h-full group-hover:-translate-y-0.5">
 
