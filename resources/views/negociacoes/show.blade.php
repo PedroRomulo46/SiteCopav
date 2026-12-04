@@ -32,6 +32,12 @@
 
     $qtdOferta = (float) ($negociacao->oferta->quantidade ?? 0);
     $unidadeOferta = $negociacao->oferta->unidade ?? '';
+
+    $assuntoNegociacao = \App\Models\AssuntoChat::whereHas('negociacoes', function ($query) use ($negociacao) {
+        $query->where('negociacoes.id', $negociacao->id);
+    })->first();
+
+    $chatCriado = (bool) $assuntoNegociacao;
 @endphp
 
 {{-- Breadcrumbs Dinâmicos --}}
@@ -124,6 +130,7 @@
     {{-- Card de Detalhes da Negociação --}}
     <div class="bg-white dark:bg-[#111827] rounded-xl shadow-md border border-gray-200 dark:border-[#273449] p-6">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 dark:border-[#273449] pb-4 mb-6">
+            {{-- Lado esquerdo: título e ícone da loja --}}
             <div class="text-left">
                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 block mb-1">
                     NEGOCIAÇÃO
@@ -151,11 +158,31 @@
                 </div>
             </div>
 
-            <div>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-transparent dark:border-emerald-800/60 capitalize">
-                    {{ str_replace('_', ' ', $negociacao->status) }}
-                </span>
-            </div>
+            {{-- Lado direito: botão de chat alinhado à direita no desktop --}}
+            @if($negociacao->oferta)
+                <div class="flex items-center justify-end shrink-0">
+                    @if($chatCriado && $assuntoNegociacao)
+                        <a
+                            href="{{ route('chat.show', ['chat' => $assuntoNegociacao->chat_id, 'assunto_chat_id' => $assuntoNegociacao->id, 'mostrar_conversa' => 1]) }}"
+                            class="btn-copav gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition"
+                        >
+                            <span class="material-symbols-outlined text-base leading-none">forum</span>
+                            <span>Abrir chat</span>
+                        </a>
+                    @else
+                        <form action="{{ route('negociacoes.chat.criar', $negociacao) }}" method="POST" class="inline">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="btn-copav gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer"
+                            >
+                                <span class="material-symbols-outlined text-base leading-none">chat</span>
+                                <span>Iniciar chat</span>
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endif
         </div>
 
         {{-- Grid de Informações Principais --}}
@@ -264,10 +291,10 @@
                         $statusAtual = strtolower($proposta->status ?? 'pendente');
 
                         $coresCard = [
-                            'aceita' => 'border-l-4 border-l-green-500 border-gray-200 dark:border-[#273449]',
-                            'recusada' => 'border-l-4 border-l-red-500 border-gray-200 dark:border-[#273449]',
-                            'cancelada' => 'border-l-4 border-l-gray-400 border-gray-200 dark:border-[#273449]',
-                            'pendente' => 'border-l-4 border-l-amber-400 border-gray-200 dark:border-[#273449]',
+                            'aceita' => 'border-l-4 border-l-green-500 dark:border-l-emerald-400 border-gray-200 dark:border-[#273449]',
+                            'recusada' => 'border-l-4 border-l-red-500 dark:border-l-red-400 border-gray-200 dark:border-[#273449]',
+                            'cancelada' => 'border-l-4 border-l-gray-400 dark:border-l-slate-500 border-gray-200 dark:border-[#273449]',
+                            'pendente' => 'border-l-4 border-l-amber-400 dark:border-l-amber-400 border-gray-200 dark:border-[#273449]',
                         ];
 
                         $isAutorCliente = (int) ($proposta->usuario_id ?? 0) === (int) $negociacao->cliente_id;
@@ -374,13 +401,25 @@
 
                         @if($statusAtual === 'aceita' && $usuarioLogado)
                             <div class="mt-4 pt-3 border-t border-gray-100 dark:border-[#273449] flex items-center justify-end">
-                                <a
-                                    href="{{ route('negociacoes.chat', ['negociacao' => $negociacao->id, 'mencionar_proposta' => $proposta->id]) }}"
-                                    class="inline-flex items-center gap-1.5 rounded-lg border border-[#236350]/30 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 text-xs font-semibold text-[#1B4D3E] dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
-                                >
-                                    <span class="material-symbols-outlined text-sm leading-none">forum</span>
-                                    <span>Mencionar no chat</span>
-                                </a>
+                                @if($chatCriado && $assuntoNegociacao)
+                                    <a
+                                        href="{{ route('chat.show', ['chat' => $assuntoNegociacao->chat_id, 'assunto_chat_id' => $assuntoNegociacao->id, 'mencionar_proposta' => $proposta->id, 'mostrar_conversa' => 1]) }}"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-[#236350]/30 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 text-xs font-semibold text-[#1B4D3E] dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                                    >
+                                        <span class="material-symbols-outlined text-sm leading-none">forum</span>
+                                        <span>Mencionar no chat</span>
+                                    </a>
+                                @else
+                                    <button
+                                        type="button"
+                                        disabled
+                                        title="Inicie o chat da negociação primeiro para mencionar propostas"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-gray-400 dark:text-slate-500 cursor-not-allowed opacity-70"
+                                    >
+                                        <span class="material-symbols-outlined text-sm leading-none">forum</span>
+                                        <span>Mencionar no chat</span>
+                                    </button>
+                                @endif
                             </div>
                         @endif
                     </div>
@@ -695,16 +734,16 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (card) {
-            card.dataset.status = statusAtual;
-            card.className =
-                'rounded-lg border border-gray-200 dark:border-[#273449] border-l-4 p-4 mb-4 bg-white dark:bg-[#111827] shadow-sm';
-
             const bordas = {
-                aceita: 'border-l-green-500',
-                recusada: 'border-l-red-500',
-                cancelada: 'border-l-gray-400',
-                pendente: 'border-l-amber-400'
+                aceita: 'border-l-green-500 dark:border-l-emerald-400',
+                recusada: 'border-l-red-500 dark:border-l-red-400',
+                cancelada: 'border-l-gray-400 dark:border-l-slate-500',
+                pendente: 'border-l-amber-400 dark:border-l-amber-400'
             };
+
+            card.className =
+                'rounded-lg border border-gray-200 dark:border-[#273449] border-l-4 p-4 mb-4 bg-white dark:bg-[#111827] shadow-sm ' +
+                (bordas[statusAtual] || bordas.pendente);
 
             card.classList.add(bordas[statusAtual] || bordas.pendente);
             distribuirCard(card, statusAtual);

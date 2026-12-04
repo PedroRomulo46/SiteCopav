@@ -105,6 +105,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('negociacoes', NegociacaoController::class)
         ->parameters(['negociacoes' => 'negociacao']);
 
+    Route::post('/negociacoes/{negociacao}/chat', [ChatController::class, 'criarChatNegociacao'])->name('negociacoes.chat.criar');
+
     Route::post('/negociacoes/{negociacao}/visualizada', [NegociacaoController::class, 'marcarComoVisualizada'])
         ->name('negociacoes.visualizada');
 

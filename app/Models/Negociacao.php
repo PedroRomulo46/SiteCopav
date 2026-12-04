@@ -55,4 +55,14 @@ class Negociacao extends Model
             'assunto_chat_id'
         )->withTimestamps();
     }
-}
+
+    public function assuntoChat()
+    {
+        return $this->belongsToMany(
+            AssuntoChat::class,
+            'assunto_chat_negociacao', // ajuste o nome da tabela pivô se for diferente
+            'negociacao_id',
+            'assunto_chat_id'
+        );
+    }
+    }
