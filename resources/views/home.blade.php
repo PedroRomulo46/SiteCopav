@@ -40,7 +40,7 @@
     $isAdmin = auth()->check() && $usuarioLogado->isAdmin();
     $jaTemCadastroFornecedor = auth()->check() && ($usuarioLogado->isFornecedor() || $usuarioLogado->fornecedor !== null);
     $isFornecedor = auth()->check() && $jaTemCadastroFornecedor;
-    $isCliente = auth()->check() && ! $isFornecedor && ! $isAdmin && $usuarioLogado->isCliente();
+    $isCliente = auth()->check() && ! $isFornecedor && ! $isAdmin;
 
     $hasGestaoPanel = $isFornecedor || $isAdmin;
 
@@ -158,10 +158,24 @@
 
                     {{-- Aba de ofertas --}}
                     <div
-                    x-show="abaAtiva === 'lotes'"
-                    x-cloak class="space-y-2">
+                        x-data="{
+                            paginaOfertas: 1,
+                            porPaginaOfertas: 3,
+                            totalOfertas: {{ $listaOfertas->count() }},
+                            get totalPaginasOfertas() {
+                                return Math.max(1, Math.ceil(this.totalOfertas / this.porPaginaOfertas));
+                            },
+                            visivelNaPagina(indice) {
+                                const inicio = (this.paginaOfertas - 1) * this.porPaginaOfertas;
+                                const fim = inicio + this.porPaginaOfertas;
+                                return indice >= inicio && indice < fim;
+                            }
+                        }"
+                        x-show="abaAtiva === 'lotes'"
+                        x-cloak
+                        class="space-y-2">
 
-                        @forelse($listaOfertas->take(3) as $oferta)
+                        @forelse($listaOfertas as $index => $oferta)
                             @php
                                 $quantidadeNovas = isset($ofertasComNovasPropostas)
                                     ? (int) $ofertasComNovasPropostas->get($oferta->id, 0)
@@ -171,12 +185,13 @@
                             @endphp
 
                             <article
+                                x-show="visivelNaPagina({{ $index }})"
+                                x-cloak
                                 class="card-oferta-fornecedor relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-2 sm:p-3 rounded-xl border border-gray-200 dark:border-[#273449] bg-white dark:bg-[#161f30] hover:bg-gray-50 dark:hover:bg-[#1c273b] transition-colors"
                                 data-oferta-id="{{ $oferta->id }}"
                                 data-novas-propostas="{{ $quantidadeNovas }}">
 
                                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:mr-auto">
-
                                     <img
                                         class="w-20 h-20 sm:w-16 sm:h-16 object-cover rounded-lg shrink-0 bg-gray-100 dark:bg-slate-800"
                                         src="{{ $imagemProduto ? (str_contains($imagemProduto, 'assets/') ? asset($imagemProduto) : asset('storage/' . ltrim(str_replace('public/', '', $imagemProduto), '/'))) : asset('assets/milho.png') }}"
@@ -235,10 +250,43 @@
                             </p>
                         @endforelse
 
+                        {{-- Paginação acima do botão "Ver todas as ofertas" --}}
                         @if($listaOfertas->count() > 3)
+                            <div
+                                x-show="totalPaginasOfertas > 1"
+                                x-cloak
+                                class="flex items-center justify-between gap-2 pt-2">
+
+                                <button
+                                    type="button"
+                                    @click="if (paginaOfertas > 1) paginaOfertas--"
+                                    :disabled="paginaOfertas <= 1"
+                                    :class="paginaOfertas <= 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer'"
+                                    data-audio-desc="Página anterior das suas ofertas."
+                                    class="inline-flex items-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg transition-colors">
+                                    <span class="material-symbols-outlined text-sm leading-none">chevron_left</span>
+                                    Anterior
+                                </button>
+
+                                <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                    Página <strong x-text="paginaOfertas"></strong> de <strong x-text="totalPaginasOfertas"></strong>
+                                </span>
+
+                                <button
+                                    type="button"
+                                    @click="if (paginaOfertas < totalPaginasOfertas) paginaOfertas++"
+                                    :disabled="paginaOfertas >= totalPaginasOfertas"
+                                    :class="paginaOfertas >= totalPaginasOfertas ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer'"
+                                    data-audio-desc="Próxima página das suas ofertas."
+                                    class="inline-flex items-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg transition-colors">
+                                    Próxima
+                                    <span class="material-symbols-outlined text-sm leading-none">chevron_right</span>
+                                </button>
+                            </div>
+
                             <div class="pt-2 text-center">
                                 <a href="{{ route('ofertas.index') }}"
-                                   class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-lg transition-colors">
+                                class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-lg transition-colors">
                                     Ver todas as ofertas
                                     <span class="material-symbols-outlined text-sm">arrow_forward</span>
                                 </a>
@@ -456,7 +504,7 @@
                     data-nome="{{ mb_strtolower($nomeVitrine) }}"
                     data-valor="{{ $valorVitrine }}"
                     data-id="{{ $item->id }}"
-                    data-audio-desc="Oferta {{ $nomeVitrine }}, pescrição: {{ $descricaoVitrine }}, quantidade: {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }} {{ $item->unidade ?? '' }}, preço: R$ {{ number_format($valorVitrine, 2, ',', '.') }}.">
+                    data-audio-desc="Oferta {{ $nomeVitrine }}, descrição: {{ $descricaoVitrine }}, quantidade: {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }} {{ $item->unidade ?? '' }}, preço: R$ {{ number_format($valorVitrine, 2, ',', '.') }}.">
 
                     <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm group-hover:shadow-lg transition-all duration-300 border border-gray-200 dark:border-[#273449] overflow-hidden flex flex-col h-full group-hover:-translate-y-0.5">
 
