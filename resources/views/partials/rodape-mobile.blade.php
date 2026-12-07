@@ -1,10 +1,15 @@
 @php
+    $usuarioLogado = auth()->user();
+    $ehFornecedor = (bool) ($isFornecedorLayout ?? $isFornecedor ?? false);
+    $ehAdmin = (bool) ($isAdminLayout ?? $isAdmin ?? false);
+    $podeGerir = auth()->check() && ($ehFornecedor || $ehAdmin);
+
     $itemAtivo = 'font-bold text-[#236350] dark:text-emerald-400 tema-escuro:text-emerald-400';
     $itemInativo = 'font-medium text-gray-500 dark:text-slate-400 tema-escuro:text-slate-400 hover:text-[#236350] dark:hover:text-emerald-300';
     $classeBaseLink = 'relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-xs transition-colors';
 
     $segundoItem = auth()->check()
-        ? (($isFornecedorLayout || $isAdminLayout)
+        ? ($podeGerir
             ? ['rota' => 'ofertas.index', 'padrao' => 'ofertas.*', 'icone' => 'inventory_2', 'rotulo' => 'Ofertas']
             : ['rota' => 'categorias.index', 'padrao' => 'categorias.*', 'icone' => 'category', 'rotulo' => 'Categorias'])
         : ['rota' => 'categorias.index', 'padrao' => 'categorias.*', 'icone' => 'category', 'rotulo' => 'Categorias'];
@@ -23,6 +28,7 @@
 <nav
     x-data="{ menuNegociacoesAberto: false }"
     @keydown.escape.window="menuNegociacoesAberto = false"
+    @click.outside="menuNegociacoesAberto = false"
     aria-label="Navegação rápida mobile"
     class="rodape-safe-area fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#236350] bg-white/95 px-1.5 pt-1 backdrop-blur-md transition-colors dark:border-emerald-600 dark:bg-slate-900/95 tema-escuro:border-emerald-600 tema-escuro:bg-slate-900/95 md:hidden"
 >
@@ -31,13 +37,12 @@
         <div
             x-show="menuNegociacoesAberto"
             x-transition.opacity.duration.150ms
-            @click.outside="menuNegociacoesAberto = false"
             data-audio-ignore="true"
             class="absolute bottom-full right-3 mb-2.5 w-52 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-800 tema-escuro:border-slate-700 tema-escuro:bg-slate-800"
             style="display: none;"
         >
             <a
-                href="{{ route('negociacoes.compras') }}"
+                href="{{ \Illuminate\Support\Facades\Route::has('negociacoes.compras') ? route('negociacoes.compras') : '#' }}"
                 @click="menuNegociacoesAberto = false"
                 class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-emerald-50 hover:text-[#236350] dark:text-slate-200 dark:hover:bg-slate-700/80 dark:hover:text-emerald-400"
             >
@@ -45,9 +50,9 @@
                 <span>Minhas Compras</span>
             </a>
 
-            @if($isFornecedorLayout || $isAdminLayout)
+            @if($podeGerir)
                 <a
-                    href="{{ \Illuminate\Support\Facades\Route::has('negociacoes.vendas') ? route('negociacoes.vendas') : route('ofertas.index') }}"
+                    href="{{ \Illuminate\Support\Facades\Route::has('negociacoes.vendas') ? route('negociacoes.vendas') : ( \Illuminate\Support\Facades\Route::has('ofertas.index') ? route('ofertas.index') : '#' ) }}"
                     @click="menuNegociacoesAberto = false"
                     class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-emerald-50 hover:text-[#236350] dark:text-slate-200 dark:hover:bg-slate-700/80 dark:hover:text-emerald-400"
                 >
@@ -62,7 +67,7 @@
         {{-- 1. Início --}}
         @php $ativoInicio = request()->routeIs('home'); @endphp
         <a
-            href="{{ route('home') }}"
+            href="{{ \Illuminate\Support\Facades\Route::has('home') ? route('home') : url('/') }}"
             @if($ativoInicio) aria-current="page" @endif
             class="{{ $classeBaseLink }} {{ $ativoInicio ? $itemAtivo : $itemInativo }}"
         >
@@ -73,7 +78,7 @@
         {{-- 2. Ofertas / Categorias --}}
         @php $ativoSegundo = request()->routeIs($segundoItem['padrao']); @endphp
         <a
-            href="{{ route($segundoItem['rota']) }}"
+            href="{{ \Illuminate\Support\Facades\Route::has($segundoItem['rota']) ? route($segundoItem['rota']) : '#' }}"
             @if($ativoSegundo) aria-current="page" @endif
             class="{{ $classeBaseLink }} {{ $ativoSegundo ? $itemAtivo : $itemInativo }}"
         >
@@ -84,7 +89,7 @@
         {{-- 3. Chat / Explorar --}}
         @php $ativoTerceiro = request()->routeIs($terceiroItem['padrao']); @endphp
         <a
-            href="{{ route($terceiroItem['rota']) }}"
+            href="{{ \Illuminate\Support\Facades\Route::has($terceiroItem['rota']) ? route($terceiroItem['rota']) : '#' }}"
             @if($ativoTerceiro) aria-current="page" @endif
             class="{{ $classeBaseLink }} {{ $ativoTerceiro ? $itemAtivo : $itemInativo }}"
         >
@@ -103,7 +108,7 @@
         @auth
             <button
                 type="button"
-                @click.stop="menuNegociacoesAberto = !menuNegociacoesAberto"
+                @click="menuNegociacoesAberto = !menuNegociacoesAberto"
                 :aria-expanded="menuNegociacoesAberto"
                 aria-label="Abrir menu de compras e vendas"
                 data-audio-desc="Abre o menu de compras e vendas."
@@ -114,7 +119,7 @@
             </button>
         @else
             <a
-                href="{{ route('login') }}"
+                href="{{ \Illuminate\Support\Facades\Route::has('login') ? route('login') : '#' }}"
                 class="{{ $classeBaseLink }} {{ request()->routeIs('login') ? $itemAtivo : $itemInativo }}"
             >
                 <span class="material-symbols-outlined text-xl" aria-hidden="true">login</span>
@@ -125,7 +130,7 @@
         {{-- 5. Perfil / Conta --}}
         @php $ativoQuinto = request()->routeIs($quintoItem['padrao']); @endphp
         <a
-            href="{{ route($quintoItem['rota']) }}"
+            href="{{ \Illuminate\Support\Facades\Route::has($quintoItem['rota']) ? route($quintoItem['rota']) : '#' }}"
             @if($ativoQuinto) aria-current="page" @endif
             class="{{ $classeBaseLink }} {{ $ativoQuinto ? $itemAtivo : $itemInativo }}"
         >

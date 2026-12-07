@@ -580,6 +580,7 @@
     @endif">
         @yield('conteudo')
 </main>
+
     @include('partials.acessibilidade-audio')
 
     @unless(View::hasSection('chat_layout'))
@@ -589,10 +590,6 @@
 
         @include('partials.rodape-mobile')
     @endunless
-
-    @stack('scripts')
-  </body>
-</html>
 
     @stack('scripts')
   </body>

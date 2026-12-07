@@ -64,22 +64,41 @@
     }"
     class="container-home w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-5"
 >
+    {{-- Painel de gestão (apenas desktop, com opção de compactar) --}}
     @auth
-        @if($hasGestaoPanel)
-            <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-6 rounded-2xl shadow-md">
-
+        @if($ehFornecedor || $ehAdmin)
+            <section
+                x-data="{
+                    compactado: false,
+                    init() {
+                        try {
+                            this.compactado = localStorage.getItem('copav_painel_compactado') === '1';
+                        } catch (e) {}
+                    },
+                    alternarCompactar() {
+                        this.compactado = !this.compactado;
+                        try {
+                            localStorage.setItem('copav_painel_compactado', this.compactado ? '1' : '0');
+                        } catch (e) {}
+                    }
+                }"
+                class="hidden md:block bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-6 rounded-2xl shadow-md transition-all duration-200"
+            >
                 {{-- Cabeçalho do painel --}}
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-emerald-800 dark:border-[#1e293b]">
+                <div
+                    class="flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    :class="compactado ? '' : 'mb-4 pb-4 border-b border-emerald-800 dark:border-[#1e293b]'"
+                >
                     <div>
-                        @if($isFornecedor)
+                        @if($ehFornecedor)
                             <h1 class="text-lg sm:text-2xl font-bold mt-1">
                                 Gestão de Ofertas
                             </h1>
 
-                            <p class="text-sm text-emerald-50 dark:text-slate-300 mt-1">
+                            <p x-show="!compactado" class="text-sm text-emerald-50 dark:text-slate-300 mt-1">
                                 Gerencie suas ofertas, acompanhe propostas e encontre oportunidades.
                             </p>
-                        @elseif($isAdmin)
+                        @elseif($ehAdmin)
                             <span class="text-xs font-bold uppercase tracking-wider text-emerald-50 dark:text-emerald-300">
                                 Painel administrativo
                             </span>
@@ -88,37 +107,52 @@
                                 Gestão do marketplace
                             </h1>
 
-                            <p class="text-xs sm:text-sm text-emerald-50 dark:text-slate-300 mt-1">
+                            <p x-show="!compactado" class="text-xs sm:text-sm text-emerald-50 dark:text-slate-300 mt-1">
                                 Acompanhe as demandas e oportunidades do marketplace.
                             </p>
                         @endif
                     </div>
 
-                    @if($isFornecedor)
-                        <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if($ehFornecedor)
                             <a href="{{ route('ofertas.create') }}"
-                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
-                               data-audio-desc="Abre o menu para cadastrar uma nova oferta no site.">
-                               <span class="material-symbols-outlined text-lg">add</span>
+                            class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
+                            data-audio-desc="Abre o menu para cadastrar uma nova oferta no site.">
+                                <span class="material-symbols-outlined text-lg">add</span>
                                 Nova Oferta
                             </a>
 
                             <a href="{{ route('produtos.index') }}"
-                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors"
-                               data-audio-desc="Mostra seus produtos, necessários para cadastrar uma oferta.">
+                            class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors"
+                            data-audio-desc="Mostra seus produtos, necessários para cadastrar uma oferta.">
                                 <span class="material-symbols-outlined text-lg">inventory_2</span>
                                 Meus Produtos
                             </a>
-                        </div>
-                    @endif
+                        @endif
+
+                        <button
+                            type="button"
+                            @click="alternarCompactar()"
+                            :aria-expanded="!compactado"
+                            data-audio-desc="Compacta ou expande o painel de gestão."
+                            class="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm px-3 py-2.5 rounded-lg font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                            <span class="material-symbols-outlined text-lg" x-text="compactado ? 'expand_more' : 'expand_less'">expand_less</span>
+                            <span x-text="compactado ? 'Expandir painel' : 'Compactar'">Compactar</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="bg-white dark:bg-[#111827] border border-transparent dark:border-[#273449] rounded-xl p-3 sm:p-4 text-gray-800 dark:text-gray-100 shadow-inner">
-
+                {{-- Corpo do painel (abas, ofertas e demandas) --}}
+                <div
+                    x-show="!compactado"
+                    x-collapse
+                    class="bg-white dark:bg-[#111827] border border-transparent dark:border-[#273449] rounded-xl p-3 sm:p-4 text-gray-800 dark:text-gray-100 shadow-inner"
+                >
                     {{-- Abas do painel --}}
                     <div role="tablist"
-                         aria-label="Painel de gestão"
-                         class="flex flex-wrap items-center gap-4 sm:gap-6 border-b border-gray-200 dark:border-[#273449] pb-3 mb-3 text-sm font-bold">
+                        aria-label="Painel de gestão"
+                        class="flex flex-wrap items-center gap-4 sm:gap-6 border-b border-gray-200 dark:border-[#273449] pb-3 mb-3 text-sm font-bold">
 
                         <button type="button"
                             data-audio-desc="Clique para ir para a aba que mostra suas ofertas."
@@ -128,7 +162,7 @@
                             :class="abaAtiva === 'lotes' ? 'text-[#236350] dark:text-emerald-400 border-b-2 border-[#236350] dark:border-emerald-400' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'"
                             class="relative pb-2 transition-colors">
 
-                            {{ $isFornecedor ? 'Minhas Ofertas' : 'Lotes da empresa' }}
+                            {{ $ehFornecedor ? 'Minhas Ofertas' : 'Lotes da empresa' }}
 
                             <span id="indicador-novas-propostas"
                                 class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"
@@ -249,11 +283,10 @@
                             </article>
                         @empty
                             <p class="text-sm text-gray-400 dark:text-gray-500 text-center py-6">
-                                {{ $isFornecedor ? 'Você ainda não possui ofertas cadastradas.' : 'Nenhum lote da empresa foi encontrado.' }}
+                                {{ $ehFornecedor ? 'Você ainda não possui ofertas cadastradas.' : 'Nenhum lote da empresa foi encontrado.' }}
                             </p>
                         @endforelse
 
-                        {{-- Paginação acima do botão "Ver todas as ofertas" --}}
                         @if($listaOfertas->count() > 3)
                             <div
                                 x-show="totalPaginasOfertas > 1"
@@ -377,7 +410,7 @@
                                     </span>
 
                                     <a href="{{ route('demandas.show', $demanda->id) }}"
-                                       class="btn-copav text-white px-3 py-2 rounded-md font-bold text-xs whitespace-nowrap transition-colors">
+                                    class="btn-copav text-white px-3 py-2 rounded-md font-bold text-xs whitespace-nowrap transition-colors">
                                         Ver demanda
                                     </a>
                                 </div>
@@ -391,18 +424,17 @@
                         @if($minhasDemandas->count() > 3)
                             <div class="pt-2 text-center">
                                 <a href="{{ route('demandas.index') }}"
-                                   class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-[#236350] dark:text-emerald-400 rounded-lg transition-colors">
+                                class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-[#236350] dark:text-emerald-400 rounded-lg transition-colors">
                                     Ver todas as minhas demandas
                                     <span class="material-symbols-outlined text-sm">arrow_forward</span>
                                 </a>
                             </div>
                         @endif
                     </div>
-
                 </div>
             </section>
 
-        @elseif($isCliente)
+        @elseif($ehCliente)
             <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-row items-center justify-between gap-3">
                 <div>
                     <h2 class="font-bold text-base">
