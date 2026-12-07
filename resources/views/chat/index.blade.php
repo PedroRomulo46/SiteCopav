@@ -642,13 +642,20 @@
 
                                     {{-- Imagem enviada --}}
                                     <template x-if="mensagem.imagem_url || mensagem.imagem">
-                                        <img
-                                            :src="mensagem.imagem_url || (String(mensagem.imagem).startsWith('http') ? mensagem.imagem : `/storage/${String(mensagem.imagem).replace(/^\/?(storage\/)?/, '')}`)"
-                                            alt="Foto enviada"
-                                            class="mb-2 max-h-64 max-w-full rounded-xl object-cover"
-                                            loading="lazy"
-                                            @@error="$event.target.remove()"
+                                        <button
+                                            type="button"
+                                            @click.stop="abrirLightboxMensagem(urlImagemMensagem(mensagem))"
+                                            class="group relative mb-2 block overflow-hidden rounded-xl focus:outline-none"
+                                            title="Clique para ampliar"
                                         >
+                                            <img
+                                                :src="urlImagemMensagem(mensagem)"
+                                                alt="Foto enviada"
+                                                class="max-h-64 max-w-full cursor-zoom-in rounded-xl object-cover transition group-hover:brightness-90"
+                                                loading="lazy"
+                                                @@error="$event.target.closest('button').remove()"
+                                            >
+                                        </button>
                                     </template>
 
                                     <p
@@ -958,7 +965,179 @@
                 </div>
             </div>
         </section>
+        <!-- Visualizador de imagem (Lightbox) -->
+        <div
+            x-show="imagemAmpliadaUrl"
+            x-transition.opacity
+            @click="fecharLightboxMensagem()"
+            class="fixed inset-0 z-[9999] flex flex-col justify-between bg-black/90 p-4 backdrop-blur-xs select-none"
+            style="display: none;"
+        >
+            <div
+                @click.stop
+                class="relative z-10 flex w-full items-center justify-between gap-3 text-white"
+            >
+                <span
+                    class="text-xs font-medium text-white/80"
+                    x-text="galeriaLightboxUrls.length > 1 ? `${indiceLightboxAtual + 1} / ${galeriaLightboxUrls.length}` : ''"
+                ></span>
+
+                <div class="flex items-center gap-2">
+                    <button
+                        x-show="escalaLightbox > 1.05"
+                        x-cloak
+                        type="button"
+                        @click="resetarZoomLightbox()"
+                        class="h-9 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25"
+                        title="Resetar zoom"
+                        x-text="`${Math.round(escalaLightbox * 100)}%`"
+                    ></button>
+
+                    <a
+                        :href="imagemAmpliadaUrl"
+                        target="_blank"
+                        rel="noopener"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                        title="Abrir em nova aba"
+                    >
+                        <span class="material-symbols-outlined text-lg">open_in_new</span>
+                    </a>
+
+                    <button
+                        type="button"
+                        @click="fecharLightboxMensagem()"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                        title="Fechar (Esc)"
+                    >
+                        <span class="material-symbols-outlined text-lg">close</span>
+                    </button>
+                </div>
+            </div>
+
+            <div
+                x-ref="palcoLightboxIndex"
+                @click.stop="if ($event.target === $refs.palcoLightboxIndex) fecharLightboxMensagem()"
+                @wheel.prevent="aoWheelLightbox($event)"
+                @touchstart="aoTouchStartLightbox($event)"
+                @touchmove.prevent="aoTouchMoveLightbox($event)"
+                @touchend="aoTouchEndLightbox($event)"
+                class="relative my-auto flex h-[82vh] w-full items-center justify-center overflow-hidden touch-none"
+            >
+                <button
+                    x-show="galeriaLightboxUrls.length > 1"
+                    x-cloak
+                    type="button"
+                    :disabled="indiceLightboxAtual <= 0"
+                    @click.stop="irParaImagemLightbox(-1)"
+                    aria-label="Imagem anterior"
+                    class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:left-4"
+                >
+                    <span class="material-symbols-outlined text-2xl">chevron_left</span>
+                </button>
+
+                <img
+                    x-ref="imgLightboxIndex"
+                    :src="imagemAmpliadaUrl"
+                    alt="Imagem ampliada"
+                    draggable="false"
+                    :style="estiloImagemLightbox()"
+                    @dblclick.prevent.stop="aoDuploCliqueLightbox($event)"
+                    @mousedown.stop="aoMouseDownLightbox($event)"
+                    @mousemove.window="aoMouseMoveLightbox($event)"
+                    @mouseup.window="aoMouseUpLightbox()"
+                    class="max-h-full max-w-full rounded-xl object-contain shadow-2xl will-change-transform"
+                    :class="escalaLightbox > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'"
+                >
+
+                <button
+                    x-show="galeriaLightboxUrls.length > 1"
+                    x-cloak
+                    type="button"
+                    :disabled="indiceLightboxAtual >= galeriaLightboxUrls.length - 1"
+                    @click.stop="irParaImagemLightbox(1)"
+                    aria-label="Próxima imagem"
+                    class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:right-4"
+                >
+                    <span class="material-symbols-outlined text-2xl">chevron_right</span>
+                </button>
+            </div>
+
+            <p class="text-center text-[11px] text-white/60">
+                Scroll ou duplo clique para zoom · Pinça ou toque duplo no celular · Setas para navegar
+            </p>
+        </div>
     </div>
+</div>
+<div
+    id="lightbox-imagem-chat"
+    class="fixed inset-0 z-[9999] hidden flex-col justify-between bg-black/90 p-4 backdrop-blur-xs select-none"
+>
+    <div class="relative z-10 flex items-center justify-between gap-3 text-white">
+        <span id="lightbox-contador" class="text-xs font-medium text-white/80"></span>
+
+        <div class="flex items-center gap-2">
+            <button
+                id="lightbox-zoom-reset"
+                type="button"
+                class="hidden h-9 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25"
+                title="Resetar zoom"
+            >
+                100%
+            </button>
+
+            <a
+                id="lightbox-abrir-aba"
+                href="#"
+                target="_blank"
+                rel="noopener"
+                class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                title="Abrir em nova aba"
+            >
+                <span class="material-symbols-outlined text-lg">open_in_new</span>
+            </a>
+
+            <button
+                id="lightbox-fechar"
+                type="button"
+                class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                title="Fechar (Esc)"
+            >
+                <span class="material-symbols-outlined text-lg">close</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="lightbox-palco" class="relative my-auto flex h-[82vh] w-full items-center justify-center overflow-hidden touch-none">
+        <button
+            id="lightbox-anterior"
+            type="button"
+            aria-label="Imagem anterior"
+            class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:left-4"
+        >
+            <span class="material-symbols-outlined text-2xl">chevron_left</span>
+        </button>
+
+        <img
+            id="lightbox-img"
+            src=""
+            alt="Imagem ampliada"
+            draggable="false"
+            class="max-h-full max-w-full rounded-xl object-contain shadow-2xl will-change-transform"
+        >
+
+        <button
+            id="lightbox-proxima"
+            type="button"
+            aria-label="Próxima imagem"
+            class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:right-4"
+        >
+            <span class="material-symbols-outlined text-2xl">chevron_right</span>
+        </button>
+    </div>
+
+    <p class="text-center text-[11px] text-white/60">
+        Scroll ou duplo clique para zoom · Pinça ou toque duplo no celular · Setas para navegar
+    </p>
 </div>
 @endsection
 
@@ -1050,6 +1229,234 @@ window.chatIndex = function () {
         requisicaoMensagens: 0,
         eventosPendentes: [],
         timerPresenca: null,
+
+        // --- VISUALIZADOR DE IMAGENS (LIGHTBOX + ZOOM) ---
+        galeriaLightboxUrls: [],
+        indiceLightboxAtual: 0,
+        escalaLightbox: 1,
+        panXLightbox: 0,
+        panYLightbox: 0,
+        _pincaDistInicial: 0,
+        _pincaEscalaInicial: 1,
+        _toqueInicioX: 0,
+        _toqueInicioY: 0,
+        _toqueUltimoX: 0,
+        _toqueUltimoY: 0,
+        _ultimoToqueEm: 0,
+        _pincaAtiva: false,
+        _arrastandoMouseLightbox: false,
+        _mouseUltimoX: 0,
+        _mouseUltimoY: 0,
+        _keydownLightboxHandler: null,
+
+        get imagemAmpliadaUrl() {
+            return this.galeriaLightboxUrls[this.indiceLightboxAtual] || null;
+        },
+
+        urlImagemMensagem(mensagem) {
+            if (!mensagem) return '';
+            if (mensagem.imagem_url) return mensagem.imagem_url;
+            if (!mensagem.imagem) return '';
+            const raw = String(mensagem.imagem);
+            return raw.startsWith('http')
+                ? raw
+                : `/storage/${raw.replace(/^\/?(storage\/)?/, '')}`;
+        },
+
+        limitarPanLightbox() {
+            const palco = this.$refs.palcoLightboxIndex;
+            const img = this.$refs.imgLightboxIndex;
+            if (!palco || !img) return;
+
+            const rectPalco = palco.getBoundingClientRect();
+            const baseW = img.clientWidth || rectPalco.width;
+            const baseH = img.clientHeight || rectPalco.height;
+
+            const maxX = Math.max(0, (baseW * this.escalaLightbox - rectPalco.width) / 2);
+            const maxY = Math.max(0, (baseH * this.escalaLightbox - rectPalco.height) / 2);
+
+            this.panXLightbox = Math.min(maxX, Math.max(-maxX, this.panXLightbox));
+            this.panYLightbox = Math.min(maxY, Math.max(-maxY, this.panYLightbox));
+        },
+
+        estiloImagemLightbox() {
+            return `transform: translate3d(${this.panXLightbox}px, ${this.panYLightbox}px, 0) scale(${this.escalaLightbox});`;
+        },
+
+        abrirLightboxMensagem(url) {
+            if (!url) return;
+            const urls = (this.mensagens || [])
+                .map(m => this.urlImagemMensagem(m))
+                .filter(Boolean);
+
+            this.galeriaLightboxUrls = urls.includes(url) ? urls : [url];
+            this.indiceLightboxAtual = Math.max(0, this.galeriaLightboxUrls.indexOf(url));
+            this.resetarZoomLightbox();
+
+            if (!this._keydownLightboxHandler) {
+                this._keydownLightboxHandler = (e) => {
+                    if (!this.imagemAmpliadaUrl) return;
+                    if (e.key === 'Escape') this.fecharLightboxMensagem();
+                    if (e.key === 'ArrowLeft') this.irParaImagemLightbox(-1);
+                    if (e.key === 'ArrowRight') this.irParaImagemLightbox(1);
+                };
+                window.addEventListener('keydown', this._keydownLightboxHandler);
+            }
+        },
+
+        fecharLightboxMensagem() {
+            this.galeriaLightboxUrls = [];
+            this.indiceLightboxAtual = 0;
+            this.resetarZoomLightbox();
+            this._arrastandoMouseLightbox = false;
+            this._pincaAtiva = false;
+        },
+
+        irParaImagemLightbox(delta) {
+            const prox = this.indiceLightboxAtual + delta;
+            if (prox < 0 || prox >= this.galeriaLightboxUrls.length) return;
+            this.indiceLightboxAtual = prox;
+            this.resetarZoomLightbox();
+        },
+
+        resetarZoomLightbox() {
+            this.escalaLightbox = 1;
+            this.panXLightbox = 0;
+            this.panYLightbox = 0;
+        },
+
+        aplicarZoomLightbox(novaEscala, clientX = null, clientY = null) {
+            const anterior = this.escalaLightbox;
+            this.escalaLightbox = Math.min(4, Math.max(1, novaEscala));
+
+            if (this.escalaLightbox === 1) {
+                this.panXLightbox = 0;
+                this.panYLightbox = 0;
+                return;
+            }
+
+            const img = this.$refs.imgLightboxIndex;
+            if (img && clientX !== null && clientY !== null) {
+                const rect = img.getBoundingClientRect();
+                const dx = clientX - (rect.left + rect.width / 2);
+                const dy = clientY - (rect.top + rect.height / 2);
+                const prop = this.escalaLightbox / anterior;
+                this.panXLightbox = this.panXLightbox * prop + dx * (1 - prop);
+                this.panYLightbox = this.panYLightbox * prop + dy * (1 - prop);
+            }
+
+            this.$nextTick(() => this.limitarPanLightbox());
+        },
+
+        aoWheelLightbox(e) {
+            const fator = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+            this.aplicarZoomLightbox(this.escalaLightbox * fator, e.clientX, e.clientY);
+        },
+
+        aoDuploCliqueLightbox(e) {
+            if (this.escalaLightbox > 1.05) {
+                this.resetarZoomLightbox();
+            } else {
+                this.aplicarZoomLightbox(2.5, e.clientX, e.clientY);
+            }
+        },
+
+        aoMouseDownLightbox(e) {
+            if (e.button !== 0 || this.escalaLightbox <= 1) return;
+            this._arrastandoMouseLightbox = true;
+            this._mouseUltimoX = e.clientX;
+            this._mouseUltimoY = e.clientY;
+        },
+
+        aoMouseMoveLightbox(e) {
+            if (!this._arrastandoMouseLightbox) return;
+            this.panXLightbox += e.clientX - this._mouseUltimoX;
+            this.panYLightbox += e.clientY - this._mouseUltimoY;
+            this._mouseUltimoX = e.clientX;
+            this._mouseUltimoY = e.clientY;
+            this.limitarPanLightbox();
+        },
+
+        aoMouseUpLightbox() {
+            this._arrastandoMouseLightbox = false;
+        },
+
+        _distanciaToquesLightbox(t1, t2) {
+            return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        },
+
+        aoTouchStartLightbox(e) {
+            if (e.touches.length === 2) {
+                this._pincaAtiva = true;
+                this._pincaDistInicial = this._distanciaToquesLightbox(e.touches[0], e.touches[1]);
+                this._pincaEscalaInicial = this.escalaLightbox;
+            } else if (e.touches.length === 1) {
+                this._pincaAtiva = false;
+                const t = e.touches[0];
+                this._toqueInicioX = t.clientX;
+                this._toqueInicioY = t.clientY;
+                this._toqueUltimoX = t.clientX;
+                this._toqueUltimoY = t.clientY;
+
+                const agora = Date.now();
+                if (agora - this._ultimoToqueEm < 300) {
+                    if (this.escalaLightbox > 1.05) {
+                        this.resetarZoomLightbox();
+                    } else {
+                        this.aplicarZoomLightbox(2.5, t.clientX, t.clientY);
+                    }
+                    this._ultimoToqueEm = 0;
+                } else {
+                    this._ultimoToqueEm = agora;
+                }
+            }
+        },
+
+        aoTouchMoveLightbox(e) {
+            if (!this.imagemAmpliadaUrl) return;
+
+            if (e.touches.length === 2) {
+                this._pincaAtiva = true;
+                const distAtual = this._distanciaToquesLightbox(e.touches[0], e.touches[1]);
+                if (this._pincaDistInicial > 0) {
+                    const meioX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                    const meioY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                    this.aplicarZoomLightbox(
+                        this._pincaEscalaInicial * (distAtual / this._pincaDistInicial),
+                        meioX,
+                        meioY
+                    );
+                }
+            } else if (e.touches.length === 1 && !this._pincaAtiva && this.escalaLightbox > 1) {
+                const t = e.touches[0];
+                this.panXLightbox += t.clientX - this._toqueUltimoX;
+                this.panYLightbox += t.clientY - this._toqueUltimoY;
+                this._toqueUltimoX = t.clientX;
+                this._toqueUltimoY = t.clientY;
+                this.limitarPanLightbox();
+            }
+        },
+
+        aoTouchEndLightbox(e) {
+            if (e.touches.length < 2) {
+                this._pincaAtiva = false;
+            }
+
+            if (e.changedTouches.length === 1 && this.escalaLightbox <= 1 && e.touches.length === 0) {
+                const t = e.changedTouches[0];
+                const deltaX = t.clientX - this._toqueInicioX;
+                const deltaY = t.clientY - this._toqueInicioY;
+
+                if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) {
+                    if (deltaX < 0) {
+                        this.irParaImagemLightbox(1);
+                    } else {
+                        this.irParaImagemLightbox(-1);
+                    }
+                }
+            }
+        },
+
 
         async inicializar() {
             this.conversas = Array.from(

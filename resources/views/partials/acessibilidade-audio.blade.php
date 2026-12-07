@@ -1,7 +1,8 @@
-<div class="fixed bottom-5 left-5 z-50">
+<div class="fixed bottom-5 left-5 z-50 hidden md:block">
     <button
         type="button"
         id="btn-acessibilidade-audio"
+        data-toggle-audio-ajuda
         aria-pressed="false"
         aria-label="Ativar modo de áudio explicativo dos botões"
         title="Ativar ou desativar explicação por áudio ao clicar nos botões"
@@ -25,11 +26,14 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const botoesToggle = Array.from(
+        document.querySelectorAll('#btn-acessibilidade-audio, [data-toggle-audio-ajuda]')
+    );
     const btnToggle = document.getElementById('btn-acessibilidade-audio');
     const textoToggle = document.getElementById('texto-acessibilidade-audio');
     const iconeToggle = document.getElementById('icone-acessibilidade-audio');
 
-    if (!btnToggle) return;
+    if (botoesToggle.length === 0) return;
 
     const suportaVoz = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
     let modoAudioAtivo = false;
@@ -42,17 +46,16 @@ document.addEventListener('DOMContentLoaded', function () {
         };
     }
 
-function escolherMelhorVozPtBr() {
-    const vozes = window.speechSynthesis.getVoices() || [];
-    const ptVoices = vozes.filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+    function escolherMelhorVozPtBr() {
+        const vozes = window.speechSynthesis.getVoices() || [];
+        const ptVoices = vozes.filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
 
-    if (ptVoices.length === 0) return null;
+        if (ptVoices.length === 0) return null;
 
-    // Troque 'maria' por 'rudolph' ou 'daniel' se quiser testar outra
-    const preferida = ptVoices.find(v => (v.name || '').toLowerCase().includes('daniel'));
+        const preferida = ptVoices.find(v => (v.name || '').toLowerCase().includes('daniel'));
 
-    return preferida || ptVoices[0];
-}
+        return preferida || ptVoices[0];
+    }
 
     function falar(mensagem) {
         if (!mensagem) return;
@@ -93,36 +96,48 @@ function escolherMelhorVozPtBr() {
     }
 
     function atualizarEstadoBotao() {
-        btnToggle.setAttribute('aria-pressed', modoAudioAtivo ? 'true' : 'false');
+        botoesToggle.forEach(botao => {
+            botao.setAttribute('aria-pressed', modoAudioAtivo ? 'true' : 'false');
+            botao.classList.toggle('bg-[#236350]', modoAudioAtivo);
+            botao.classList.toggle('ring-2', modoAudioAtivo);
+            botao.classList.toggle('ring-amber-300', modoAudioAtivo);
 
-        if (textoToggle) {
-            textoToggle.textContent = modoAudioAtivo
-                ? 'Áudio ativo (clique para sair)'
-                : 'Áudio de ajuda';
-        }
-
-        if (iconeToggle) {
-            iconeToggle.textContent = modoAudioAtivo ? 'volume_up' : 'hearing';
-            iconeToggle.classList.toggle('text-white', modoAudioAtivo);
-            iconeToggle.classList.toggle('text-[#236350]', !modoAudioAtivo);
-            iconeToggle.classList.toggle('dark:text-emerald-400', !modoAudioAtivo);
-        }
-
-        if (modoAudioAtivo) {
-            btnToggle.classList.remove('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
-            btnToggle.classList.add('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
-        } else {
-            btnToggle.classList.add('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
-            btnToggle.classList.remove('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
-
-            if (ultimoElementoDestacado) {
-                ultimoElementoDestacado.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-2');
-                ultimoElementoDestacado = null;
+            const iconeExtra = botao.querySelector('.material-symbols-outlined');
+            if (iconeExtra && botao !== btnToggle) {
+                iconeExtra.textContent = modoAudioAtivo ? 'volume_up' : 'hearing';
             }
+        });
+
+        if (btnToggle) {
+            if (textoToggle) {
+                textoToggle.textContent = modoAudioAtivo
+                    ? 'Áudio ativo (clique para sair)'
+                    : 'Áudio de ajuda';
+            }
+
+            if (iconeToggle) {
+                iconeToggle.textContent = modoAudioAtivo ? 'volume_up' : 'hearing';
+                iconeToggle.classList.toggle('text-white', modoAudioAtivo);
+                iconeToggle.classList.toggle('text-[#236350]', !modoAudioAtivo);
+                iconeToggle.classList.toggle('dark:text-emerald-400', !modoAudioAtivo);
+            }
+
+            if (modoAudioAtivo) {
+                btnToggle.classList.remove('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
+                btnToggle.classList.add('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
+            } else {
+                btnToggle.classList.add('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
+                btnToggle.classList.remove('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
+            }
+        }
+
+        if (!modoAudioAtivo && ultimoElementoDestacado) {
+            ultimoElementoDestacado.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-2');
+            ultimoElementoDestacado = null;
         }
     }
 
-    btnToggle.addEventListener('click', function () {
+    function alternarModoAudio() {
         modoAudioAtivo = !modoAudioAtivo;
         atualizarEstadoBotao();
 
@@ -131,12 +146,20 @@ function escolherMelhorVozPtBr() {
         } else if (suportaVoz) {
             window.speechSynthesis.cancel();
         }
+    }
+
+    botoesToggle.forEach(botao => {
+        botao.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            alternarModoAudio();
+        });
     });
 
     document.addEventListener('click', function (event) {
         if (!modoAudioAtivo) return;
 
-        if (event.target.closest('#btn-acessibilidade-audio, [data-audio-ignore="true"]')) {
+        if (event.target.closest('#btn-acessibilidade-audio, [data-toggle-audio-ajuda], [data-audio-ignore="true"]')) {
             return;
         }
 

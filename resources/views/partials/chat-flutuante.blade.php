@@ -1093,7 +1093,7 @@ window.chatFlutuante = function () {
 
 <div
     id="copav-chat-global"
-    class="fixed bottom-5 right-5 z-100"
+    class="fixed bottom-5 right-5 z-100 md:block hidden"
     x-data="chatFlutuante()"
     x-init="inicializarChat()"
     @keydown.escape.window="if (imagemAmpliadaUrl) { imagemAmpliadaUrl = null; }"
@@ -1151,15 +1151,6 @@ window.chatFlutuante = function () {
                 </button>
 
                 <div class="relative flex h-10 w-10 shrink-0 items-center justify-center">
-                    <template x-if="conversaSelecionada && conversaSelecionada.participante_foto">
-                        <img
-                            :src="conversaSelecionada.participante_foto"
-                            :alt="conversaSelecionada.participante || 'Participante'"
-                            class="h-10 w-10 rounded-full border border-white/20 object-cover"
-                            @@error="$event.target.remove()"
-                        >
-                    </template>
-
                     <div
                         x-show="!conversaSelecionada || !conversaSelecionada.participante_foto"
                         class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 font-semibold text-white dark:bg-emerald-950/90 dark:text-emerald-300"
@@ -1467,7 +1458,7 @@ window.chatFlutuante = function () {
                                 <template x-if="mensagem.imagem_url">
                                     <button
                                         type="button"
-                                        @click="imagemAmpliadaUrl = mensagem.imagem_url"
+                                        @click.stop="abrirLightboxMensagem(mensagem.imagem_url)"
                                         class="group relative mb-2 block overflow-hidden rounded-lg focus:outline-none"
                                         title="Clique para ampliar"
                                     >
@@ -1552,15 +1543,31 @@ window.chatFlutuante = function () {
     <div
         x-show="imagemAmpliadaUrl"
         x-transition.opacity
-        @click="imagemAmpliadaUrl = null"
-        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
+        @click="fecharLightboxMensagem()"
+        class="fixed inset-0 z-[120] flex flex-col justify-between bg-black/90 p-4 backdrop-blur-xs select-none"
         style="display: none;"
     >
+        <!-- Barra superior -->
         <div
             @click.stop
-            class="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center"
+            class="relative z-10 flex w-full items-center justify-between gap-3 text-white"
         >
-            <div class="mb-2 flex w-full items-center justify-end gap-2">
+            <span
+                class="text-xs font-medium text-white/80"
+                x-text="galeriaLightboxUrls.length > 1 ? `${indiceLightboxAtual + 1} / ${galeriaLightboxUrls.length}` : ''"
+            ></span>
+
+            <div class="flex items-center gap-2">
+                <button
+                    x-show="escalaLightbox > 1.05"
+                    x-cloak
+                    type="button"
+                    @click="resetarZoomLightbox()"
+                    class="h-9 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25"
+                    title="Resetar zoom"
+                    x-text="`${Math.round(escalaLightbox * 100)}%`"
+                ></button>
+
                 <a
                     :href="imagemAmpliadaUrl"
                     target="_blank"
@@ -1570,21 +1577,69 @@ window.chatFlutuante = function () {
                 >
                     <span class="material-symbols-outlined text-lg">open_in_new</span>
                 </a>
+
                 <button
                     type="button"
-                    @click="imagemAmpliadaUrl = null"
+                    @click="fecharLightboxMensagem()"
                     class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
                     title="Fechar (Esc)"
                 >
                     <span class="material-symbols-outlined text-lg">close</span>
                 </button>
             </div>
+        </div>
+
+        <!-- Área central com imagem e setas -->
+        <div
+            x-ref="palcoLightboxFlutuante"
+            @click.stop="if ($event.target === $refs.palcoLightboxFlutuante) fecharLightboxMensagem()"
+            @wheel.prevent="aoWheelLightbox($event)"
+            @touchstart="aoTouchStartLightbox($event)"
+            @touchmove.prevent="aoTouchMoveLightbox($event)"
+            @touchend="aoTouchEndLightbox($event)"
+            class="relative my-auto flex h-[82vh] w-full items-center justify-center overflow-hidden touch-none"
+        >
+            <button
+                x-show="galeriaLightboxUrls.length > 1"
+                x-cloak
+                type="button"
+                :disabled="indiceLightboxAtual <= 0"
+                @click.stop="irParaImagemLightbox(-1)"
+                aria-label="Imagem anterior"
+                class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:left-4"
+            >
+                <span class="material-symbols-outlined text-2xl">chevron_left</span>
+            </button>
 
             <img
+                x-ref="imgLightboxFlutuante"
                 :src="imagemAmpliadaUrl"
                 alt="Imagem ampliada"
-                class="max-h-[82vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+                draggable="false"
+                :style="estiloImagemLightbox()"
+                @dblclick.prevent.stop="aoDuploCliqueLightbox($event)"
+                @mousedown.stop="aoMouseDownLightbox($event)"
+                @mousemove.window="aoMouseMoveLightbox($event)"
+                @mouseup.window="aoMouseUpLightbox()"
+                class="max-h-full max-w-full rounded-xl object-contain shadow-2xl will-change-transform"
+                :class="escalaLightbox > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'"
             >
+
+            <button
+                x-show="galeriaLightboxUrls.length > 1"
+                x-cloak
+                type="button"
+                :disabled="indiceLightboxAtual >= galeriaLightboxUrls.length - 1"
+                @click.stop="irParaImagemLightbox(1)"
+                aria-label="Próxima imagem"
+                class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:right-4"
+            >
+                <span class="material-symbols-outlined text-2xl">chevron_right</span>
+            </button>
         </div>
+
+        <p class="text-center text-[11px] text-white/60">
+            Scroll ou duplo clique para zoom · Pinça ou toque duplo no celular · Setas para navegar
+        </p>
     </div>
 </div>

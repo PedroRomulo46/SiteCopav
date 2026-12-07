@@ -681,79 +681,79 @@
         </main>
     </div>
     <div
-    id="lightbox-imagem-chat"
-    class="fixed inset-0 z-[120] hidden flex-col justify-between bg-black/90 p-4 backdrop-blur-xs select-none"
->
-    {{-- Barra superior --}}
-    <div class="relative z-10 flex items-center justify-between gap-3 text-white">
-        <span id="lightbox-contador" class="text-xs font-medium text-white/80"></span>
+        id="lightbox-imagem-chat"
+        class="fixed inset-0 z-[120] hidden flex-col justify-between bg-black/90 p-4 backdrop-blur-xs select-none"
+    >
+        {{-- Barra superior --}}
+        <div class="relative z-10 flex items-center justify-between gap-3 text-white">
+            <span id="lightbox-contador" class="text-xs font-medium text-white/80"></span>
 
-        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2">
+                <button
+                    id="lightbox-zoom-reset"
+                    type="button"
+                    class="hidden h-9 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25"
+                    title="Resetar zoom"
+                >
+                    100%
+                </button>
+
+                <a
+                    id="lightbox-abrir-aba"
+                    href="#"
+                    target="_blank"
+                    rel="noopener"
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                    title="Abrir em nova aba"
+                >
+                    <span class="material-symbols-outlined text-lg">open_in_new</span>
+                </a>
+
+                <button
+                    id="lightbox-fechar"
+                    type="button"
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                    title="Fechar (Esc)"
+                >
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
+        </div>
+
+        {{-- Área central com imagem e setas --}}
+        <div id="lightbox-palco" class="relative my-auto flex h-[82vh] w-full items-center justify-center overflow-hidden touch-none">
             <button
-                id="lightbox-zoom-reset"
+                id="lightbox-anterior"
                 type="button"
-                class="hidden h-9 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25"
-                title="Resetar zoom"
+                aria-label="Imagem anterior"
+                class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:left-4"
             >
-                100%
+                <span class="material-symbols-outlined text-2xl">chevron_left</span>
             </button>
 
-            <a
-                id="lightbox-abrir-aba"
-                href="#"
-                target="_blank"
-                rel="noopener"
-                class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-                title="Abrir em nova aba"
+            <img
+                id="lightbox-img"
+                src=""
+                alt="Imagem ampliada"
+                draggable="false"
+                class="max-h-full max-w-full rounded-xl object-contain shadow-2xl will-change-transform"
             >
-                <span class="material-symbols-outlined text-lg">open_in_new</span>
-            </a>
 
             <button
-                id="lightbox-fechar"
+                id="lightbox-proxima"
                 type="button"
-                class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-                title="Fechar (Esc)"
+                aria-label="Próxima imagem"
+                class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:right-4"
             >
-                <span class="material-symbols-outlined text-lg">close</span>
+                <span class="material-symbols-outlined text-2xl">chevron_right</span>
             </button>
         </div>
+
+        {{-- Dica inferior --}}
+        <p class="text-center text-[11px] text-white/60">
+            Scroll ou duplo clique para zoom · Pinça ou toque duplo no celular · Setas para navegar
+        </p>
     </div>
-
-    {{-- Área central com imagem e setas --}}
-    <div id="lightbox-palco" class="relative my-auto flex h-[82vh] w-full items-center justify-center overflow-hidden touch-none">
-        <button
-            id="lightbox-anterior"
-            type="button"
-            aria-label="Imagem anterior"
-            class="absolute left-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:left-4"
-        >
-            <span class="material-symbols-outlined text-2xl">chevron_left</span>
-        </button>
-
-        <img
-            id="lightbox-img"
-            src=""
-            alt="Imagem ampliada"
-            draggable="false"
-            class="max-h-full max-w-full rounded-xl object-contain shadow-2xl will-change-transform"
-        >
-
-        <button
-            id="lightbox-proxima"
-            type="button"
-            aria-label="Próxima imagem"
-            class="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/75 disabled:pointer-events-none disabled:opacity-25 sm:right-4"
-        >
-            <span class="material-symbols-outlined text-2xl">chevron_right</span>
-        </button>
-    </div>
-
-    {{-- Dica inferior --}}
-    <p class="text-center text-[11px] text-white/60">
-        Scroll ou duplo clique para zoom · Pinça ou toque duplo no celular · Setas para navegar
-    </p>
-</div>
 </div>
 @endsection
 

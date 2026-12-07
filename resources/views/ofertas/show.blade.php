@@ -442,8 +442,7 @@
                         </div>
                     </form>
                 @else
-                    <div class="rounded-lg bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left" 
-                    data-audio-desc="Visitar tela de compras feitas.">
+                    <div class="rounded-lg bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left" >
                         <div class="flex items-center gap-2.5 text-xs sm:text-sm text-sky-900 dark:text-sky-200">
                             <span class="material-symbols-outlined text-lg text-sky-600 dark:text-sky-400 leading-none shrink-0">verified</span>
                             <span>
@@ -452,6 +451,7 @@
                         </div>
                         <a
                             href="{{ route('negociacoes.compras') }}"
+                            data-audio-desc="Ver compras feitas"
                             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors whitespace-nowrap shrink-0"
                         >
                             <span class="material-symbols-outlined text-sm leading-none">shopping_bag</span>

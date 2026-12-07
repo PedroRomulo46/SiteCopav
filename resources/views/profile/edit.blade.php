@@ -13,7 +13,7 @@
 @endphp
 
 {{-- Breadcrumbs com setas garantidas via ícone --}}
-<nav class="flex items-center text-sm mb-6 text-gray-600 dark:text-gray-400" aria-label="Breadcrumb">
+<nav class="flex items-center text-sm mb-2 text-gray-600 dark:text-gray-400" aria-label="Breadcrumb">
     <ol class="inline-flex items-center space-x-2">
 
         {{-- Item 1: Início --}}
@@ -217,6 +217,7 @@
                 <button
                     type="button"
                     id="btnToggleDarkMode"
+                    data-audio-desc="Clique para alternar entre o modo claro e escuro"
                     onclick="alternarModoEscuro(event)"
                     class="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer transition-all duration-200 active:scale-95"
                 >

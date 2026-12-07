@@ -128,7 +128,7 @@
                             {{ $isFornecedor ? 'Minhas Ofertas' : 'Lotes da empresa' }}
 
                             <span id="indicador-novas-propostas"
-                                class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#D6A83D]/40 bg-[#FFF3CD] px-1 text-[10px] font-bold text-[#856404]"
+                                class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"
                                 style="{{ $totalNovasPropostas > 0 ? 'display: inline-flex;' : 'display: none;' }}"
                                 title="{{ $totalNovasPropostas }} {{ $totalNovasPropostas === 1 ? 'nova proposta' : 'novas propostas' }}">
 
@@ -149,7 +149,7 @@
                             Minhas Demandas
 
                             @if($minhasDemandas->count() > 0)
-                                <span class="ml-1 text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-full px-1.5 py-0.5">
+                                <span class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300">
                                     {{ $minhasDemandas->count() }}
                                 </span>
                             @endif
@@ -208,21 +208,23 @@
                                 <div class="flex items-center justify-end gap-2 w-full sm:w-auto sm:shrink-0">
                                     @if($quantidadeNovas > 0)
                                         <span
-                                            class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#D6A83D]/40 bg-[#FFF3CD] px-1 text-[10px] font-bold text-[#856404]"
+                                            class="contador-propostas-oferta inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"
                                             title="{{ $quantidadeNovas }} {{ $quantidadeNovas === 1 ? 'nova proposta' : 'novas propostas' }}">
                                             {{ $quantidadeNovas }}
                                         </span>
                                     @else
-                                        <span class="contador-propostas-oferta hidden min-w-6 h-6 px-1 rounded-full bg-amber-400 text-gray-900 text-xs font-extrabold items-center justify-center"></span>
+                                        <span class="contador-propostas-oferta hidden h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"></span>
                                     @endif
 
                                     <a href="{{ route('negociacoes.propostas', ['oferta' => $oferta->id]) }}"
-                                       class="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold px-3 py-2 rounded-md text-xs transition-colors whitespace-nowrap">
+                                        data-audio-desc="Veja negociações desta oferta"
+                                        class="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold px-3 py-2 rounded-md text-xs transition-colors whitespace-nowrap">
                                         Negociações
                                     </a>
 
                                     <a href="{{ route('ofertas.show', $oferta->id) }}"
-                                       class="btn-copav text-white px-3 py-2 rounded-md font-bold text-xs whitespace-nowrap transition-colors">
+                                        data-audio-desc="Veja os detalhes desta oferta"
+                                        class="btn-copav text-white px-3 py-2 rounded-md font-bold text-xs whitespace-nowrap transition-colors">
                                         Detalhes
                                     </a>
                                 </div>
@@ -517,6 +519,7 @@
             @endforelse
         </div>
     </section>
+</div>
 </div>
 
 @push('scripts')

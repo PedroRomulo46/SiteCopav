@@ -36,6 +36,7 @@
     @endphp
 
 @unless(View::hasSection('chat_layout'))
+
     {{-- Cabeçalho --}}
     <header
         x-data="{
@@ -169,20 +170,33 @@
                           Ver todos os resultados para "<span x-text="termo"></span>"
                       </a>
                   </template>
-              </div>
-          </div>
+                </div>
+            </div>
 
-            {{-- Botão Menu Hambúrguer --}}
-            <button
-                type="button"
-                @click="menuMobileAberto = !menuMobileAberto"
-                :aria-expanded="menuMobileAberto"
-                data-audio-menu="true"
-                data-audio-desc="Abre o menu de navegação."
-                class="lg:hidden p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none"
-            >
-                <span class="material-symbols-outlined text-2xl" x-text="menuMobileAberto ? 'close' : 'menu'">menu</span>
-            </button>
+        {{-- Ações Mobile no Topo (Áudio de Ajuda + Menu Hambúrguer) --}}
+            <div class="flex items-center gap-1 lg:hidden">
+                <button
+                    type="button"
+                    data-toggle-audio-ajuda
+                    data-audio-ignore="true"
+                    aria-label="Ativar ou desativar áudio de ajuda"
+                    title="Áudio de ajuda"
+                    class="flex h-10 w-10 items-center justify-center rounded-lg text-white transition-colors hover:bg-[#236350] focus:outline-none"
+                >
+                    <span class="material-symbols-outlined text-2xl">hearing</span>
+                </button>
+
+                <button
+                    type="button"
+                    @click="menuMobileAberto = !menuMobileAberto"
+                    :aria-expanded="menuMobileAberto"
+                    data-audio-menu="true"
+                    data-audio-desc="Abre o menu de navegação."
+                    class="p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none"
+                >
+                    <span class="material-symbols-outlined text-2xl" x-text="menuMobileAberto ? 'close' : 'menu'">menu</span>
+                </button>
+            </div>
         </div>
 
         {{-- Busca Mobile Inteligente (Live Search) --}}
@@ -573,17 +587,23 @@
     @if(View::hasSection('chat_layout'))
         overflow-hidden p-0
     @else
-        px-4 sm:px-6 lg:px-10 py-6
+        px-4 sm:px-6 lg:px-10 pt-6 pb-24 md:pb-6
     @endif">
         @yield('conteudo')
 </main>
+    @include('partials.acessibilidade-audio')
+
     @unless(View::hasSection('chat_layout'))
         @auth
             @include('partials.chat-flutuante')
         @endauth
+
+        @include('partials.rodape-mobile')
     @endunless
 
-    @include('partials.acessibilidade-audio')
+    @stack('scripts')
+  </body>
+</html>
 
     @stack('scripts')
   </body>

@@ -8,7 +8,7 @@
 
     $tituloPagina = $isAdmin
         ? 'Ofertas do Marketplace'
-        : ($isFornecedor ? 'Meus Lotes' : 'Ofertas Disponíveis');
+        : ($isFornecedor ? 'Minhas ofertas' : 'Ofertas Disponíveis');
 
     $subtituloPagina = $isAdmin
         ? 'Visualize e gerencie todas as ofertas cadastradas pelos fornecedores na plataforma'
@@ -61,6 +61,7 @@
         @if($isFornecedor)
             <a
                 href="{{ route('ofertas.create') }}"
+                data-audio-desc="Clique para cadastrar uma oferta"
                 class="btn-copav inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-white transition-colors shadow-sm shrink-0 text-sm font-semibold self-start sm:self-auto">
                 <span class="material-symbols-outlined text-xl leading-none">
                     add
