@@ -37,321 +37,36 @@
 @php
     $usuarioLogado = auth()->user();
 
-    $isAdmin = auth()->check() && $usuarioLogado->isAdmin();
-    $jaTemCadastroFornecedor = auth()->check() && ($usuarioLogado->isFornecedor() || $usuarioLogado->fornecedor !== null);
-    $isFornecedor = auth()->check() && $jaTemCadastroFornecedor;
-    $isCliente = auth()->check() && ! $isFornecedor && ! $isAdmin && $usuarioLogado->isCliente();
+    $ehAdmin = auth()->check() && (bool) ($isAdminLayout ?? $isAdmin ?? $usuarioLogado->isAdmin());
+    $jaTemCadastroFornecedor = auth()->check() && (
+        (bool) ($isFornecedorLayout ?? $isFornecedor ?? false)
+        || $usuarioLogado->isFornecedor()
+        || $usuarioLogado->fornecedor !== null
+    );
+    $ehFornecedor = auth()->check() && $jaTemCadastroFornecedor;
+    $ehCliente = auth()->check() && ! $ehFornecedor && ! $ehAdmin && $usuarioLogado->isCliente();
 
-    $hasGestaoPanel = $isFornecedor || $isAdmin;
+    $temPainelGestao = $ehFornecedor || $ehAdmin;
 
     $listaOfertas = $ofertas ?? collect();
     $listaDemandas = $demandas ?? collect();
     $minhasDemandas = $usuarioLogado
         ? $listaDemandas->filter(fn ($demanda) => (int) ($demanda->cliente_id ?? 0) === (int) $usuarioLogado->id)->values()
         : collect();
-    $listaProdutos = $produtos ?? collect();
+    $listaProdutos = $produtos ?? $listaOfertas;
     $totalNovasPropostas = $novasPropostas ?? 0;
 @endphp
 
 <div
     x-data="{
-        abaAtiva: '{{ $hasGestaoPanel ? 'lotes' : 'demandas' }}',
+        abaAtiva: 'demandas',
         ordenarPor: 'recentes'
     }"
-    class="container-home w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-5 space-y-7 min-h-screen">
-
-    {{-- Painel de gestão --}}
+    class="container-home w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-5"
+>
     @auth
-        @if($hasGestaoPanel)
-            <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-6 rounded-2xl shadow-md">
-
-                {{-- Cabeçalho do painel --}}
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-emerald-800 dark:border-[#1e293b]">
-                    <div>
-                        @if($isFornecedor)
-                            <h1 class="text-lg sm:text-2xl font-bold mt-1">
-                                Gestão de Ofertas
-                            </h1>
-
-                            <p class="text-sm text-emerald-50 dark:text-slate-300 mt-1">
-                                Gerencie suas ofertas, acompanhe propostas e encontre oportunidades.
-                            </p>
-                        @elseif($isAdmin)
-                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-50 dark:text-emerald-300">
-                                Painel administrativo
-                            </span>
-
-                            <h1 class="text-xl sm:text-2xl font-extrabold mt-1">
-                                Gestão do marketplace
-                            </h1>
-
-                            <p class="text-xs sm:text-sm text-emerald-50 dark:text-slate-300 mt-1">
-                                Acompanhe as demandas e oportunidades do marketplace.
-                            </p>
-                        @endif
-                    </div>
-
-                    @if($isFornecedor)
-                        <div class="flex flex-wrap items-center gap-2">
-                            <a href="{{ route('ofertas.create') }}"
-                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
-                               data-audio-desc="Abre o menu para cadastrar uma nova oferta no site.">
-                               <span class="material-symbols-outlined text-lg">add</span>
-                                Nova Oferta
-                            </a>
-
-                            <a href="{{ route('produtos.index') }}"
-                               class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors"
-                               data-audio-desc="Mostra seus produtos, necessários para cadastrar uma oferta.">
-                                <span class="material-symbols-outlined text-lg">inventory_2</span>
-                                Meus Produtos
-                            </a>
-                        </div>
-                    @endif
-                </div>
-
-                <div class="bg-white dark:bg-[#111827] border border-transparent dark:border-[#273449] rounded-xl p-3 sm:p-4 text-gray-800 dark:text-gray-100 shadow-inner">
-
-                    {{-- Abas do painel --}}
-                    <div role="tablist"
-                         aria-label="Painel de gestão"
-                         class="flex flex-wrap items-center gap-4 sm:gap-6 border-b border-gray-200 dark:border-[#273449] pb-3 mb-3 text-sm font-bold">
-
-                        <button type="button"
-                            data-audio-desc="Clique para ir para a aba que mostra suas ofertas."
-                            role="tab"
-                            @click="abaAtiva = 'lotes'"
-                            :aria-selected="abaAtiva === 'lotes'"
-                            :class="abaAtiva === 'lotes' ? 'text-[#236350] dark:text-emerald-400 border-b-2 border-[#236350] dark:border-emerald-400' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'"
-                            class="relative pb-2 transition-colors">
-
-                            {{ $isFornecedor ? 'Minhas Ofertas' : 'Lotes da empresa' }}
-
-                            <span id="indicador-novas-propostas"
-                                class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"
-                                style="{{ $totalNovasPropostas > 0 ? 'display: inline-flex;' : 'display: none;' }}"
-                                title="{{ $totalNovasPropostas }} {{ $totalNovasPropostas === 1 ? 'nova proposta' : 'novas propostas' }}">
-
-                                <span id="contador-novas-propostas">
-                                    {{ $totalNovasPropostas }}
-                                </span>
-                            </span>
-                        </button>
-
-                        <button type="button"
-                            data-audio-desc="Clique para ir para a aba que mostra suas demandas."
-                            role="tab"
-                            @click="abaAtiva = 'demandas'"
-                            :aria-selected="abaAtiva === 'demandas'"
-                            :class="abaAtiva === 'demandas' ? 'text-[#236350] dark:text-emerald-400 border-b-2 border-[#236350] dark:border-emerald-400' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'"
-                            class="pb-2 transition-colors">
-
-                            Minhas Demandas
-
-                            @if($minhasDemandas->count() > 0)
-                                <span class="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300">
-                                    {{ $minhasDemandas->count() }}
-                                </span>
-                            @endif
-                        </button>
-                    </div>
-
-                    {{-- Aba de ofertas --}}
-                    <div
-                    x-show="abaAtiva === 'lotes'"
-                    x-cloak class="space-y-2">
-
-                        @forelse($listaOfertas->take(3) as $oferta)
-                            @php
-                                $quantidadeNovas = isset($ofertasComNovasPropostas)
-                                    ? (int) $ofertasComNovasPropostas->get($oferta->id, 0)
-                                    : 0;
-
-                                $imagemProduto = $oferta->produto->imagem ?? null;
-                            @endphp
-
-                            <article
-                                class="card-oferta-fornecedor relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-2 sm:p-3 rounded-xl border border-gray-200 dark:border-[#273449] bg-white dark:bg-[#161f30] hover:bg-gray-50 dark:hover:bg-[#1c273b] transition-colors"
-                                data-oferta-id="{{ $oferta->id }}"
-                                data-novas-propostas="{{ $quantidadeNovas }}">
-
-                                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:mr-auto">
-
-                                    <img
-                                        class="w-20 h-20 sm:w-16 sm:h-16 object-cover rounded-lg shrink-0 bg-gray-100 dark:bg-slate-800"
-                                        src="{{ $imagemProduto ? (str_contains($imagemProduto, 'assets/') ? asset($imagemProduto) : asset('storage/' . ltrim(str_replace('public/', '', $imagemProduto), '/'))) : asset('assets/milho.png') }}"
-                                        alt="{{ $oferta->produto->nome ?? 'Produto' }}"
-                                        onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';">
-
-                                    <div class="min-w-0 flex-1">
-                                        <h2 class="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base truncate">
-                                            {{ $oferta->produto->nome ?? 'Produto sem nome' }}
-                                        </h2>
-
-                                        <p class="text-xs text-gray-700 dark:text-gray-300 mt-0.5">
-                                            Unidade:
-                                            <strong class="text-gray-900 dark:text-white">
-                                                {{ number_format($oferta->quantidade, 2, ',', '.') }}
-                                                {{ $oferta->unidade }}
-                                            </strong>
-                                        </p>
-
-                                        <p class="text-[11px] text-gray-700 dark:text-gray-400 mt-0.5">
-                                            Validade:
-                                            <strong class="text-gray-900 dark:text-gray-200">
-                                                {{ $oferta->data_validade ? \Carbon\Carbon::parse($oferta->data_validade)->format('d/m/Y') : 'Sem prazo definido' }}
-                                            </strong>
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-end gap-2 w-full sm:w-auto sm:shrink-0">
-                                    @if($quantidadeNovas > 0)
-                                        <span
-                                            class="contador-propostas-oferta inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"
-                                            title="{{ $quantidadeNovas }} {{ $quantidadeNovas === 1 ? 'nova proposta' : 'novas propostas' }}">
-                                            {{ $quantidadeNovas }}
-                                        </span>
-                                    @else
-                                        <span class="contador-propostas-oferta hidden h-5 min-w-5 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300"></span>
-                                    @endif
-
-                                    <a href="{{ route('negociacoes.propostas', ['oferta' => $oferta->id]) }}"
-                                        data-audio-desc="Veja negociações desta oferta"
-                                        class="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold px-3 py-2 rounded-md text-xs transition-colors whitespace-nowrap">
-                                        Negociações
-                                    </a>
-
-                                    <a href="{{ route('ofertas.show', $oferta->id) }}"
-                                        data-audio-desc="Veja os detalhes desta oferta"
-                                        class="btn-copav text-white px-3 py-2 rounded-md font-bold text-xs whitespace-nowrap transition-colors">
-                                        Detalhes
-                                    </a>
-                                </div>
-                            </article>
-                        @empty
-                            <p class="text-sm text-gray-400 dark:text-gray-500 text-center py-6">
-                                {{ $isFornecedor ? 'Você ainda não possui ofertas cadastradas.' : 'Nenhum lote da empresa foi encontrado.' }}
-                            </p>
-                        @endforelse
-
-                        @if($listaOfertas->count() > 3)
-                            <div class="pt-2 text-center">
-                                <a href="{{ route('ofertas.index') }}"
-                                   class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-lg transition-colors">
-                                    Ver todas as ofertas
-                                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
-                                </a>
-                            </div>
-                        @endif
-                    </div>
-
-                    {{-- Aba de demandas --}}
-                    <div x-show="abaAtiva === 'demandas'"
-                        x-cloak
-                        class="space-y-2">
-
-                        @forelse($minhasDemandas->take(3) as $demanda)
-                            @php
-                                $imagemDemanda = $demanda->imagem ?? null;
-                            @endphp
-
-                            <article
-                                class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-2 sm:p-3 rounded-xl border border-gray-200 dark:border-[#273449] bg-white dark:bg-[#161f30] hover:bg-gray-50 dark:hover:bg-[#1c273b] transition-colors">
-
-                                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:mr-auto">
-                                    <img
-                                        class="w-20 h-20 sm:w-16 sm:h-16 object-cover rounded-lg shrink-0 bg-gray-100 dark:bg-slate-800"
-                                        src="{{ $imagemDemanda
-                                            ? (str_contains($imagemDemanda, 'assets/')
-                                                ? asset($imagemDemanda)
-                                                : asset('storage/' . ltrim(str_replace('public/', '', $imagemDemanda), '/')))
-                                            : asset('assets/milho.png') }}"
-                                        alt="{{ $demanda->nome_produto ?? 'Demanda' }}"
-                                        onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';">
-
-                                    <div class="min-w-0 flex-1">
-                                        <h2 class="font-extrabold text-gray-800 dark:text-gray-100 text-sm sm:text-base truncate">
-                                            {{ $demanda->nome_produto ?? 'Produto solicitado' }}
-                                        </h2>
-
-                                        @if($demanda->descricao)
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">
-                                                {{ $demanda->descricao }}
-                                            </p>
-                                        @endif
-
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                            <p>
-                                                Quantidade:
-                                                <strong class="text-gray-700 dark:text-gray-200">
-                                                    {{ number_format($demanda->quantidade, 2, ',', '.') }}
-                                                    {{ $demanda->unidade }}
-                                                </strong>
-                                            </p>
-
-                                            @if($demanda->valor_maximo !== null)
-                                                <p>
-                                                    Valor máximo:
-                                                    <strong class="text-gray-700 dark:text-gray-200">
-                                                        R$ {{ number_format($demanda->valor_maximo, 2, ',', '.') }}
-                                                    </strong>
-                                                </p>
-                                            @endif
-
-                                            @if($demanda->localizacao)
-                                                <p>
-                                                    Local:
-                                                    <strong class="text-gray-700 dark:text-gray-200">
-                                                        {{ $demanda->localizacao }}
-                                                    </strong>
-                                                </p>
-                                            @endif
-
-                                            @if($demanda->data_limite)
-                                                <p>
-                                                    Prazo:
-                                                    <strong class="text-gray-700 dark:text-gray-200">
-                                                        {{ \Carbon\Carbon::parse($demanda->data_limite)->format('d/m/Y') }}
-                                                    </strong>
-                                                </p>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-end gap-2 w-full sm:w-auto sm:shrink-0">
-                                    <span class="inline-flex items-center justify-center min-w-fit px-2 h-6 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-transparent dark:border-emerald-800/50 text-[10px] font-extrabold uppercase">
-                                        {{ ucfirst($demanda->status ?? 'aberta') }}
-                                    </span>
-
-                                    <a href="{{ route('demandas.show', $demanda->id) }}"
-                                       class="btn-copav text-white px-3 py-2 rounded-md font-bold text-xs whitespace-nowrap transition-colors">
-                                        Ver demanda
-                                    </a>
-                                </div>
-                            </article>
-                        @empty
-                            <p class="text-sm text-gray-400 dark:text-gray-500 text-center py-6">
-                                Você ainda não cadastrou nenhuma demanda.
-                            </p>
-                        @endforelse
-
-                        @if($minhasDemandas->count() > 3)
-                            <div class="pt-2 text-center">
-                                <a href="{{ route('demandas.index') }}"
-                                   class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-[#236350] dark:text-emerald-400 rounded-lg transition-colors">
-                                    Ver todas as minhas demandas
-                                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
-                                </a>
-                            </div>
-                        @endif
-                    </div>
-
-                </div>
-            </section>
-
-        @elseif($isCliente)
+        {{-- A Gestão de Ofertas fica na aba Ofertas; na Home só aparece o card de virar fornecedor quando for cliente --}}
+        @if($ehCliente && !$ehFornecedor && !$ehAdmin)
             <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-row items-center justify-between gap-3">
                 <div>
                     <h2 class="font-bold text-base">
@@ -364,12 +79,14 @@
                 </div>
 
                 <a href="{{ route('fornecedores.create') }}"
-                   class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold shrink-0">
+                class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold shrink-0">
                     Virar fornecedor
                 </a>
             </section>
         @endif
     @endauth
+
+    {{-- Vitrine de produtos / lotes logo em seguida, sem espaço vazio --}}
 
     {{-- Mensagem para visitantes --}}
     @guest

@@ -173,19 +173,8 @@
                 </div>
             </div>
 
-        {{-- Ações Mobile no Topo (Áudio de Ajuda + Menu Hambúrguer) --}}
+        {{-- Menu Hambúrguer --}}
             <div class="flex items-center gap-1 lg:hidden">
-                <button
-                    type="button"
-                    data-toggle-audio-ajuda
-                    data-audio-ignore="true"
-                    aria-label="Ativar ou desativar áudio de ajuda"
-                    title="Áudio de ajuda"
-                    class="flex h-10 w-10 items-center justify-center rounded-lg text-white transition-colors hover:bg-[#236350] focus:outline-none"
-                >
-                    <span class="material-symbols-outlined text-2xl">hearing</span>
-                </button>
-
                 <button
                     type="button"
                     @click="menuMobileAberto = !menuMobileAberto"

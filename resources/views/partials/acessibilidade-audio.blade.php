@@ -1,40 +1,38 @@
-<div class="fixed bottom-5 left-5 z-50 hidden md:block">
+<div
+    id="container-acessibilidade-audio"
+    class="fixed right-2 bottom-28 z-50 touch-none select-none"
+>
     <button
         type="button"
         id="btn-acessibilidade-audio"
         data-toggle-audio-ajuda
         aria-pressed="false"
         aria-label="Ativar modo de áudio explicativo dos botões"
-        title="Ativar ou desativar explicação por áudio ao clicar nos botões"
+        title="Clique para ativar ou desativar o áudio de ajuda (arraste para mover)"
         data-audio-ignore="true"
-        class="group flex items-center gap-2.5 px-4 py-3 rounded-full shadow-lg border border-gray-200 dark:border-[#273449] bg-white dark:bg-[#111827] text-gray-800 dark:text-gray-100 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+        class="group flex h-12 w-12 items-center justify-center rounded-full shadow-lg border border-sky-700 dark:border-sky-400 bg-sky-600 dark:bg-sky-500 text-white hover:bg-sky-700 dark:hover:bg-sky-400 hover:shadow-xl transition-all duration-200 cursor-pointer touch-none"
     >
         <span
             id="icone-acessibilidade-audio"
-            class="material-symbols-outlined text-xl text-[#236350] dark:text-emerald-400 leading-none"
+            class="material-symbols-outlined text-2xl text-white leading-none"
         >
-            hearing
-        </span>
-        <span
-            id="texto-acessibilidade-audio"
-            class="text-xs sm:text-sm font-semibold whitespace-nowrap"
-        >
-            Áudio de ajuda
+            accessibility_new
         </span>
     </button>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const container = document.getElementById('container-acessibilidade-audio');
     const botoesToggle = Array.from(
         document.querySelectorAll('#btn-acessibilidade-audio, [data-toggle-audio-ajuda]')
     );
     const btnToggle = document.getElementById('btn-acessibilidade-audio');
-    const textoToggle = document.getElementById('texto-acessibilidade-audio');
     const iconeToggle = document.getElementById('icone-acessibilidade-audio');
 
-    if (botoesToggle.length === 0) return;
+    if (!container || botoesToggle.length === 0) return;
 
+    const STORAGE_KEY = 'copav_posicao_audio_v1';
     const suportaVoz = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
     let modoAudioAtivo = false;
     let ultimoElementoDestacado = null;
@@ -53,7 +51,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (ptVoices.length === 0) return null;
 
         const preferida = ptVoices.find(v => (v.name || '').toLowerCase().includes('daniel'));
-
         return preferida || ptVoices[0];
     }
 
@@ -98,36 +95,25 @@ document.addEventListener('DOMContentLoaded', function () {
     function atualizarEstadoBotao() {
         botoesToggle.forEach(botao => {
             botao.setAttribute('aria-pressed', modoAudioAtivo ? 'true' : 'false');
-            botao.classList.toggle('bg-[#236350]', modoAudioAtivo);
-            botao.classList.toggle('ring-2', modoAudioAtivo);
-            botao.classList.toggle('ring-amber-300', modoAudioAtivo);
 
             const iconeExtra = botao.querySelector('.material-symbols-outlined');
             if (iconeExtra && botao !== btnToggle) {
-                iconeExtra.textContent = modoAudioAtivo ? 'volume_up' : 'hearing';
+                iconeExtra.textContent = modoAudioAtivo ? 'volume_up' : 'accessibility_new';
             }
         });
 
         if (btnToggle) {
-            if (textoToggle) {
-                textoToggle.textContent = modoAudioAtivo
-                    ? 'Áudio ativo (clique para sair)'
-                    : 'Áudio de ajuda';
-            }
-
             if (iconeToggle) {
-                iconeToggle.textContent = modoAudioAtivo ? 'volume_up' : 'hearing';
-                iconeToggle.classList.toggle('text-white', modoAudioAtivo);
-                iconeToggle.classList.toggle('text-[#236350]', !modoAudioAtivo);
-                iconeToggle.classList.toggle('dark:text-emerald-400', !modoAudioAtivo);
+                iconeToggle.textContent = modoAudioAtivo ? 'volume_up' : 'accessibility_new';
+                iconeToggle.classList.add('text-white');
             }
 
             if (modoAudioAtivo) {
-                btnToggle.classList.remove('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
-                btnToggle.classList.add('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
+                btnToggle.classList.add('ring-4', 'ring-sky-300/70', 'bg-sky-700', 'dark:bg-sky-600');
+                btnToggle.classList.remove('bg-sky-600', 'dark:bg-sky-500');
             } else {
-                btnToggle.classList.add('bg-white', 'dark:bg-[#111827]', 'text-gray-800', 'dark:text-gray-100');
-                btnToggle.classList.remove('bg-[#236350]', 'text-white', 'ring-4', 'ring-emerald-500/30');
+                btnToggle.classList.add('bg-sky-600', 'dark:bg-sky-500');
+                btnToggle.classList.remove('ring-4', 'ring-sky-300/70', 'bg-sky-700', 'dark:bg-sky-600');
             }
         }
 
@@ -148,10 +134,194 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // --- Lógica de arrastar + encaixe magnético nas laterais ---
+    function obterLimitesVerticais(alturaElemento) {
+        const isMobile = window.innerWidth < 768;
+        const margemTopo = 16;
+        const margemBaixo = isMobile ? 84 : 20;
+        const minY = margemTopo;
+        const maxY = Math.max(minY, window.innerHeight - alturaElemento - margemBaixo);
+        return { minY, maxY };
+    }
+
+    function posicionarAbsoluto(left, top, animar = false) {
+        const rect = container.getBoundingClientRect();
+        const largura = rect.width || container.offsetWidth || 48;
+        const altura = rect.height || container.offsetHeight || 48;
+        const { minY, maxY } = obterLimitesVerticais(altura);
+
+        const margemLateral = 8;
+        const maxX = Math.max(margemLateral, window.innerWidth - largura - margemLateral);
+
+        const finalX = Math.min(Math.max(left, margemLateral), maxX);
+        const finalY = Math.min(Math.max(top, minY), maxY);
+
+        container.style.right = 'auto';
+        container.style.bottom = 'auto';
+        container.style.transition = animar
+            ? 'left 220ms cubic-bezier(0.22, 1, 0.36, 1), top 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+            : 'none';
+        container.style.left = `${finalX}px`;
+        container.style.top = `${finalY}px`;
+    }
+
+    function encaixarNaBordaMaisProxima(topAtual, salvar = true) {
+        const rect = container.getBoundingClientRect();
+        const largura = rect.width || container.offsetWidth || 48;
+        const altura = rect.height || container.offsetHeight || 48;
+        const centroX = rect.left + largura / 2;
+        const encaixaEsquerda = centroX < window.innerWidth / 2;
+
+        const margemLateral = 8;
+        const alvoX = encaixaEsquerda
+            ? margemLateral
+            : window.innerWidth - largura - margemLateral;
+
+        posicionarAbsoluto(alvoX, topAtual, true);
+
+        if (salvar) {
+            const { minY, maxY } = obterLimitesVerticais(altura);
+            const yNormalizado = Math.min(Math.max(topAtual, minY), maxY);
+            const proporcaoY = maxY > minY ? (yNormalizado - minY) / (maxY - minY) : 0.7;
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    lado: encaixaEsquerda ? 'esquerda' : 'direita',
+                    proporcaoY
+                }));
+            } catch (e) {}
+        }
+    }
+
+    function restaurarPosicaoSalva() {
+        try {
+            const salva = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+            if (!salva || !salva.lado) return;
+
+            requestAnimationFrame(() => {
+                const rect = container.getBoundingClientRect();
+                const largura = rect.width || container.offsetWidth || 48;
+                const altura = rect.height || container.offsetHeight || 48;
+                const { minY, maxY } = obterLimitesVerticais(altura);
+                const y = minY + (maxY - minY) * Math.min(Math.max(Number(salva.proporcaoY ?? 0.7), 0), 1);
+                const x = salva.lado === 'esquerda'
+                    ? 8
+                    : window.innerWidth - largura - 8;
+
+                posicionarAbsoluto(x, y, false);
+            });
+        } catch (e) {}
+    }
+
+    restaurarPosicaoSalva();
+
+    window.addEventListener('resize', () => {
+        const rect = container.getBoundingClientRect();
+        if (!rect.width) return;
+        encaixarNaBordaMaisProxima(rect.top, false);
+    });
+
+    let arrastando = false;
+    let moveuSuficiente = false;
+    let capturaAtiva = false;
+    let offsetX = 0;
+    let offsetY = 0;
+    let inicioX = 0;
+    let inicioY = 0;
+    let ignoraProximoClick = false;
+
+    container.addEventListener('pointerdown', function (event) {
+        if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
+
+        const rect = container.getBoundingClientRect();
+        arrastando = true;
+        moveuSuficiente = false;
+        capturaAtiva = false;
+        inicioX = event.clientX;
+        inicioY = event.clientY;
+        offsetX = event.clientX - rect.left;
+        offsetY = event.clientY - rect.top;
+
+        container.style.transition = 'none';
+    });
+
+    document.addEventListener('pointermove', function (event) {
+        if (!arrastando) return;
+
+        const dx = event.clientX - inicioX;
+        const dy = event.clientY - inicioY;
+
+        if (!moveuSuficiente && Math.hypot(dx, dy) > 8) {
+            moveuSuficiente = true;
+            if (!capturaAtiva && container.setPointerCapture) {
+                try {
+                    container.setPointerCapture(event.pointerId);
+                    capturaAtiva = true;
+                } catch (e) {}
+            }
+            if (btnToggle) {
+                btnToggle.classList.add('cursor-grabbing');
+                btnToggle.classList.remove('cursor-pointer');
+            }
+        }
+
+        if (moveuSuficiente) {
+            if (event.cancelable) event.preventDefault();
+            posicionarAbsoluto(event.clientX - offsetX, event.clientY - offsetY, false);
+        }
+    }, { passive: false });
+
+    document.addEventListener('touchmove', function (event) {
+        if (arrastando && moveuSuficiente && event.cancelable) {
+            event.preventDefault();
+        }
+    }, { passive: false });
+
+    function finalizarArraste(event) {
+        if (!arrastando) return;
+        arrastando = false;
+
+        if (capturaAtiva && container.releasePointerCapture) {
+            try {
+                container.releasePointerCapture(event.pointerId);
+            } catch (e) {}
+            capturaAtiva = false;
+        }
+
+        if (btnToggle) {
+            btnToggle.classList.remove('cursor-grabbing');
+            btnToggle.classList.add('cursor-pointer');
+        }
+
+        if (moveuSuficiente) {
+            ignoraProximoClick = true;
+            const rect = container.getBoundingClientRect();
+            encaixarNaBordaMaisProxima(rect.top, true);
+            setTimeout(() => {
+                ignoraProximoClick = false;
+            }, 80);
+        } else {
+            ignoraProximoClick = true;
+            alternarModoAudio();
+            setTimeout(() => {
+                ignoraProximoClick = false;
+            }, 80);
+        }
+    }
+
+    document.addEventListener('pointerup', finalizarArraste);
+    document.addEventListener('pointercancel', finalizarArraste);
+
     botoesToggle.forEach(botao => {
         botao.addEventListener('click', function (event) {
             event.preventDefault();
             event.stopPropagation();
+
+            if (ignoraProximoClick) {
+                ignoraProximoClick = false;
+                return;
+            }
+
             alternarModoAudio();
         });
     });

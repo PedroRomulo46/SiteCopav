@@ -6,48 +6,131 @@
     $segundoItem = auth()->check()
         ? (($isFornecedorLayout || $isAdminLayout)
             ? ['rota' => 'ofertas.index', 'padrao' => 'ofertas.*', 'icone' => 'inventory_2', 'rotulo' => 'Ofertas']
-            : ['rota' => 'negociacoes.compras', 'padrao' => 'negociacoes.*', 'icone' => 'shopping_bag', 'rotulo' => 'Compras'])
+            : ['rota' => 'categorias.index', 'padrao' => 'categorias.*', 'icone' => 'category', 'rotulo' => 'Categorias'])
         : ['rota' => 'categorias.index', 'padrao' => 'categorias.*', 'icone' => 'category', 'rotulo' => 'Categorias'];
 
     $terceiroItem = auth()->check()
         ? ['rota' => 'chat', 'padrao' => 'chat*', 'icone' => 'chat', 'rotulo' => 'Chat', 'badge' => 'badge-chat-rodape']
         : ['rota' => 'buscar', 'padrao' => 'buscar', 'icone' => 'search', 'rotulo' => 'Explorar'];
 
-    $quartoItem = auth()->check()
+    $quintoItem = auth()->check()
         ? ['rota' => 'profile.show', 'padrao' => 'profile.*', 'icone' => 'person', 'rotulo' => 'Perfil']
         : ['rota' => 'register', 'padrao' => 'register', 'icone' => 'person_add', 'rotulo' => 'Conta'];
 
-    $itensRodape = [
-        ['rota' => 'home', 'padrao' => 'home', 'icone' => 'storefront', 'rotulo' => 'Início'],
-        $segundoItem,
-        $terceiroItem,
-        $quartoItem,
-    ];
+    $negociacoesAtivo = request()->routeIs('negociacoes.*') || request()->routeIs('vendas.*') || request()->routeIs('compras.*');
 @endphp
 
 <nav
+    x-data="{ menuNegociacoesAberto: false }"
+    @keydown.escape.window="menuNegociacoesAberto = false"
     aria-label="Navegação rápida mobile"
-    class="rodape-safe-area fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#236350] bg-white/95 px-2 pt-1 backdrop-blur-md transition-colors dark:border-emerald-600 dark:bg-slate-900/95 tema-escuro:border-emerald-600 tema-escuro:bg-slate-900/95 md:hidden"
+    class="rodape-safe-area fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#236350] bg-white/95 px-1.5 pt-1 backdrop-blur-md transition-colors dark:border-emerald-600 dark:bg-slate-900/95 tema-escuro:border-emerald-600 tema-escuro:bg-slate-900/95 md:hidden"
 >
-    <div class="grid grid-cols-4 items-center text-center">
-        @foreach($itensRodape as $item)
-            @php $ativo = request()->routeIs($item['padrao']); @endphp
-
+    {{-- Menu suspenso de Compras e Vendas --}}
+    @auth
+        <div
+            x-show="menuNegociacoesAberto"
+            x-transition.opacity.duration.150ms
+            @click.outside="menuNegociacoesAberto = false"
+            data-audio-ignore="true"
+            class="absolute bottom-full right-3 mb-2.5 w-52 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-800 tema-escuro:border-slate-700 tema-escuro:bg-slate-800"
+            style="display: none;"
+        >
             <a
-                href="{{ route($item['rota']) }}"
-                @if($ativo) aria-current="page" @endif
-                class="{{ $classeBaseLink }} {{ $ativo ? $itemAtivo : $itemInativo }}"
+                href="{{ route('negociacoes.compras') }}"
+                @click="menuNegociacoesAberto = false"
+                class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-emerald-50 hover:text-[#236350] dark:text-slate-200 dark:hover:bg-slate-700/80 dark:hover:text-emerald-400"
             >
-                <span class="material-symbols-outlined text-xl" aria-hidden="true">{{ $item['icone'] }}</span>
-                <span>{{ $item['rotulo'] }}</span>
-
-                @if(!empty($item['badge']))
-                    <span
-                        id="{{ $item['badge'] }}"
-                        class="hidden absolute top-1 right-4 h-4 min-w-4 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300 tema-escuro:border-emerald-700/60 tema-escuro:bg-emerald-950 tema-escuro:text-emerald-300"
-                    ></span>
-                @endif
+                <span class="material-symbols-outlined text-lg text-[#236350] dark:text-emerald-400" aria-hidden="true">shopping_bag</span>
+                <span>Minhas Compras</span>
             </a>
-        @endforeach
+
+            @if($isFornecedorLayout || $isAdminLayout)
+                <a
+                    href="{{ \Illuminate\Support\Facades\Route::has('negociacoes.vendas') ? route('negociacoes.vendas') : route('ofertas.index') }}"
+                    @click="menuNegociacoesAberto = false"
+                    class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-emerald-50 hover:text-[#236350] dark:text-slate-200 dark:hover:bg-slate-700/80 dark:hover:text-emerald-400"
+                >
+                    <span class="material-symbols-outlined text-lg text-[#236350] dark:text-emerald-400" aria-hidden="true">point_of_sale</span>
+                    <span>Minhas Vendas</span>
+                </a>
+            @endif
+        </div>
+    @endauth
+
+    <div class="grid grid-cols-5 items-center text-center">
+        {{-- 1. Início --}}
+        @php $ativoInicio = request()->routeIs('home'); @endphp
+        <a
+            href="{{ route('home') }}"
+            @if($ativoInicio) aria-current="page" @endif
+            class="{{ $classeBaseLink }} {{ $ativoInicio ? $itemAtivo : $itemInativo }}"
+        >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">storefront</span>
+            <span>Início</span>
+        </a>
+
+        {{-- 2. Ofertas / Categorias --}}
+        @php $ativoSegundo = request()->routeIs($segundoItem['padrao']); @endphp
+        <a
+            href="{{ route($segundoItem['rota']) }}"
+            @if($ativoSegundo) aria-current="page" @endif
+            class="{{ $classeBaseLink }} {{ $ativoSegundo ? $itemAtivo : $itemInativo }}"
+        >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">{{ $segundoItem['icone'] }}</span>
+            <span>{{ $segundoItem['rotulo'] }}</span>
+        </a>
+
+        {{-- 3. Chat / Explorar --}}
+        @php $ativoTerceiro = request()->routeIs($terceiroItem['padrao']); @endphp
+        <a
+            href="{{ route($terceiroItem['rota']) }}"
+            @if($ativoTerceiro) aria-current="page" @endif
+            class="{{ $classeBaseLink }} {{ $ativoTerceiro ? $itemAtivo : $itemInativo }}"
+        >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">{{ $terceiroItem['icone'] }}</span>
+            <span>{{ $terceiroItem['rotulo'] }}</span>
+
+            @if(!empty($terceiroItem['badge']))
+                <span
+                    id="{{ $terceiroItem['badge'] }}"
+                    class="hidden absolute top-1 right-3 h-4 min-w-4 items-center justify-center rounded-full border border-[#236350]/20 bg-[#E5EFEA] px-1 text-[10px] font-bold text-[#1B4D3E] dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300 tema-escuro:border-emerald-700/60 tema-escuro:bg-emerald-950 tema-escuro:text-emerald-300"
+                ></span>
+            @endif
+        </a>
+
+        {{-- 4. Menu Compras e Vendas --}}
+        @auth
+            <button
+                type="button"
+                @click.stop="menuNegociacoesAberto = !menuNegociacoesAberto"
+                :aria-expanded="menuNegociacoesAberto"
+                aria-label="Abrir menu de compras e vendas"
+                data-audio-desc="Abre o menu de compras e vendas."
+                class="{{ $classeBaseLink }} {{ ($negociacoesAtivo) ? $itemAtivo : $itemInativo }} cursor-pointer"
+            >
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">receipt_long</span>
+                <span>Pedidos</span>
+            </button>
+        @else
+            <a
+                href="{{ route('login') }}"
+                class="{{ $classeBaseLink }} {{ request()->routeIs('login') ? $itemAtivo : $itemInativo }}"
+            >
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">login</span>
+                <span>Entrar</span>
+            </a>
+        @endauth
+
+        {{-- 5. Perfil / Conta --}}
+        @php $ativoQuinto = request()->routeIs($quintoItem['padrao']); @endphp
+        <a
+            href="{{ route($quintoItem['rota']) }}"
+            @if($ativoQuinto) aria-current="page" @endif
+            class="{{ $classeBaseLink }} {{ $ativoQuinto ? $itemAtivo : $itemInativo }}"
+        >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">{{ $quintoItem['icone'] }}</span>
+            <span>{{ $quintoItem['rotulo'] }}</span>
+        </a>
     </div>
 </nav>
