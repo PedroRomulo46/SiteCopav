@@ -146,7 +146,6 @@
                 {{-- Corpo do painel (abas, ofertas e demandas) --}}
                 <div
                     x-show="!compactado"
-                    x-collapse
                     class="bg-white dark:bg-[#111827] border border-transparent dark:border-[#273449] rounded-xl p-3 sm:p-4 text-gray-800 dark:text-gray-100 shadow-inner"
                 >
                     {{-- Abas do painel --}}
