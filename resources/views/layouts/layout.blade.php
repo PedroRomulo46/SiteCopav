@@ -7,6 +7,13 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
 
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#1B4D3E">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Site Copav">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 
@@ -43,7 +50,8 @@
         x-data="{
             menuMobileAberto: false,
             usuarioMenuAberto: false,
-            categoriasMenuAberto: false
+            categoriasMenuAberto: false,
+            buscaMobileAberta: @js(filled(request('q', '')))
         }"
         class="bg-[#1B4D3E] dark:bg-emerald-700 text-white shadow-md w-full transition-colors duration-200"
     >
@@ -57,7 +65,7 @@
             Site Copav
           </a>
 
-          {{-- Busca Desktop Inteligente (Live Search) --}}
+          {{-- Busca Desktop Inteligente (Live Search - intacta como estava) --}}
           <div
               x-data="{
                   termo: @js(request('q', '')),
@@ -96,7 +104,6 @@
 
                         const dados = await res.json();
 
-                        // Ignora respostas de pesquisas anteriores.
                         if (pesquisaAtual !== this.pesquisaId) return;
 
                         this.resultados = Array.isArray(dados) ? dados : [];
@@ -174,23 +181,37 @@
                 </div>
             </div>
 
-        {{-- Menu Hambúrguer --}}
-            <div class="flex items-center gap-1 lg:hidden">
-                <button
-                    type="button"
-                    @click="menuMobileAberto = !menuMobileAberto"
-                    :aria-expanded="menuMobileAberto"
-                    data-audio-menu="true"
-                    data-audio-desc="Abre o menu de navegação."
-                    class="p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none"
-                >
-                    <span class="material-symbols-outlined text-2xl" x-text="menuMobileAberto ? 'close' : 'menu'">menu</span>
-                </button>
-            </div>
+          {{-- Lupa Mobile (expansiva) + Menu Hambúrguer --}}
+          <div class="flex items-center gap-1 lg:hidden">
+              <button
+                  type="button"
+                  @click="buscaMobileAberta = !buscaMobileAberta; if (buscaMobileAberta) $nextTick(() => $refs.inputBuscaMobile?.focus())"
+                  :aria-expanded="buscaMobileAberta"
+                  aria-label="Abrir ou fechar barra de pesquisa"
+                  data-audio-desc="Abre ou fecha a barra de pesquisa."
+                  class="sm:hidden p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none cursor-pointer"
+              >
+                  <span class="material-symbols-outlined text-2xl" x-text="buscaMobileAberta ? 'search_off' : 'search'">search</span>
+              </button>
+
+              <button
+                  type="button"
+                  @click="menuMobileAberto = !menuMobileAberto"
+                  :aria-expanded="menuMobileAberto"
+                  data-audio-menu="true"
+                  data-audio-desc="Abre o menu de navegação."
+                  class="p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none"
+              >
+                  <span class="material-symbols-outlined text-2xl" x-text="menuMobileAberto ? 'close' : 'menu'">menu</span>
+              </button>
+          </div>
         </div>
 
-        {{-- Busca Mobile Inteligente (Live Search) --}}
+        {{-- Busca Mobile Expansiva (aparece só ao tocar na lupa) --}}
         <div
+            x-show="buscaMobileAberta"
+            x-cloak
+            x-transition
             x-data="{
                 termo: @js(request('q', '')),
                 resultados: [],
@@ -228,7 +249,6 @@
 
                         const dados = await res.json();
 
-                        // Ignora respostas de pesquisas anteriores.
                         if (pesquisaAtual !== this.pesquisaId) return;
 
                         this.resultados = Array.isArray(dados) ? dados : [];
@@ -246,12 +266,13 @@
                     }
                 }
             }"
-            @click.outside="aberto = false"
-            @keydown.escape.window="aberto = false"
-            class="sm:hidden w-full relative mt-1"
+            @click.outside="aberto = false; if (!termo.trim()) buscaMobileAberta = false"
+            @keydown.escape.window="aberto = false; if (!termo.trim()) buscaMobileAberta = false"
+            class="sm:hidden w-full relative"
         >
             <form action="{{ route('buscar') }}" method="GET" class="w-full relative flex items-center">
                 <input
+                    x-ref="inputBuscaMobile"
                     type="text"
                     name="q"
                     x-model="termo"
@@ -606,5 +627,15 @@
     @endunless
 
     @stack('scripts')
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch((err) => {
+                    console.warn('Falha ao registrar Service Worker:', err);
+                });
+            });
+        }
+    </script>
   </body>
 </html>

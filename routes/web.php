@@ -20,6 +20,7 @@ use App\Http\Controllers\ComentarioController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\FornecedorMapaController;
 use App\Http\Controllers\Admin\AdminGestaoController;
+use App\Http\Controllers\NotificacaoController;
 
 // =========================================================================
 // ROTAS PÚBLICAS (Visitantes e Autenticados)
@@ -136,6 +137,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/negociacoes/{negociacao}/pagamento', [PagamentoController::class, 'show'])->name('pagamentos.show');
     Route::post('/negociacoes/{negociacao}/pagamento/aprovar', [PagamentoController::class, 'confirmar'])->name('pagamentos.confirmar');
     Route::get('/negociacoes/{negociacao}/pagamento/sucesso', [PagamentoController::class, 'sucesso'])->name('pagamentos.sucesso');
+
+    Route::middleware('auth')->group(function () {
+    Route::post('/notificacoes/{id}/ler', [NotificacaoController::class, 'marcarComoLida'])->name('notificacoes.ler');
+    Route::post('/notificacoes/ler-todas', [NotificacaoController::class, 'marcarTodasComoLidas'])->name('notificacoes.lerTodas');
+});
 
     // =====================================================================
     // ROTAS DE FORNECEDOR (Criar/Cadastrar Produtos, Ofertas e Ofertas Diretas)
