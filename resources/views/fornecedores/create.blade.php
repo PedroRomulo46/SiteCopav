@@ -28,7 +28,10 @@
 </nav>
 
 <div class="max-w-4xl mx-auto my-6 p-6 bg-white dark:bg-[#111827] rounded-xl shadow-md border border-gray-200 dark:border-[#273449] text-left">
-    <h1 class="text-2xl font-bold mb-6 text-gray-800 dark:text-gray-100">Cadastrar-se como fornecedor</h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Cadastrar-se como fornecedor</h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-6">
+        Preencha os dados da sua empresa. A solicitação ficará pendente até a aprovação de um administrador.
+    </p>
 
     {{-- Bloco para exibição de erros de validação --}}
     @if ($errors->any())
@@ -146,7 +149,7 @@
                 type="submit"
                 class="btn-copav inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium text-sm shadow-md transition-all cursor-pointer border-0"
             >
-                <span>Cadastrar</span>
+                <span>Enviar solicitação</span>
             </button>
         </div>
     </form>

@@ -12,6 +12,22 @@
         : null;
 @endphp
 
+<style>
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+
+    ::view-transition-new(root) {
+        z-index: 2;
+    }
+
+    ::view-transition-old(root) {
+        z-index: 1;
+    }
+</style>
+
 {{-- Breadcrumbs com setas garantidas via ícone --}}
 <nav class="flex items-center text-sm mb-2 text-gray-600 dark:text-gray-400" aria-label="Breadcrumb">
     <ol class="inline-flex items-center space-x-2">
@@ -20,7 +36,7 @@
         <li class="inline-flex items-center">
             <a
                 href="{{ route('home') }}"
-                class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#1B4D3E] dark:hover:text-emerald-400 transition-colors"
+                class="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-[#1B4D3E] dark:hover:text-emerald-400 transition-colors duration-200"
             >
                 Início
             </a>
@@ -45,7 +61,7 @@
     </div>
 
     {{-- Informações do perfil --}}
-    <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449]">
+    <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449] transition-colors duration-200">
         <div class="p-6 max-w-2xl">
             <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Informações do perfil</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -135,7 +151,7 @@
                         required
                         autofocus
                         autocomplete="name"
-                        class="w-full max-w-md px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('nome') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+                        class="w-full max-w-md px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('nome') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition-colors duration-200 focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
                     >
                     @foreach ($errors->get('nome') as $message)
                         <p class="text-red-600 dark:text-red-400 text-sm mt-1">{{ $message }}</p>
@@ -154,7 +170,7 @@
                         value="{{ old('email', $user?->email) }}"
                         required
                         autocomplete="username"
-                        class="w-full max-w-md px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('email') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+                        class="w-full max-w-md px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('email') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition-colors duration-200 focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
                     >
                     @foreach ($errors->get('email') as $message)
                         <p class="text-red-600 dark:text-red-400 text-sm mt-1">{{ $message }}</p>
@@ -204,7 +220,7 @@
     </div>
 
     {{-- Aparência / Modo Escuro --}}
-    <div id="cardAparencia" class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449] transition-colors duration-300">
+    <div id="cardAparencia" class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449] transition-colors duration-200">
         <div class="p-4 sm:p-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="min-w-0 flex-1">
@@ -219,7 +235,7 @@
                     id="btnToggleDarkMode"
                     data-audio-desc="Clique para alternar entre o modo claro e escuro"
                     onclick="alternarModoEscuro(event)"
-                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer transition-all duration-200 active:scale-95"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer transition-colors duration-200 active:scale-95"
                 >
                     <span id="iconeModoEscuro" class="material-symbols-outlined text-xl leading-none transition-transform duration-300">dark_mode</span>
                     <span id="textoModoEscuro">Ativar modo escuro</span>
@@ -229,7 +245,7 @@
     </div>
 
     {{-- Trocar senha --}}
-    <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449]">
+    <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449] transition-colors duration-200">
         <div class="p-6">
             <div class="max-w-xl">
                 <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Trocar Senha</h2>
@@ -260,7 +276,7 @@
                             :type="showPasswords ? 'text' : 'password'"
                             autocomplete="current-password"
                             placeholder="••••••••"
-                            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->updatePassword->has('current_password') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+                            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->updatePassword->has('current_password') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition-colors duration-200 focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
                         >
                         @foreach ($errors->updatePassword->get('current_password') as $message)
                             <p class="text-red-600 dark:text-red-400 text-xs mt-1">{{ $message }}</p>
@@ -278,7 +294,7 @@
                             :type="showPasswords ? 'text' : 'password'"
                             autocomplete="new-password"
                             placeholder="Mínimo de 8 caracteres"
-                            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->updatePassword->has('password') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+                            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->updatePassword->has('password') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition-colors duration-200 focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
                         >
                         @foreach ($errors->updatePassword->get('password') as $message)
                             <p class="text-red-600 dark:text-red-400 text-xs mt-1">{{ $message }}</p>
@@ -296,7 +312,7 @@
                             :type="showPasswords ? 'text' : 'password'"
                             autocomplete="new-password"
                             placeholder="Repita a nova senha"
-                            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->updatePassword->has('password_confirmation') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+                            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->updatePassword->has('password_confirmation') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition-colors duration-200 focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
                         >
                         @foreach ($errors->updatePassword->get('password_confirmation') as $message)
                             <p class="text-red-600 dark:text-red-400 text-xs mt-1">{{ $message }}</p>
@@ -340,7 +356,7 @@
     </div>
 
     {{-- Deletar conta --}}
-    <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-red-200 dark:border-red-900/60">
+    <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-red-200 dark:border-red-900/60 transition-colors duration-200">
         <div class="p-6 max-w-2xl">
             <h2 class="text-lg font-bold text-red-600 dark:text-red-400">Deletar Conta</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -370,7 +386,7 @@
                         type="password"
                         placeholder="Digite sua senha para confirmar"
                         required
-                        class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->userDeletion->has('password') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition focus:border-red-500 dark:focus:border-red-400 focus:ring-2 focus:ring-red-500/20"
+                        class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->userDeletion->has('password') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} outline-none transition-colors duration-200 focus:border-red-500 dark:focus:border-red-400 focus:ring-2 focus:ring-red-500/20"
                     >
                     @foreach ($errors->userDeletion->get('password') as $message)
                         <p class="text-red-600 dark:text-red-400 text-sm mt-1">{{ $message }}</p>
@@ -380,7 +396,7 @@
                 <div class="pt-1">
                     <button
                         type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-red-600 hover:bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
+                        class="inline-flex items-center justify-center rounded-lg bg-red-600 hover:bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 cursor-pointer"
                     >
                         Deletar Conta
                     </button>
@@ -424,7 +440,7 @@
         if (animandoTema) return;
 
         const prefereMenosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (prefereMenosMovimento) {
+        if (prefereMenosMovimento || typeof document.startViewTransition !== 'function') {
             mutarEstadoTema(ativado);
             return;
         }
@@ -447,49 +463,36 @@
             Math.max(y, window.innerHeight - y)
         );
 
-        const corFundo = ativado ? '#090d16' : '#ebeae7';
-        const corBorda = ativado ? 'rgba(16, 185, 129, 0.35)' : 'rgba(35, 99, 80, 0.25)';
-
-        const overlay = document.createElement('div');
-        overlay.style.cssText = `
-            position: fixed;
-            inset: 0;
-            z-index: 99999;
-            pointer-events: none;
-            background: radial-gradient(circle at ${x}px ${y}px, ${corFundo} 0%, ${corFundo} 96%, ${corBorda} 100%);
-            clip-path: circle(0px at ${x}px ${y}px);
-            opacity: 1;
-            will-change: clip-path, opacity;
-        `;
-
-        document.body.appendChild(overlay);
-
-        const animacao = overlay.animate(
-            [
-                { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 0.95 },
-                { clipPath: `circle(${raioMax}px at ${x}px ${y}px)`, opacity: 1 },
-                { clipPath: `circle(${raioMax * 1.05}px at ${x}px ${y}px)`, opacity: 0 }
-            ],
-            {
-                duration: 720,
-                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                fill: 'forwards'
-            }
-        );
-
-        // Aplica o tema real a meio da expansão para o conteúdo já surgir por baixo
-        setTimeout(() => {
+        const transition = document.startViewTransition(() => {
             mutarEstadoTema(ativado);
-        }, 280);
+        });
 
-        const concluir = () => {
+        transition.ready.then(() => {
+            const animacao = document.documentElement.animate(
+                {
+                    clipPath: [
+                        `circle(0px at ${x}px ${y}px)`,
+                        `circle(${raioMax}px at ${x}px ${y}px)`
+                    ]
+                },
+                {
+                    duration: 500,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    pseudoElement: '::view-transition-new(root)'
+                }
+            );
+
+            animacao.finished.finally(() => {
+                animandoTema = false;
+            });
+        }).catch(() => {
             mutarEstadoTema(ativado);
-            overlay.remove();
             animandoTema = false;
-        };
+        });
 
-        animacao.onfinish = concluir;
-        animacao.oncancel = concluir;
+        transition.finished.finally(() => {
+            animandoTema = false;
+        });
     }
 
     function alternarModoEscuro(event = null) {

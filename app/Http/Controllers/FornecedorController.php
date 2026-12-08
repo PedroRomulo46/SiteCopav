@@ -11,7 +11,7 @@ class FornecedorController extends Controller
 {
     public function index()
     {
-        $fornecedores = Fornecedor::all();
+        $fornecedores = Fornecedor::where('status', 'ativo')->get();
 
         return view('fornecedores.index', compact('fornecedores'));
     }
@@ -20,10 +20,16 @@ class FornecedorController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->fornecedor) {
+        if ($user->isFornecedor() && $user->fornecedor) {
             return redirect()
                 ->route('fornecedores.show', $user->fornecedor)
-                ->with('sucesso', 'Você já possui um cadastro de fornecedor.');
+                ->with('sucesso', 'Você já possui um cadastro de fornecedor ativo.');
+        }
+
+        if ($user->fornecedor && $user->fornecedor->status === 'pendente') {
+            return redirect()
+                ->route('home')
+                ->with('sucesso', 'Sua solicitação para virar fornecedor já está em análise.');
         }
 
         return view('fornecedores.create');
@@ -32,16 +38,30 @@ class FornecedorController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
+        $existente = $user->fornecedor;
 
-        if ($user->fornecedor) {
+        if ($user->isFornecedor() && $existente) {
             return redirect()
-                ->route('fornecedores.show', $user->fornecedor)
-                ->with('sucesso', 'Você já possui um cadastro de fornecedor.');
+                ->route('fornecedores.show', $existente)
+                ->with('sucesso', 'Você já possui um cadastro de fornecedor ativo.');
+        }
+
+        if ($existente && $existente->status === 'pendente') {
+            return redirect()
+                ->route('home')
+                ->with('sucesso', 'Sua solicitação para virar fornecedor já está em análise.');
+        }
+
+        $documentoRule = ['required', 'string', 'max:255'];
+        if ($existente) {
+            $documentoRule[] = 'unique:fornecedores,documento,' . $existente->id;
+        } else {
+            $documentoRule[] = 'unique:fornecedores,documento';
         }
 
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:255'],
-            'documento' => ['required', 'string', 'max:255', 'unique:fornecedores,documento'],
+            'documento' => $documentoRule,
             'telefone' => ['required', 'string', 'max:255'],
             'descricao' => ['nullable', 'string'],
             'endereco' => ['required', 'string', 'max:255'],
@@ -52,7 +72,8 @@ class FornecedorController extends Controller
         ]);
 
         $dados['user_id'] = $user->id;
-        $dados['status'] = 'ativo';
+        $dados['status'] = 'pendente';
+        $dados['motivo_rejeicao'] = null;
         $dados['estado'] = strtoupper(trim($dados['estado']));
 
         if (empty($dados['latitude']) || empty($dados['longitude'])) {
@@ -68,22 +89,36 @@ class FornecedorController extends Controller
             }
         }
 
-        $fornecedor = Fornecedor::create($dados);
+        if ($existente) {
+            $existente->update($dados);
+            $fornecedor = $existente;
+        } else {
+            $fornecedor = Fornecedor::create($dados);
+        }
 
-        if (! $user->isAdmin()) {
-            $user->forceFill(['user_type' => 'fornecedor'])->save();
+        // Mantém o usuário como cliente (se não for admin) até o admin aprovar
+        if (! $user->isAdmin() && $user->user_type === 'fornecedor') {
+            $user->forceFill(['user_type' => 'cliente'])->save();
         }
 
         $user->unsetRelation('fornecedor');
         auth()->setUser($user->fresh());
 
         return redirect()
-            ->route('fornecedores.show', $fornecedor)
-            ->with('sucesso', 'Fornecedor cadastrado com sucesso! Agora você pode gerenciar seu perfil e ofertas.');
+            ->route('home')
+            ->with('sucesso', 'Solicitação enviada com sucesso! Aguarde a aprovação de um administrador.');
     }
 
     public function show(Fornecedor $fornecedor)
     {
+        if (
+            $fornecedor->status !== 'ativo' &&
+            auth()->id() !== $fornecedor->user_id &&
+            ! auth()->user()?->isAdmin()
+        ) {
+            abort(403, 'Este cadastro de fornecedor ainda não está ativo.');
+        }
+
         $fornecedor->load([
             'categorias',
             'ofertas' => function ($query) {
@@ -186,14 +221,29 @@ class FornecedorController extends Controller
 
     public function destroy(Fornecedor $fornecedor)
     {
+        $usuarioAtual = auth()->user();
+
         if (
-            auth()->id() !== $fornecedor->user_id &&
-            ! auth()->user()?->isAdmin()
+            $usuarioAtual?->id !== $fornecedor->user_id &&
+            ! $usuarioAtual?->isAdmin()
         ) {
             abort(403);
         }
 
+        $foiExclusaoPropria = (int) $usuarioAtual->id === (int) $fornecedor->user_id;
+        $usuario = $fornecedor->usuario;
+
         $fornecedor->delete();
+
+        if ($usuario && ! $usuario->isAdmin() && $usuario->user_type === 'fornecedor') {
+            $usuario->forceFill(['user_type' => 'cliente'])->save();
+        }
+
+        if ($foiExclusaoPropria) {
+            return redirect()
+                ->route('home')
+                ->with('sucesso', 'Seu cadastro de fornecedor foi excluído. Agora você voltou a operar como cliente.');
+        }
 
         return redirect()
             ->route('fornecedores.index')

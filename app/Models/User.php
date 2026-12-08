@@ -56,10 +56,25 @@ class User extends Authenticatable
             return false;
         }
 
-        $fornecedor = $this->fornecedor()->first();
+        $fornecedor = $this->relationLoaded('fornecedor')
+            ? $this->fornecedor
+            : $this->fornecedor()->first();
 
         return $fornecedor !== null
             && ($fornecedor->status ?? 'ativo') === 'ativo';
+    }
+
+    public function temSolicitacaoFornecedorPendente(): bool
+    {
+        if ($this->isAdmin() || $this->isFornecedor()) {
+            return false;
+        }
+
+        $fornecedor = $this->relationLoaded('fornecedor')
+            ? $this->fornecedor
+            : $this->fornecedor()->first();
+
+        return $fornecedor !== null && $fornecedor->status === 'pendente';
     }
 
     public function isCliente(): bool

@@ -17,7 +17,8 @@ class AdminDashboardController extends Controller
 
         // Totais gerais exibidos nos cards do painel
         $totalUsuarios = User::count();
-        $totalFornecedores = Fornecedor::count();
+        $totalFornecedores = Fornecedor::where('status', 'ativo')->count();
+        $totalSolicitacoesPendentes = Fornecedor::where('status', 'pendente')->count();
         $totalOfertas = Oferta::count();
         $totalDemandas = Demanda::count();
         $totalNegociacoes = Negociacao::count();
@@ -32,6 +33,7 @@ class AdminDashboardController extends Controller
         return view('admin.dashboard', compact(
             'totalUsuarios',
             'totalFornecedores',
+            'totalSolicitacoesPendentes',
             'totalOfertas',
             'totalDemandas',
             'totalNegociacoes',

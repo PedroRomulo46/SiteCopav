@@ -18,6 +18,7 @@ class Fornecedor extends Model
         'cidade',
         'estado',
         'status',
+        'motivo_rejeicao',
         'latitude',
         'longitude',
     ];
@@ -46,5 +47,20 @@ class Fornecedor extends Model
     {
         return $this->belongsToMany(Categoria::class, 'categoria_fornecedor')
             ->withTimestamps();
+    }
+
+    public function isPendente(): bool
+    {
+        return $this->status === 'pendente';
+    }
+
+    public function isAtivo(): bool
+    {
+        return $this->status === 'ativo';
+    }
+
+    public function isRejeitado(): bool
+    {
+        return $this->status === 'rejeitado';
     }
 }

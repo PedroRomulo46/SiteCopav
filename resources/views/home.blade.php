@@ -38,15 +38,14 @@
     $usuarioLogado = auth()->user();
 
     $ehAdmin = auth()->check() && (bool) ($isAdminLayout ?? $isAdmin ?? $usuarioLogado->isAdmin());
-    $jaTemCadastroFornecedor = auth()->check() && (
-        (bool) ($isFornecedorLayout ?? $isFornecedor ?? false)
-        || $usuarioLogado->isFornecedor()
-        || $usuarioLogado->fornecedor !== null
-    );
-    $ehFornecedor = auth()->check() && $jaTemCadastroFornecedor;
+    $ehFornecedor = auth()->check() && (bool) ($isFornecedorLayout ?? $usuarioLogado->isFornecedor());
+    $solicitacaoFornecedorPendente = auth()->check() && $usuarioLogado->temSolicitacaoFornecedorPendente();
+    $solicitacaoFornecedorRejeitada = auth()->check()
+        && ! $ehFornecedor
+        && ! $solicitacaoFornecedorPendente
+        && $usuarioLogado->fornecedor !== null
+        && $usuarioLogado->fornecedor->status === 'rejeitado';
     $ehCliente = auth()->check() && ! $ehFornecedor && ! $ehAdmin && $usuarioLogado->isCliente();
-
-    $temPainelGestao = $ehFornecedor || $ehAdmin;
 
     $listaOfertas = $ofertas ?? collect();
     $listaDemandas = $demandas ?? collect();
@@ -64,6 +63,35 @@
     }"
     class="container-home w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-5"
 >
+    @auth
+        @if($solicitacaoFornecedorRejeitada)
+            <div class="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-red-600 dark:text-red-400 shrink-0 leading-snug">error</span>
+                    <div>
+                        <p class="font-bold">Sua solicitação para virar fornecedor foi recusada.</p>
+                        @if($usuarioLogado->fornecedor?->motivo_rejeicao)
+                            <p class="mt-0.5">Motivo: {{ $usuarioLogado->fornecedor->motivo_rejeicao }}</p>
+                        @endif
+                    </div>
+                </div>
+
+                <a href="{{ route('fornecedores.create') }}"
+                   class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white shrink-0 transition-colors">
+                    Enviar nova solicitação
+                </a>
+            </div>
+        @elseif($solicitacaoFornecedorPendente)
+            <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-sm flex items-start gap-2.5 shadow-sm">
+                <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 shrink-0 leading-snug">hourglass_top</span>
+                <div>
+                    <p class="font-bold">Solicitação de fornecedor em análise</p>
+                    <p class="mt-0.5">Seus dados estão aguardando aprovação de um administrador para liberar a gestão de ofertas e produtos.</p>
+                </div>
+            </div>
+        @endif
+    @endauth
+
     {{-- Painel de gestão (apenas desktop, com opção de compactar) --}}
     @auth
         @if($ehFornecedor || $ehAdmin)
@@ -454,8 +482,6 @@
         @endif
     @endauth
 
-    {{-- Vitrine de produtos / lotes logo em seguida, sem espaço vazio --}}
-
     {{-- Mensagem para visitantes --}}
     @guest
         <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -499,112 +525,111 @@
                 </p>
             </div>
 
-        <div class="relative flex justify-start shrink-0">
-            <label class="sr-only" for="ordenar-vitrine">
-                Ordenar lotes
-            </label>
+            <div class="relative flex justify-start shrink-0">
+                <label class="sr-only" for="ordenar-vitrine">
+                    Ordenar lotes
+                </label>
 
-            <div class="relative inline-flex items-center">
-                <select
-                    id="ordenar-vitrine"
-                    data-audio-menu="true"
-                    data-audio-desc="Abre as opções para ordenar os lotes, mais recentes, menor preço ou maior preço."
-                    class="appearance-none bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg pl-4 pr-9 py-2 text-sm font-medium text-gray-700 dark:text-gray-100 shadow-xs cursor-pointer transition focus:outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40"
-                >
-                    <option value="recentes">Mais recentes</option>
-                    <option value="menor-preco">Menor preço</option>
-                    <option value="maior-preco">Maior preço</option>
-                </select>
+                <div class="relative inline-flex items-center">
+                    <select
+                        id="ordenar-vitrine"
+                        data-audio-menu="true"
+                        data-audio-desc="Abre as opções para ordenar os lotes, mais recentes, menor preço ou maior preço."
+                        class="appearance-none bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg pl-4 pr-9 py-2 text-sm font-medium text-gray-700 dark:text-gray-100 shadow-xs cursor-pointer transition focus:outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40"
+                    >
+                        <option value="recentes">Mais recentes</option>
+                        <option value="menor-preco">Menor preço</option>
+                        <option value="maior-preco">Maior preço</option>
+                    </select>
 
-                <span class="material-symbols-outlined pointer-events-none absolute right-2.5 text-lg text-gray-500 dark:text-gray-400">
-                    keyboard_arrow_down
-                </span>
+                    <span class="material-symbols-outlined pointer-events-none absolute right-2.5 text-lg text-gray-500 dark:text-gray-400">
+                        keyboard_arrow_down
+                    </span>
+                </div>
+            </div>
+
+            <div id="grade-vitrine"
+                 class="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
+
+                @forelse($listaProdutos as $item)
+                    @php
+                        $produtoVitrine = $item->produto ?? null;
+                        $nomeVitrine = $produtoVitrine->nome ?? 'Produto sem nome';
+                        $descricaoVitrine = $produtoVitrine->descricao ?? '';
+                        $imagemVitrine = $produtoVitrine->imagem ?? null;
+                        $valorVitrine = (float) ($item->valor ?? 0);
+                        $quantidadeVitrine = (float) ($item->quantidade ?? 0);
+                    @endphp
+
+                    <a
+                        href="{{ route('ofertas.show', $item->id) }}"
+                        class="card-vitrine group block h-full"
+                        data-nome="{{ mb_strtolower($nomeVitrine) }}"
+                        data-valor="{{ $valorVitrine }}"
+                        data-id="{{ $item->id }}"
+                        data-audio-desc="Oferta {{ $nomeVitrine }}, descrição: {{ $descricaoVitrine }}, quantidade: {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }} {{ $item->unidade ?? '' }}, preço: R$ {{ number_format($valorVitrine, 2, ',', '.') }}.">
+
+                        <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm group-hover:shadow-lg transition-all duration-300 border border-gray-200 dark:border-[#273449] overflow-hidden flex flex-col h-full group-hover:-translate-y-0.5">
+                            <div class="w-full aspect-square bg-gray-100 dark:bg-slate-800 overflow-hidden relative">
+                                <img
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
+                                    src="{{ $imagemVitrine ? (str_contains($imagemVitrine, 'assets/') ? asset($imagemVitrine) : asset('storage/' . ltrim(str_replace('public/', '', $imagemVitrine), '/'))) : asset('assets/milho.png') }}"
+                                    alt="{{ $nomeVitrine }}"
+                                    loading="lazy"
+                                    onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';">
+                            </div>
+
+                            <div class="p-2.5 sm:p-3 flex flex-col flex-1 justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-xs sm:text-lg text-gray-800 dark:text-gray-100 line-clamp-2 leading-tight group-hover:text-[#236350] dark:group-hover:text-emerald-400 transition-colors">
+                                        {{ $nomeVitrine }}
+                                    </h3>
+
+                                    @if($descricaoVitrine)
+                                        <p class="text-[14px] text-gray-400 dark:text-gray-400 line-clamp-2 mt-1">
+                                            {{ $descricaoVitrine }}
+                                        </p>
+                                    @endif
+                                </div>
+
+                                <div class="pt-2 border-t border-gray-200 dark:border-[#273449]">
+                                    <span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 block font-medium">
+                                        {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }}
+                                        {{ $item->unidade ?? '' }}
+                                    </span>
+
+                                    <span class="text-sm sm:text-base font-extrabold text-[#1B4D3E] dark:text-emerald-400 block mt-0.5">
+                                        R$ {{ number_format($valorVitrine, 2, ',', '.') }}
+                                    </span>
+                                </div>
+
+                                <div class="pt-2 border-t border-gray-200 dark:border-[#273449]">
+                                    <span class="mt-2 block w-full text-center text-[11px] font-bold text-[#236350] dark:text-emerald-400 border border-emerald-700 dark:border-emerald-500/60 group-hover:bg-emerald-700 dark:group-hover:bg-emerald-600 group-hover:text-white rounded-md py-1.5 transition-colors">
+                                        Ver detalhes
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+
+                @empty
+                    <div class="col-span-full bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl text-center py-10 px-4">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">
+                            inventory_2
+                        </span>
+
+                        <p class="text-gray-600 dark:text-gray-300 font-semibold mt-2">
+                            Nenhum lote disponível no mercado.
+                        </p>
+
+                        <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">
+                            Quando houver ofertas publicadas, elas aparecerão aqui.
+                        </p>
+                    </div>
+                @endforelse
             </div>
         </div>
-
-        <div id="grade-vitrine"
-             class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
-
-            @forelse($listaProdutos as $item)
-                @php
-                    $produtoVitrine = $item->produto ?? null;
-                    $nomeVitrine = $produtoVitrine->nome ?? 'Produto sem nome';
-                    $descricaoVitrine = $produtoVitrine->descricao ?? '';
-                    $imagemVitrine = $produtoVitrine->imagem ?? null;
-                    $valorVitrine = (float) ($item->valor ?? 0);
-                    $quantidadeVitrine = (float) ($item->quantidade ?? 0);
-                @endphp
-
-                <a
-                    href="{{ route('ofertas.show', $item->id) }}"
-                    class="card-vitrine group block h-full"
-                    data-nome="{{ mb_strtolower($nomeVitrine) }}"
-                    data-valor="{{ $valorVitrine }}"
-                    data-id="{{ $item->id }}"
-                    data-audio-desc="Oferta {{ $nomeVitrine }}, descrição: {{ $descricaoVitrine }}, quantidade: {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }} {{ $item->unidade ?? '' }}, preço: R$ {{ number_format($valorVitrine, 2, ',', '.') }}.">
-
-                    <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm group-hover:shadow-lg transition-all duration-300 border border-gray-200 dark:border-[#273449] overflow-hidden flex flex-col h-full group-hover:-translate-y-0.5">
-
-                        <div class="w-full aspect-square bg-gray-100 dark:bg-slate-800 overflow-hidden relative">
-                            <img
-                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
-                                src="{{ $imagemVitrine ? (str_contains($imagemVitrine, 'assets/') ? asset($imagemVitrine) : asset('storage/' . ltrim(str_replace('public/', '', $imagemVitrine), '/'))) : asset('assets/milho.png') }}"
-                                alt="{{ $nomeVitrine }}"
-                                loading="lazy"
-                                onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';">
-                        </div>
-
-                        <div class="p-2.5 sm:p-3 flex flex-col flex-1 justify-between gap-2">
-                            <div>
-                                <h3 class="font-bold text-xs sm:text-lg text-gray-800 dark:text-gray-100 line-clamp-2 leading-tight group-hover:text-[#236350] dark:group-hover:text-emerald-400 transition-colors">
-                                    {{ $nomeVitrine }}
-                                </h3>
-
-                                @if($descricaoVitrine)
-                                    <p class="text-[14px] text-gray-400 dark:text-gray-400 line-clamp-2 mt-1">
-                                        {{ $descricaoVitrine }}
-                                    </p>
-                                @endif
-                            </div>
-
-                            <div class="pt-2 border-t border-gray-200 dark:border-[#273449]">
-                                <span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 block font-medium">
-                                    {{ fmod($quantidadeVitrine, 1) == 0 ? number_format($quantidadeVitrine, 0, ',', '.') : number_format($quantidadeVitrine, 2, ',', '.') }}
-                                    {{ $item->unidade ?? '' }}
-                                </span>
-
-                                <span class="text-sm sm:text-base font-extrabold text-[#1B4D3E] dark:text-emerald-400 block mt-0.5">
-                                    R$ {{ number_format($valorVitrine, 2, ',', '.') }}
-                                </span>
-                            </div>
-
-                            <div class="pt-2 border-t border-gray-200 dark:border-[#273449]">
-                                <span class="mt-2 block w-full text-center text-[11px] font-bold text-[#236350] dark:text-emerald-400 border border-emerald-700 dark:border-emerald-500/60 group-hover:bg-emerald-700 dark:group-hover:bg-emerald-600 group-hover:text-white rounded-md py-1.5 transition-colors">
-                                    Ver detalhes
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-
-            @empty
-                <div class="col-span-full bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl text-center py-10 px-4">
-                    <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">
-                        inventory_2
-                    </span>
-
-                    <p class="text-gray-600 dark:text-gray-300 font-semibold mt-2">
-                        Nenhum lote disponível no mercado.
-                    </p>
-
-                    <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">
-                        Quando houver ofertas publicadas, elas aparecerão aqui.
-                    </p>
-                </div>
-            @endforelse
-        </div>
     </section>
-</div>
 </div>
 
 @push('scripts')

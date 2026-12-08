@@ -1,5 +1,5 @@
 @extends('layouts.layout')
-@section('title', 'Menu Fornecedor')
+@section('title', $fornecedor->status === 'ativo' ? 'Menu Fornecedor' : 'Solicitação de Fornecedor')
 
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -99,6 +99,26 @@
         </div>
     @endif
 
+    @if($fornecedor->status === 'pendente')
+        <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-sm flex items-start gap-2.5 text-left shadow-sm">
+            <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 shrink-0 leading-snug">hourglass_top</span>
+            <div>
+                <p class="font-bold">Solicitação em análise</p>
+                <p class="mt-0.5">Seu cadastro está aguardando aprovação de um administrador. Enquanto isso, as funções de fornecedor permanecem bloqueadas.</p>
+            </div>
+        </div>
+    @elseif($fornecedor->status === 'rejeitado')
+        <div class="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 text-sm flex items-start gap-2.5 text-left shadow-sm">
+            <span class="material-symbols-outlined text-red-600 dark:text-red-400 shrink-0 leading-snug">error</span>
+            <div>
+                <p class="font-bold">Solicitação recusada</p>
+                @if($fornecedor->motivo_rejeicao)
+                    <p class="mt-0.5">Motivo: {{ $fornecedor->motivo_rejeicao }}</p>
+                @endif
+            </div>
+        </div>
+    @endif
+
     {{-- Card Principal --}}
     <div class="w-full bg-white dark:bg-[#111827] rounded-xl shadow-md border border-gray-200 dark:border-[#273449] p-6 sm:p-8 overflow-hidden">
 
@@ -135,7 +155,12 @@
                         <span>Editar</span>
                     </a>
 
-                    <form action="{{ route('fornecedores.destroy', $fornecedor) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este fornecedor?');" class="inline">
+                    <form
+                        action="{{ route('fornecedores.destroy', $fornecedor) }}"
+                        method="POST"
+                        onsubmit="return confirm('{{ (int) auth()->id() === (int) $fornecedor->user_id ? 'Deseja excluir seu cadastro de fornecedor e voltar a ser apenas cliente?' : 'Tem certeza que deseja excluir este fornecedor?' }}');"
+                        class="inline"
+                    >
                         @csrf
                         @method('DELETE')
                         <button
@@ -162,8 +187,22 @@
                 <div>
                     <span class="block text-xs font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">Status</span>
                     <div class="mt-1.5">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full {{ $fornecedor->status === 'ativo' ? 'bg-green-100 dark:bg-emerald-950/60 text-green-800 dark:text-emerald-300 border border-transparent dark:border-emerald-800/60' : 'bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-gray-300 border border-transparent dark:border-slate-700' }}">
-                            <span class="material-symbols-outlined text-sm leading-none">{{ $fornecedor->status === 'ativo' ? 'check_circle' : 'info' }}</span>
+                        @php
+                            $badgeStatusClass = match ($fornecedor->status) {
+                                'ativo' => 'bg-green-100 dark:bg-emerald-950/60 text-green-800 dark:text-emerald-300 border border-transparent dark:border-emerald-800/60',
+                                'pendente' => 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-transparent dark:border-amber-800/60',
+                                'rejeitado' => 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 border border-transparent dark:border-red-800/60',
+                                default => 'bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-gray-300 border border-transparent dark:border-slate-700',
+                            };
+                            $iconeStatus = match ($fornecedor->status) {
+                                'ativo' => 'check_circle',
+                                'pendente' => 'hourglass_top',
+                                'rejeitado' => 'cancel',
+                                default => 'info',
+                            };
+                        @endphp
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full {{ $badgeStatusClass }}">
+                            <span class="material-symbols-outlined text-sm leading-none">{{ $iconeStatus }}</span>
                             <span>{{ ucfirst($fornecedor->status) }}</span>
                         </span>
                     </div>

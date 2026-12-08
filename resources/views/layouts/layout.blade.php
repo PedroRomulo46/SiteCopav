@@ -31,7 +31,8 @@
     @php
         $usuarioLayout = auth()->user();
         $isAdminLayout = auth()->check() && $usuarioLayout->isAdmin();
-        $isFornecedorLayout = auth()->check() && ($usuarioLayout->isFornecedor() || $usuarioLayout->fornecedor !== null);
+        $isFornecedorLayout = auth()->check() && $usuarioLayout->isFornecedor();
+        $solicitacaoFornecedorPendenteLayout = auth()->check() && $usuarioLayout->temSolicitacaoFornecedorPendente();
         $podeGerenciarDemandasLayout = auth()->check() && $usuarioLayout->podeGerenciarDemandas();
     @endphp
 
@@ -349,19 +350,26 @@
                     </a>
                 @endif
 
-                @if(! $isFornecedorLayout)
-                    <a href="{{ route('fornecedores.create') }}"
-                    class="flex items-center gap-1.5 nav-link transition-colors"
-                    data-audio-desc="Preencha o formulário para virar um fornecedor.">
-                    <span class="material-symbols-outlined text-lg">patient_list</span>
-                    <span>Virar Fornecedor</span>
-                    </a>
-                @else
+                @if($isFornecedorLayout && $usuarioLayout->fornecedor)
                     <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}"
                     class="flex items-center gap-1.5 nav-link transition-colors"
                     data-audio-desc="Edite suas informações como um fornecedor.">
                     <span class="material-symbols-outlined text-lg">patient_list</span>
                     <span>Menu Fornecedor</span>
+                    </a>
+                @elseif($solicitacaoFornecedorPendenteLayout && $usuarioLayout->fornecedor)
+                    <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}"
+                    class="flex items-center gap-1.5 nav-link transition-colors text-amber-200"
+                    data-audio-desc="Sua solicitação para virar fornecedor está em análise.">
+                    <span class="material-symbols-outlined text-lg">hourglass_top</span>
+                    <span>Solicitação Pendente</span>
+                    </a>
+                @else
+                    <a href="{{ route('fornecedores.create') }}"
+                    class="flex items-center gap-1.5 nav-link transition-colors"
+                    data-audio-desc="Preencha o formulário para virar um fornecedor.">
+                    <span class="material-symbols-outlined text-lg">patient_list</span>
+                    <span>Virar Fornecedor</span>
                     </a>
                 @endif
               
@@ -511,17 +519,23 @@
                     </a>
                 @endif
 
-                @if(! $isFornecedorLayout)
-                    <a href="{{ route('fornecedores.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
-                        data-audio-desc="Preencha o formulário para virar um fornecedor.">
-                        <span class="material-symbols-outlined text-lg">patient_list</span>
-                        <span>Virar Fornecedor</span>
-                    </a>
-                @else
+                @if($isFornecedorLayout && $usuarioLayout->fornecedor)
                     <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
                         data-audio-desc="Edite suas informações como um fornecedor.">
                         <span class="material-symbols-outlined text-lg">patient_list</span>
                         <span>Menu Fornecedor</span>
+                    </a>
+                @elseif($solicitacaoFornecedorPendenteLayout && $usuarioLayout->fornecedor)
+                    <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md text-amber-200"
+                        data-audio-desc="Sua solicitação para virar fornecedor está em análise.">
+                        <span class="material-symbols-outlined text-lg">hourglass_top</span>
+                        <span>Solicitação Pendente</span>
+                    </a>
+                @else
+                    <a href="{{ route('fornecedores.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
+                        data-audio-desc="Preencha o formulário para virar um fornecedor.">
+                        <span class="material-symbols-outlined text-lg">patient_list</span>
+                        <span>Virar Fornecedor</span>
                     </a>
                 @endif
                 

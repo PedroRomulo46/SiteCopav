@@ -17,8 +17,9 @@ use App\Http\Controllers\BuscaController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ComentarioController;
-use App\Http\Controllers\admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\FornecedorMapaController;
+use App\Http\Controllers\Admin\AdminGestaoController;
 
 // =========================================================================
 // ROTAS PÚBLICAS (Visitantes e Autenticados)
@@ -166,14 +167,24 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/mapa-fornecedores', [FornecedorMapaController::class, 'index'])->name('fornecedores.mapa');
-    });
 
-    Route::middleware('role:admin')->group(function () {
-        Route::resource('categorias', CategoriaController::class)->except(['index', 'show']);
-        Route::post('/categorias/sugestoes/{sugestao}/aprovar', [CategoriaController::class, 'aprovarSugestao'])
-            ->name('categorias.sugerir.aprovar');
-        Route::delete('/categorias/sugestoes/{sugestao}', [CategoriaController::class, 'recusarSugestao'])
-            ->name('categorias.sugerir.recusar');
+        // Solicitações para virar fornecedor
+        Route::get('/fornecedores/solicitacoes', [AdminGestaoController::class, 'solicitacoesFornecedor'])
+            ->name('fornecedores.solicitacoes');
+        Route::post('/fornecedores/{fornecedor}/aprovar', [AdminGestaoController::class, 'aprovarFornecedor'])
+            ->name('fornecedores.aprovar');
+        Route::post('/fornecedores/{fornecedor}/rejeitar', [AdminGestaoController::class, 'rejeitarFornecedor'])
+            ->name('fornecedores.rejeitar');
+
+        // Gerenciamento de administradores
+        Route::get('/administradores', [AdminGestaoController::class, 'admins'])
+            ->name('admins.index');
+        Route::post('/administradores/promover', [AdminGestaoController::class, 'promoverAdmin'])
+            ->name('admins.promover');
+        Route::post('/administradores/criar', [AdminGestaoController::class, 'criarAdmin'])
+            ->name('admins.criar');
+        Route::delete('/administradores/{user}', [AdminGestaoController::class, 'removerAdmin'])
+            ->name('admins.remover');
     });
 });
 
