@@ -372,6 +372,29 @@
                 </p>
             </div>
         @endif
+
+        {{-- Botão de Chat após oferta aceita (dono da demanda ou fornecedor da oferta) --}}
+        @php
+            $ofertaAceita = in_array($statusOfertaRaw, ['aceita', 'aprovada'], true);
+            $ehFornecedorDaOferta = $usuarioLogado?->fornecedor
+                && (int) $usuarioLogado->fornecedor->id === (int) ($oferta->fornecedor_id ?? 0);
+        @endphp
+
+        @if($ofertaAceita && ($isDonoDemanda || $ehFornecedorDaOferta))
+            <div class="px-5 py-3.5 bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449] flex items-center justify-end">
+                <form action="{{ route('ofertas-diretas.chat.criar', $oferta) }}" method="POST">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="btn-copav inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-all cursor-pointer"
+                    >
+                        <span class="material-symbols-outlined text-base leading-none">chat</span>
+                        <span>Iniciar / Abrir chat</span>
+                    </button>
+                </form>
+            </div>
+        @endif
+        
     </div>
 </div>
 

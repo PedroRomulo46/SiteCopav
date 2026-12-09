@@ -28,4 +28,22 @@ class NotificacaoController extends Controller
 
         return back();
     }
+
+    public function index(Request $request)
+    {
+        $usuario = $request->user();
+        $tipoFiltro = $request->query('tipo', 'todas');
+
+        $query = $usuario->notifications()->latest();
+
+        if (in_array($tipoFiltro, ['proposta', 'pagamento', 'chat', 'geral'], true)) {
+            $query->where('data->tipo', $tipoFiltro);
+        } else {
+            $tipoFiltro = 'todas';
+        }
+
+        $notificacoes = $query->paginate(20)->withQueryString();
+
+        return view('notificacoes.index', compact('notificacoes', 'tipoFiltro'));
+    }
 }

@@ -181,22 +181,26 @@
                 </div>
             </div>
 
-          {{-- Lupa Mobile (expansiva) + Menu Hambúrguer --}}
+          {{-- Lupa Mobile (expansiva) + Sino + Menu Hambúrguer --}}
           <div class="flex items-center gap-1 lg:hidden">
-              <button
-                  type="button"
-                  @click="buscaMobileAberta = !buscaMobileAberta; if (buscaMobileAberta) $nextTick(() => $refs.inputBuscaMobile?.focus())"
-                  :aria-expanded="buscaMobileAberta"
-                  aria-label="Abrir ou fechar barra de pesquisa"
-                  data-audio-desc="Abre ou fecha a barra de pesquisa."
-                  class="sm:hidden p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none cursor-pointer"
-              >
-                  <span class="material-symbols-outlined text-2xl" x-text="buscaMobileAberta ? 'search_off' : 'search'">search</span>
-              </button>
+            <button
+                type="button"
+                @click="buscaMobileAberta = !buscaMobileAberta; if (buscaMobileAberta) $nextTick(() => $refs.inputBuscaMobile?.focus())"
+                :aria-expanded="buscaMobileAberta"
+                aria-label="Abrir ou fechar barra de pesquisa"
+                data-audio-desc="Abre ou fecha a barra de pesquisa."
+                class="sm:hidden p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none cursor-pointer"
+            >
+                <span class="material-symbols-outlined text-2xl" x-text="buscaMobileAberta ? 'search_off' : 'search'">search</span>
+            </button>
 
-              <button
-                  type="button"
-                  @click="menuMobileAberto = !menuMobileAberto"
+            @auth
+                <x-notificacoes-dropdown />
+            @endauth
+
+            <button
+                type="button"
+                @click="menuMobileAberto = !menuMobileAberto"
                   :aria-expanded="menuMobileAberto"
                   data-audio-menu="true"
                   data-audio-desc="Abre o menu de navegação."
@@ -395,13 +399,15 @@
                 @endif
               
                 @if($isAdminLayout)
-                  <a href="{{ route('admin.dashboard') }}"
-                  class="flex items-center gap-1.5 nav-link transition-colors"
-                  data-audio-desc="Menu de administrador.">
-                    <span class="material-symbols-outlined text-lg">dashboard</span>
-                    <span>Admin</span>
-                  </a>
+                    <a href="{{ route('admin.dashboard') }}"
+                    class="flex items-center gap-1.5 nav-link transition-colors"
+                    data-audio-desc="Menu de administrador.">
+                        <span class="material-symbols-outlined text-lg">dashboard</span>
+                        <span>Admin</span>
+                    </a>
                 @endif
+                
+                <x-notificacoes-dropdown />
 
                 {{-- Menu do Usuário Logado --}}
                 <div

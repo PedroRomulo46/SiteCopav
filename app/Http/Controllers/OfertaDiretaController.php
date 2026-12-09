@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Demanda;
 use App\Models\OfertaDireta;
 use Illuminate\Http\Request;
+use App\Models\AssuntoChat;
+use App\Models\Chat;
+use App\Notifications\AlertaSistemaNotification;
+use Illuminate\Support\Facades\DB;
 
 class OfertaDiretaController extends Controller
 {
@@ -104,6 +108,19 @@ class OfertaDiretaController extends Controller
 
         OfertaDireta::create($dados);
 
+        $ofertaDireta = OfertaDireta::create($dados);
+
+        $demanda->loadMissing('cliente');
+        if ($demanda->cliente && (int) $demanda->cliente->id !== (int) $usuario->id) {
+            $demanda->cliente->notify(new AlertaSistemaNotification(
+                titulo: 'Nova oferta na demanda',
+                mensagem: ($fornecedor->nome ?? 'Um fornecedor') . ' enviou uma oferta para "' . ($demanda->nome_produto ?? 'Demanda #' . $demanda->id) . '".',
+                url: route('demandas.show', $demanda),
+                icone: 'local_shipping',
+                tipo: 'proposta'
+            ));
+        }
+
         return redirect()
             ->route('demandas.show', $demanda)
             ->with('sucesso', 'Oferta enviada com sucesso!');
@@ -145,32 +162,108 @@ class OfertaDiretaController extends Controller
         $fornecedor = $usuario?->fornecedor;
         $isAdmin = $usuario?->isAdmin() ?? false;
 
-        $donoDaOferta = $fornecedor && (int) $ofertaDireta->fornecedor_id === (int) $fornecedor->id;
+        $ofertaDireta->loadMissing('demanda');
+        $demandaAtual = $ofertaDireta->demanda;
 
-        if (! $isAdmin && ! $donoDaOferta) {
+        $donoDaOferta = $fornecedor && (int) $ofertaDireta->fornecedor_id === (int) $fornecedor->id;
+        $isDonoDemanda = $demandaAtual && (
+            (int) $demandaAtual->cliente_id === (int) $usuario->id
+            || (int) ($demandaAtual->user_id ?? 0) === (int) $usuario->id
+        );
+
+        if (! $isAdmin && ! $donoDaOferta && ! $isDonoDemanda) {
             abort(403);
         }
 
         $dados = $request->validate([
-            'demanda_id' => 'required|exists:demandas,id',
-            'quantidade' => 'required|numeric|min:0.01',
-            'valor'      => 'required|numeric|min:0',
+            'demanda_id' => 'sometimes|required|exists:demandas,id',
+            'quantidade' => 'sometimes|required|numeric|min:0.01',
+            'valor'      => 'sometimes|required|numeric|min:0',
             'observacao' => 'nullable|string',
             'status'     => 'required|in:pendente,aceita,recusada',
         ]);
 
-        $demanda = Demanda::where('id', $dados['demanda_id'])
-            ->where('status', 'aberta')
-            ->first();
+        $demandaId = $dados['demanda_id'] ?? $ofertaDireta->demanda_id;
+        $demanda = Demanda::findOrFail($demandaId);
 
-        if (! $demanda && ! $isAdmin) {
-            abort(403);
-        }
+        $statusAnterior = strtolower((string) $ofertaDireta->status);
+        $novoStatus = strtolower((string) $dados['status']);
 
         $ofertaDireta->update($dados);
 
+        $chatCriadoOuAssuntoCriado = false;
+        $chat = null;
+        $assunto = null;
+
+        if ($novoStatus === 'aceita' && $statusAnterior !== 'aceita') {
+            [$chat, $assunto, $chatCriadoOuAssuntoCriado] = DB::transaction(function () use ($demanda, $ofertaDireta) {
+                $chat = Chat::firstOrCreate([
+                    'cliente_id'    => $demanda->cliente_id,
+                    'fornecedor_id' => $ofertaDireta->fornecedor_id,
+                ]);
+
+                $tituloAssunto = 'Demanda #' . $demanda->id . ' - ' . ($demanda->nome_produto ?? 'Produto');
+
+                $assunto = $chat->assuntos()
+                    ->where('titulo', $tituloAssunto)
+                    ->first();
+
+                $criouAssunto = false;
+                if (! $assunto) {
+                    $assunto = $chat->assuntos()->create([
+                        'titulo' => $tituloAssunto,
+                    ]);
+                    $criouAssunto = true;
+                }
+
+                return [$chat, $assunto, $chat->wasRecentlyCreated || $criouAssunto];
+            });
+
+            $ofertaDireta->loadMissing('fornecedor.usuario');
+            $usuarioFornecedor = $ofertaDireta->fornecedor?->usuario;
+
+            if ($usuarioFornecedor && (int) $usuarioFornecedor->id !== (int) $usuario->id) {
+                $usuarioFornecedor->notify(new AlertaSistemaNotification(
+                    titulo: 'Oferta direta aceita',
+                    mensagem: 'Sua oferta para a demanda #' . $demanda->id . ' foi aceita. O chat está disponível.',
+                    url: route('chat.show', [
+                        'chat' => $chat->id,
+                        'assunto_chat_id' => $assunto->id,
+                        'mostrar_conversa' => 1,
+                    ]),
+                    icone: 'chat',
+                    tipo: 'chat'
+                ));
+            }
+        } elseif ($novoStatus === 'recusada' && $statusAnterior !== 'recusada') {
+            $ofertaDireta->loadMissing('fornecedor.usuario');
+            $usuarioFornecedor = $ofertaDireta->fornecedor?->usuario;
+
+            if ($usuarioFornecedor && (int) $usuarioFornecedor->id !== (int) $usuario->id) {
+                $usuarioFornecedor->notify(new AlertaSistemaNotification(
+                    titulo: 'Oferta direta recusada',
+                    mensagem: 'Sua oferta para a demanda #' . $demanda->id . ' foi recusada.',
+                    url: route('demandas.show', $demanda),
+                    icone: 'cancel',
+                    tipo: 'proposta'
+                ));
+            }
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['sucesso' => true]);
+        }
+
+        if ($novoStatus === 'aceita' && $chat && $assunto) {
+            return redirect()->route('chat.show', [
+                'chat' => $chat->id,
+                'assunto_chat_id' => $assunto->id,
+                'mostrar_conversa' => 1,
+            ])->with('sucesso', 'Oferta aceita e chat liberado!');
+        }
+
         return redirect()
-            ->route('ofertas-diretas.index')
+            ->back()
             ->with('sucesso', 'Oferta atualizada com sucesso!');
     }
 
