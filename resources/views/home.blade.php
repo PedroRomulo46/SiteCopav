@@ -143,12 +143,25 @@
 
                     <div class="flex flex-wrap items-center gap-2">
                         @if($ehFornecedor)
-                            <a href="{{ route('ofertas.create') }}"
-                            class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
-                            data-audio-desc="Abre o menu para cadastrar uma nova oferta no site.">
-                                <span class="material-symbols-outlined text-lg">add</span>
-                                Nova Oferta
-                            </a>
+                            <template x-if="abaAtiva === 'demandas'">
+                                <a
+                                    href="{{ route('demandas.create') }}"
+                                    class="btn-copav inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all"
+                                >
+                                    <span class="material-symbols-outlined text-lg leading-none">add_circle</span>
+                                    <span>Criar demanda</span>
+                                </a>
+                            </template>
+
+                            <template x-if="abaAtiva !== 'demandas'">
+                                <a
+                                    href="{{ route('ofertas.create') }}"
+                                    class="btn-copav inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all"
+                                >
+                                    <span class="material-symbols-outlined text-lg leading-none">add_circle</span>
+                                    <span>Criar oferta</span>
+                                </a>
+                            </template>
 
                             <a href="{{ route('produtos.index') }}"
                             class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors"

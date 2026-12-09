@@ -9,6 +9,7 @@ use App\Models\Chat;
 use App\Models\Mensagem;
 use App\Models\Negociacao;
 use App\Models\Proposta;
+use App\Models\Demanda;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -1064,6 +1065,79 @@ class ChatController extends Controller
         ]);
     }
 
+    public function criarChatOfertaDireta(OfertaDireta $ofertaDireta)
+    {
+        $usuario = auth()->user();
+        $ofertaDireta->loadMissing(['demanda', 'fornecedor.usuario']);
+
+        $demanda = $ofertaDireta->demanda;
+        abort_unless($demanda, 404);
+
+        $statusOferta = strtolower((string) ($ofertaDireta->status ?? ''));
+        if (! in_array($statusOferta, ['aceita', 'aprovada'], true)) {
+            return redirect()
+                ->route('demandas.show', $demanda)
+                ->with('erro', 'O chat só pode ser iniciado após a oferta ser aceita.');
+        }
+
+        $ehDonoDemanda = (int) $demanda->cliente_id === (int) $usuario->id
+            || ($usuario->cliente && (int) $usuario->cliente->id === (int) $demanda->cliente_id);
+
+        $ehFornecedor = $usuario->fornecedor
+            && (int) $ofertaDireta->fornecedor_id === (int) $usuario->fornecedor->id;
+
+        abort_unless($ehDonoDemanda || $ehFornecedor || $usuario->isAdmin(), 403);
+
+        $assuntoCriado = false;
+
+        [$chat, $assunto] = DB::transaction(function () use ($demanda, $ofertaDireta, &$assuntoCriado) {
+            $chat = Chat::firstOrCreate([
+                'cliente_id'    => $demanda->cliente_id,
+                'fornecedor_id' => $ofertaDireta->fornecedor_id,
+            ]);
+
+            $tituloAssunto = 'Demanda #' . $demanda->id . ' - ' . ($demanda->nome_produto ?? 'Produto');
+
+            $assunto = $chat->assuntos()
+                ->where('titulo', $tituloAssunto)
+                ->first();
+
+            if (! $assunto) {
+                $assunto = $chat->assuntos()->create([
+                    'titulo' => $tituloAssunto,
+                ]);
+                $assuntoCriado = true;
+            }
+
+            return [$chat, $assunto];
+        });
+
+        if ($assuntoCriado) {
+            $chat->loadMissing(['cliente', 'fornecedor.usuario']);
+            $destinatario = $ehDonoDemanda ? $chat->fornecedor?->usuario : $chat->cliente;
+
+            if ($destinatario && (int) $destinatario->id !== (int) $usuario->id) {
+                $destinatario->notify(new AlertaSistemaNotification(
+                    titulo: 'Chat iniciado para demanda',
+                    mensagem: ($usuario->nome ?? 'Um participante') . ' abriu uma conversa sobre a demanda #' . $demanda->id . '.',
+                    url: route('chat.show', [
+                        'chat' => $chat->id,
+                        'assunto_chat_id' => $assunto->id,
+                        'mostrar_conversa' => 1,
+                    ]),
+                    icone: 'chat',
+                    tipo: 'chat'
+                ));
+            }
+        }
+
+        return redirect()->route('chat.show', [
+            'chat' => $chat->id,
+            'assunto_chat_id' => $assunto->id,
+            'mostrar_conversa' => 1,
+        ]);
+    }
+
     /**
      * Abre ou cria uma conversa a partir de uma negociação aceita.
      * Mantém um ponto de entrada para negociações antigas e novas.
@@ -1121,6 +1195,73 @@ class ChatController extends Controller
 
         return redirect()->route('chat.show', $chat)
             ->with('assunto_chat_id', $assunto->id);
+    }
+
+    public function abrirDemanda(Request $request, Demanda $demanda, ?int $fornecedorId = null)
+    {
+        $usuario = $request->user();
+
+        // Se quem clicou é fornecedor, usa o fornecedor dele; senão, exige o ID do fornecedor alvo
+        $fornecedorAlvoId = $usuario->fornecedor?->id ?? $fornecedorId;
+
+        abort_unless($fornecedorAlvoId, 422, 'Fornecedor não informado para iniciar o chat.');
+
+        $ehDonoDemanda = (int) $demanda->cliente_id === (int) $usuario->id;
+        $ehFornecedor = $usuario->fornecedor && (int) $usuario->fornecedor->id === (int) $fornecedorAlvoId;
+
+        abort_unless($ehDonoDemanda || $ehFornecedor, 403);
+
+        $chatCriado = false;
+
+        [$chat, $assunto] = DB::transaction(function () use ($demanda, $fornecedorAlvoId, &$chatCriado) {
+            $chat = Chat::firstOrCreate([
+                'cliente_id' => $demanda->cliente_id,
+                'fornecedor_id' => $fornecedorAlvoId,
+            ]);
+
+            if ($chat->wasRecentlyCreated) {
+                $chatCriado = true;
+            }
+
+            $tituloAssunto = 'Demanda #' . $demanda->id . ' - ' . $demanda->nome_produto;
+
+            $assunto = $chat->assuntos()
+                ->where('titulo', $tituloAssunto)
+                ->first();
+
+            if (! $assunto) {
+                $assunto = $chat->assuntos()->create([
+                    'titulo' => $tituloAssunto,
+                ]);
+            }
+
+            return [$chat, $assunto];
+        });
+
+        if ($chatCriado) {
+            $chat->loadMissing(['cliente', 'fornecedor.usuario']);
+            $destinatario = $ehDonoDemanda ? $chat->fornecedor?->usuario : $chat->cliente;
+
+            if ($destinatario && (int) $destinatario->id !== (int) $usuario->id) {
+                $destinatario->notify(new \App\Notifications\AlertaSistemaNotification(
+                    titulo: 'Nova conversa sobre demanda',
+                    mensagem: ($usuario->nome ?? 'Um participante') . ' abriu um chat sobre a demanda #' . $demanda->id . '.',
+                    url: route('chat.show', [
+                        'chat' => $chat->id,
+                        'assunto_chat_id' => $assunto->id,
+                        'mostrar_conversa' => 1,
+                    ]),
+                    icone: 'chat',
+                    tipo: 'chat'
+                ));
+            }
+        }
+
+        return redirect()->route('chat.show', [
+            'chat' => $chat->id,
+            'assunto_chat_id' => $assunto->id,
+            'mostrar_conversa' => 1,
+        ]);
     }
 
     public function presenca()

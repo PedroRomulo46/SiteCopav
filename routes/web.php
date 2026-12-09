@@ -113,6 +113,8 @@ Route::middleware('auth')->group(function () {
         ->parameters(['negociacoes' => 'negociacao']);
 
     Route::post('/negociacoes/{negociacao}/chat', [ChatController::class, 'criarChatNegociacao'])->name('negociacoes.chat.criar');
+    Route::post('/ofertas-diretas/{ofertaDireta}/chat', [ChatController::class, 'criarChatOfertaDireta'])
+    ->name('ofertas-diretas.chat.criar');
 
     Route::post('/negociacoes/{negociacao}/visualizada', [NegociacaoController::class, 'marcarComoVisualizada'])
         ->name('negociacoes.visualizada');
@@ -144,8 +146,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/negociacoes/{negociacao}/pagamento/sucesso', [PagamentoController::class, 'sucesso'])->name('pagamentos.sucesso');
 
     // Notificações
-    Route::post('/notificacoes/{id}/ler', [NotificacaoController::class, 'marcarComoLida'])->name('notificacoes.ler');
-    Route::post('/notificacoes/ler-todas', [NotificacaoController::class, 'marcarTodasComoLidas'])->name('notificacoes.lerTodas');
+    Route::middleware('auth')->group(function () {
+        Route::get('/notificacoes', [NotificacaoController::class, 'index'])->name('notificacoes.index');
+        Route::post('/notificacoes/{id}/ler', [NotificacaoController::class, 'marcarComoLida'])->name('notificacoes.ler');
+        Route::post('/notificacoes/ler-todas', [NotificacaoController::class, 'marcarTodasComoLidas'])->name('notificacoes.lerTodas');
+    });
 
     // =====================================================================
     // ROTAS DE FORNECEDOR (Criar/Cadastrar Produtos, Ofertas e Ofertas Diretas)
