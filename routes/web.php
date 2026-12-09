@@ -65,6 +65,11 @@ Route::middleware('auth')->group(function () {
     // Cadastro / gestão do perfil de Fornecedor do usuário logado
     Route::resource('fornecedores', FornecedorController::class)->parameters(['fornecedores' => 'fornecedor']);
 
+    // Ofertas diretas (listagem, visualização, edição e resposta/aceite pelo dono da demanda)
+    Route::resource('ofertas-diretas', OfertaDiretaController::class)
+        ->except(['create', 'store'])
+        ->parameters(['ofertas-diretas' => 'ofertaDireta']);
+
     // Chat
     Route::get('/chat', [ChatController::class, 'index'])->name('chat');
     Route::get('/chat/conversas', [ChatController::class, 'conversas'])
@@ -138,10 +143,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/negociacoes/{negociacao}/pagamento/aprovar', [PagamentoController::class, 'confirmar'])->name('pagamentos.confirmar');
     Route::get('/negociacoes/{negociacao}/pagamento/sucesso', [PagamentoController::class, 'sucesso'])->name('pagamentos.sucesso');
 
-    Route::middleware('auth')->group(function () {
+    // Notificações
     Route::post('/notificacoes/{id}/ler', [NotificacaoController::class, 'marcarComoLida'])->name('notificacoes.ler');
     Route::post('/notificacoes/ler-todas', [NotificacaoController::class, 'marcarTodasComoLidas'])->name('notificacoes.lerTodas');
-});
 
     // =====================================================================
     // ROTAS DE FORNECEDOR (Criar/Cadastrar Produtos, Ofertas e Ofertas Diretas)
@@ -153,7 +157,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/ofertas/create', [OfertaController::class, 'create'])->name('ofertas.create');
         Route::post('/ofertas', [OfertaController::class, 'store'])->name('ofertas.store');
 
-        Route::resource('ofertas-diretas', OfertaDiretaController::class);
+        Route::get('/ofertas-diretas/create', [OfertaDiretaController::class, 'create'])->name('ofertas-diretas.create');
+        Route::post('/ofertas-diretas', [OfertaDiretaController::class, 'store'])->name('ofertas-diretas.store');
     });
 
     // =====================================================================

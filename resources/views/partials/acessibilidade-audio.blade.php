@@ -33,9 +33,42 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!container || botoesToggle.length === 0) return;
 
     const STORAGE_KEY = 'copav_posicao_audio_v1';
+    const HIDE_BALL_KEY = 'copav_ocultar_bola_audio';
     const suportaVoz = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
     let modoAudioAtivo = false;
     let ultimoElementoDestacado = null;
+
+    function bolaEstaOculta() {
+        try {
+            return localStorage.getItem(HIDE_BALL_KEY) === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function aplicarVisibilidadeBola() {
+        const oculta = bolaEstaOculta();
+        container.classList.toggle('hidden', oculta);
+
+        if (oculta) {
+            modoAudioAtivo = false;
+            if (suportaVoz) {
+                window.speechSynthesis.cancel();
+            }
+            if (ultimoElementoDestacado) {
+                ultimoElementoDestacado.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-2');
+                ultimoElementoDestacado = null;
+            }
+        }
+    }
+
+    aplicarVisibilidadeBola();
+
+    window.addEventListener('storage', function (event) {
+        if (event.key === HIDE_BALL_KEY) {
+            aplicarVisibilidadeBola();
+        }
+    });
 
     if (suportaVoz) {
         window.speechSynthesis.getVoices();
@@ -55,7 +88,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function falar(mensagem) {
-        if (!mensagem) return;
+        if (!mensagem || bolaEstaOculta()) return;
 
         if (!suportaVoz) {
             alert(mensagem);
@@ -124,6 +157,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function alternarModoAudio() {
+        if (bolaEstaOculta()) return;
+
         modoAudioAtivo = !modoAudioAtivo;
         atualizarEstadoBotao();
 
@@ -231,6 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let ignoraProximoClick = false;
 
     container.addEventListener('pointerdown', function (event) {
+        if (bolaEstaOculta()) return;
         if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
 
         const rect = container.getBoundingClientRect();
@@ -327,7 +363,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.addEventListener('click', function (event) {
-        if (!modoAudioAtivo) return;
+        if (!modoAudioAtivo || bolaEstaOculta()) return;
 
         if (event.target.closest('#btn-acessibilidade-audio, [data-toggle-audio-ajuda], [data-audio-ignore="true"]')) {
             return;

@@ -4,6 +4,19 @@
 
 @section('conteudo')
 
+<style>
+    html.tema-escuro input:-webkit-autofill,
+    html.tema-escuro input:-webkit-autofill:hover,
+    html.tema-escuro input:-webkit-autofill:focus,
+    html[data-theme="dark"] input:-webkit-autofill,
+    html[data-theme="dark"] input:-webkit-autofill:hover,
+    html[data-theme="dark"] input:-webkit-autofill:focus {
+        -webkit-text-fill-color: #f3f4f6;
+        -webkit-box-shadow: 0 0 0px 1000px #161f30 inset;
+        transition: background-color 5000s ease-in-out 0s;
+    }
+</style>
+
 {{-- Breadcrumbs com setas garantidas via ícone --}}
 <nav class="flex items-center text-sm mb-6 text-gray-600 dark:text-gray-400" aria-label="Breadcrumb">
     <ol class="inline-flex items-center space-x-2">
@@ -49,9 +62,12 @@
     @endif
 
     @php
-        $unidadesLabel = [
+        $unidadesOpcoes = [
             'kg' => 'Kg',
             'saca' => 'Saca',
+            'unidade' => 'Unidade',
+            'peca' => 'Peça',
+            'conjunto' => 'Conjunto',
         ];
         $unidadeAntiga = strtolower((string) old('unidade', ''));
     @endphp
@@ -184,7 +200,7 @@
                         cursor-pointer transition-colors"
                 >
                     <span id="unidadeSelecionada">
-                        {{ $unidadesLabel[$unidadeAntiga] ?? ($unidadeAntiga !== '' ? ucfirst($unidadeAntiga) : 'Selecione a unidade') }}
+                        {{ $unidadesOpcoes[$unidadeAntiga] ?? ($unidadeAntiga !== '' ? ucfirst($unidadeAntiga) : 'Selecione a unidade') }}
                     </span>
 
                     <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 leading-none shrink-0 ml-2">
@@ -196,27 +212,19 @@
                     x-show="aberto"
                     x-cloak
                     class="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 rounded-lg
-                        z-50 w-full p-1.5 shadow-xl border border-gray-200 dark:border-[#273449] divide-y divide-gray-100 dark:divide-slate-800"
+                        z-50 w-full p-1.5 shadow-xl border border-gray-200 dark:border-[#273449] max-h-60 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800"
                 >
-                    <li>
-                        <button
-                            type="button"
-                            @click="selecionarUnidadeAlpine('kg', 'Kg'); aberto = false"
-                            class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
-                        >
-                            Kg
-                        </button>
-                    </li>
-
-                    <li>
-                        <button
-                            type="button"
-                            @click="selecionarUnidadeAlpine('saca', 'Saca'); aberto = false"
-                            class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
-                        >
-                            Saca
-                        </button>
-                    </li>
+                    @foreach($unidadesOpcoes as $valorUnidade => $rotuloUnidade)
+                        <li>
+                            <button
+                                type="button"
+                                @click="selecionarUnidadeAlpine('{{ $valorUnidade }}', '{{ $rotuloUnidade }}'); aberto = false"
+                                class="w-full text-left px-3 py-2.5 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-md transition-colors cursor-pointer"
+                            >
+                                {{ $rotuloUnidade }}
+                            </button>
+                        </li>
+                    @endforeach
                 </ul>
 
                 <input type="hidden" name="unidade" id="unidade" value="{{ old('unidade') }}" required>
@@ -248,7 +256,7 @@
                     id="data_inicio"
                     value="{{ old('data_inicio', now()->format('Y-m-d')) }}"
                     min="{{ now()->format('Y-m-d') }}"
-                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_inicio') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 dark:scheme:dark dark:[&::-webkit-calendar-picker-indicator]:invert border {{ $errors->has('data_inicio') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Localização --}}
@@ -261,6 +269,7 @@
                     type="text"
                     name="localizacao"
                     id="localizacao"
+                    autocomplete="off"
                     value="{{ old('localizacao') }}"
                     placeholder="Ex: Icapuí - CE"
                     class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 border {{ $errors->has('localizacao') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
@@ -278,7 +287,7 @@
                     id="data_validade"
                     value="{{ old('data_validade') }}"
                     min="{{ old('data_inicio', now()->format('Y-m-d')) }}"
-                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 border {{ $errors->has('data_validade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
+                    class="w-full h-12 px-3.5 rounded-lg text-sm bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 dark:scheme:dark dark:[&::-webkit-calendar-picker-indicator]:invert border {{ $errors->has('data_validade') ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-[#273449]' }} shadow-sm outline-none transition focus:ring-2 focus:ring-[#236350] focus:border-[#236350] dark:focus:border-emerald-400">
             </div>
 
             {{-- Status --}}

@@ -114,6 +114,10 @@
                             ? $demanda->ofertasDiretas->filter(fn ($o) => in_array(strtolower((string) ($o->status ?? 'pendente')), ['pendente', 'aberta', 'enviada', ''], true))->count()
                             : $qtdOfertas;
                         $temDestaqueOferta = $qtdPendentes > 0 || $qtdOfertas > 0;
+                        $nomeDemandaAudio = $demanda->nome_produto ?? 'produto não informado';
+                        $qtdDemandaAudio = isset($demanda->quantidade)
+                            ? number_format((float) $demanda->quantidade, 2, ',', '.') . ' ' . ($demanda->unidade ?? '')
+                            : 'quantidade não informada';
                     @endphp
 
                     <div class="bg-white dark:bg-[#111827] rounded-xl {{ $temDestaqueOferta ? 'border-2 border-emerald-500 dark:border-emerald-400 ring-2 ring-emerald-500/15 shadow-md' : 'border border-gray-200 dark:border-[#273449] shadow-sm' }} hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden">
@@ -194,7 +198,7 @@
                         <div class="px-5 py-3 {{ $temDestaqueOferta ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-t border-emerald-200/70 dark:border-emerald-800/50' : 'bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449]' }} flex items-center justify-between gap-2">
                             <a
                                 href="{{ route('demandas.show', $demanda) }}"
-                                data-audio-desc="{{ $temDestaqueOferta ? 'Ver oferta recebida para esta demanda.' : 'Ver detalhes desta demanda.' }}"
+                                data-audio-desc="{{ $temDestaqueOferta ? "Ver oferta recebida para a demanda de {$nomeDemandaAudio}." : "Ver detalhes da demanda de {$nomeDemandaAudio}." }}"
                                 class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold {{ $temDestaqueOferta ? 'btn-copav text-white shadow-sm' : 'text-[#1B4D3E] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#143B2F] dark:hover:text-emerald-300' }} transition-colors w-full whitespace-nowrap"
                             >
                                 <span class="material-symbols-outlined text-base leading-none">{{ $temDestaqueOferta ? 'local_offer' : 'visibility' }}</span>
@@ -244,6 +248,13 @@
         @if($demandasGerais->isNotEmpty())
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 @foreach($demandasGerais as $demanda)
+                    @php
+                        $nomeDemandaGeralAudio = $demanda->nome_produto ?? 'produto não informado';
+                        $qtdDemandaGeralAudio = isset($demanda->quantidade)
+                            ? number_format((float) $demanda->quantidade, 2, ',', '.') . ' ' . ($demanda->unidade ?? '')
+                            : 'quantidade não informada';
+                    @endphp
+
                     <div class="bg-white dark:bg-[#111827] rounded-xl border border-gray-200 dark:border-[#273449] shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden">
 
                         {{-- Conteúdo do Card --}}
@@ -309,6 +320,7 @@
                         <div class="px-5 py-3 bg-gray-50 dark:bg-[#161f30] border-t border-gray-100 dark:border-[#273449] flex items-center justify-between gap-2">
                             <a
                                 href="{{ route('demandas.show', $demanda) }}"
+                                data-audio-desc="Ver detalhes da demanda de {{ $nomeDemandaGeralAudio }}."
                                 class="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium text-[#1B4D3E] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#143B2F] dark:hover:text-emerald-300 transition-colors w-full whitespace-nowrap"
                             >
                                 <span class="material-symbols-outlined text-base leading-none">visibility</span>

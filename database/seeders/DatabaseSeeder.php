@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         $senhaPadrao = Hash::make('12345678');
 
-        // 1. Cria ou atualiza o Usuário Admin
+        // Cria ou atualiza o Usuário Admin
         $admin = User::firstOrNew([
             'email' => 'admin@teste.com',
         ]);
@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
             'email_verified_at' => $admin->email_verified_at ?? now(),
         ])->save();
 
-        // 2. Cria ou atualiza o Usuário e o Fornecedor com nome "Empresa"
+        // Cria o Usuário e o Fornecedor com nome "Empresa"
         $usuarioEmpresa = User::firstOrNew([
             'email' => 'empresa@teste.com',
         ]);
@@ -57,7 +57,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. Cria ou atualiza o Cliente comum
+        // Cria um cliente comum
         $usuarioCliente = User::firstOrNew([
             'email' => 'cliente@teste.com',
         ]);
@@ -103,7 +103,7 @@ class DatabaseSeeder extends Seeder
             ['nome' => 'Milho Verde', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Milho de alta qualidade para consumo e ração.',
-                'unidade'      => 'Saca (60kg)',
+                'unidade'      => 'Saca',
                 'categoria_id' => $catGraos->id,
                 'imagem'       => 'assets/milho.png',
             ]
@@ -113,7 +113,7 @@ class DatabaseSeeder extends Seeder
             ['nome' => 'Café Arábica', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Café especial ensacado e pronto para transporte.',
-                'unidade'      => 'Saca (60kg)',
+                'unidade'      => 'Saca',
                 'categoria_id' => $catGraos->id,
                 'imagem'       => 'assets/cafe.png',
             ]
@@ -123,7 +123,7 @@ class DatabaseSeeder extends Seeder
             ['nome' => 'Maçãs Verdes', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Maçãs suculentas da fazenda.',
-                'unidade'      => 'Saca (60kg)',
+                'unidade'      => 'Saca',
                 'categoria_id' => $catFrutas->id,
                 'imagem'       => 'assets/maca.png',
             ]
@@ -133,7 +133,7 @@ class DatabaseSeeder extends Seeder
             ['nome' => 'Nutriente de solo', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Nutriente especializado para produção de folhas e floração.',
-                'unidade'      => 'Saca (60kg)',
+                'unidade'      => 'Saca',
                 'categoria_id' => $catAdubos->id,
                 'imagem'       => 'assets/nutriente.png',
             ]
@@ -143,7 +143,7 @@ class DatabaseSeeder extends Seeder
             ['nome' => 'Trator John Deere Séries 3036EN', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Trator compacto destinado a cultura de café, horticultura e fruticultura (3 cilindros, 1.6 Diesel).',
-                'unidade'      => '1200 (Kg)',
+                'unidade'      => 'Unidade',
                 'categoria_id' => $catMaquinario->id,
                 'imagem'       => 'assets/trator.jpg',
             ]
@@ -152,8 +152,8 @@ class DatabaseSeeder extends Seeder
         $p6 = Produto::firstOrCreate(
             ['nome' => 'Tomates Frescos', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
-                'descricao'    => 'Tomates recem colhidos, muito frescos.',
-                'unidade'      => '80 (Kg)',
+                'descricao'    => 'Tomates recém colhidos, muito frescos.',
+                'unidade'      => 'Kg',
                 'categoria_id' => $catFrutas->id,
                 'imagem'       => 'assets/tomate.png',
             ]
@@ -163,32 +163,32 @@ class DatabaseSeeder extends Seeder
             ['nome' => 'Feijões da Fazenda Belém', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Feijões bonitos e plantados na lendária fazenda belém.',
-                'unidade'      => '120 (Kg)',
+                'unidade'      => 'Saca',
                 'categoria_id' => $catGraos->id,
                 'imagem'       => 'assets/feijao.png',
             ]
         );
 
         $p8 = Produto::firstOrCreate(
-            ['nome' => 'Drone Agricola', 'fornecedor_id' => $fornecedorEmpresa->id],
+            ['nome' => 'Drone Agrícola', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
                 'descricao'    => 'Drone especializado para pulverização.',
-                'unidade'      => '25 (Kg)',
+                'unidade'      => 'Unidade',
                 'categoria_id' => $catMaquinario->id,
                 'imagem'       => 'assets/drone.png',
             ]
         );
 
-        // 6. Cria Ofertas como se o fornecedor "Empresa" tivesse criado
+        // 6. Cria/atualiza Ofertas alinhadas às unidades do formulário (kg, saca, unidade, peca, conjunto)
         $ofertas = [
-            ['produto' => $p1, 'quantidade' => 100, 'valor' => 85.50,     'unidade' => 'Sacas',     'dias' => 15],
-            ['produto' => $p2, 'quantidade' => 50,  'valor' => 199.99,    'unidade' => 'Sacas',     'dias' => 30],
-            ['produto' => $p3, 'quantidade' => 50,  'valor' => 45.70,     'unidade' => 'Sacas',     'dias' => 30],
-            ['produto' => $p4, 'quantidade' => 50,  'valor' => 60.00,     'unidade' => 'Sacas',     'dias' => 30],
-            ['produto' => $p5, 'quantidade' => 1,   'valor' => 145000.00, 'unidade' => 'S/Unidade', 'dias' => 30],
-            ['produto' => $p6, 'quantidade' => 50,  'valor' => 800.00,    'unidade' => 'Sacas',     'dias' => 30],
-            ['produto' => $p7, 'quantidade' => 120, 'valor' => 620.00,    'unidade' => 'Sacas',     'dias' => 30],
-            ['produto' => $p8, 'quantidade' => 1,   'valor' => 120000.00, 'unidade' => 'Sacas',     'dias' => 30],
+            ['produto' => $p1, 'quantidade' => 100, 'valor' => 85.50,     'unidade' => 'saca',    'dias' => 15],
+            ['produto' => $p2, 'quantidade' => 50,  'valor' => 199.99,    'unidade' => 'saca',    'dias' => 30],
+            ['produto' => $p3, 'quantidade' => 50,  'valor' => 45.70,     'unidade' => 'saca',    'dias' => 30],
+            ['produto' => $p4, 'quantidade' => 50,  'valor' => 60.00,     'unidade' => 'saca',    'dias' => 30],
+            ['produto' => $p5, 'quantidade' => 1,   'valor' => 145000.00, 'unidade' => 'unidade', 'dias' => 30],
+            ['produto' => $p6, 'quantidade' => 50,  'valor' => 800.00,    'unidade' => 'kg',      'dias' => 30],
+            ['produto' => $p7, 'quantidade' => 120, 'valor' => 620.00,    'unidade' => 'saca',    'dias' => 30],
+            ['produto' => $p8, 'quantidade' => 1,   'valor' => 120000.00, 'unidade' => 'unidade', 'dias' => 30],
         ];
 
         $temUserIdEmOfertas = Schema::hasTable('ofertas') && Schema::hasColumn('ofertas', 'user_id');
@@ -205,7 +205,7 @@ class DatabaseSeeder extends Seeder
                 $dadosOferta['user_id'] = $usuarioEmpresa->id;
             }
 
-            Oferta::firstOrCreate(
+            Oferta::updateOrCreate(
                 [
                     'produto_id'    => $item['produto']->id,
                     'fornecedor_id' => $fornecedorEmpresa->id,

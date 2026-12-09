@@ -145,8 +145,45 @@ class OfertaDiretaController extends Controller
         $fornecedor = $usuario?->fornecedor;
         $isAdmin = $usuario?->isAdmin() ?? false;
 
-        $donoDaOferta = $fornecedor && (int) $ofertaDireta->fornecedor_id === (int) $fornecedor->id;
+        $ofertaDireta->loadMissing('demanda.cliente');
+        $demandaAtual = $ofertaDireta->demanda;
 
+        $donoDaOferta = $fornecedor && (int) $ofertaDireta->fornecedor_id === (int) $fornecedor->id;
+        $donoDaDemanda = $usuario && $demandaAtual && (
+            (int) $usuario->id === (int) ($demandaAtual->cliente_id ?? 0)
+            || (int) $usuario->id === (int) ($demandaAtual->user_id ?? 0)
+            || ($demandaAtual->cliente && (int) ($demandaAtual->cliente->user_id ?? 0) === (int) $usuario->id)
+            || ($usuario->cliente && (int) $usuario->cliente->id === (int) ($demandaAtual->cliente_id ?? 0))
+        );
+
+        // Fluxo do dono da demanda (ou admin): aceitar ou recusar a oferta direta
+        if (! $donoDaOferta && ($donoDaDemanda || $isAdmin)) {
+            $dadosStatus = $request->validate([
+                'status' => 'required|in:pendente,aceita,recusada',
+            ]);
+
+            $ofertaDireta->update([
+                'status' => $dadosStatus['status'],
+            ]);
+
+            $mensagem = match ($dadosStatus['status']) {
+                'aceita' => 'Oferta aceita com sucesso!',
+                'recusada' => 'Oferta recusada.',
+                default => 'Status da oferta atualizado.',
+            };
+
+            if ($demandaAtual) {
+                return redirect()
+                    ->route('demandas.show', $demandaAtual)
+                    ->with('sucesso', $mensagem);
+            }
+
+            return redirect()
+                ->route('ofertas-diretas.index')
+                ->with('sucesso', $mensagem);
+        }
+
+        // Fluxo do dono da oferta (ou admin): editar os dados da oferta
         if (! $isAdmin && ! $donoDaOferta) {
             abort(403);
         }
@@ -156,7 +193,7 @@ class OfertaDiretaController extends Controller
             'quantidade' => 'required|numeric|min:0.01',
             'valor'      => 'required|numeric|min:0',
             'observacao' => 'nullable|string',
-            'status'     => 'required|in:pendente,aceita,recusada',
+            'status'     => 'sometimes|in:pendente,aceita,recusada',
         ]);
 
         $demanda = Demanda::where('id', $dados['demanda_id'])

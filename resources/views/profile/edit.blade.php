@@ -244,6 +244,31 @@
         </div>
     </div>
 
+    {{-- Botão flutuante de acessibilidade --}}
+    <div id="cardBolaAcessibilidade" class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449] transition-colors duration-200">
+        <div class="p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="min-w-0 flex-1">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Botão de acessibilidade em áudio</h2>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        Exiba ou oculte o botão flutuante de leitura explicativa nas páginas.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="btnToggleBolaAudio"
+                    data-audio-desc="Clique para exibir ou ocultar o botão flutuante de acessibilidade em áudio"
+                    onclick="alternarBolaAcessibilidade()"
+                    class="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-gray-300 dark:border-[#273449] bg-white dark:bg-[#161f30] text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer transition-colors duration-200 active:scale-95"
+                >
+                    <span id="iconeBolaAudio" class="material-symbols-outlined text-xl leading-none">visibility</span>
+                    <span id="textoBolaAudio">Botão visível</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     {{-- Trocar senha --}}
     <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-200 dark:border-[#273449] transition-colors duration-200">
         <div class="p-6">
@@ -408,6 +433,35 @@
 
 <script>
     let animandoTema = false;
+    const CHAVE_OCULTAR_BOLA_AUDIO = 'copav_ocultar_bola_audio';
+
+    function sincronizarBotaoBolaAudio(oculta) {
+        const icone = document.getElementById('iconeBolaAudio');
+        const texto = document.getElementById('textoBolaAudio');
+        const bolaFlutuante = document.getElementById('container-acessibilidade-audio');
+
+        if (icone) {
+            icone.textContent = oculta ? 'visibility_off' : 'visibility';
+        }
+        if (texto) {
+            texto.textContent = oculta ? 'Botão oculto' : 'Botão visível';
+        }
+        if (bolaFlutuante) {
+            bolaFlutuante.classList.toggle('hidden', oculta);
+        }
+    }
+
+    function alternarBolaAcessibilidade() {
+        const ocultaAtual = localStorage.getItem(CHAVE_OCULTAR_BOLA_AUDIO) === '1';
+        const novoEstadoOculto = !ocultaAtual;
+
+        localStorage.setItem(CHAVE_OCULTAR_BOLA_AUDIO, novoEstadoOculto ? '1' : '0');
+        sincronizarBotaoBolaAudio(novoEstadoOculto);
+
+        if (novoEstadoOculto && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+    }
 
     function sincronizarBotaoTema(ativado) {
         const icone = document.getElementById('iconeModoEscuro');
@@ -417,7 +471,7 @@
             icone.textContent = ativado ? 'light_mode' : 'dark_mode';
             icone.style.transform = ativado ? 'rotate(180deg)' : 'rotate(0deg)';
         }
-        if (texto) texto.textContent = ativado ? 'Modo escuro ativado' : 'Ativar modo escuro';
+        if (texto) texto.textContent = ativado ? 'Desativar modo escuro' : 'Ativar modo escuro';
     }
 
     function mutarEstadoTema(ativado) {
@@ -502,6 +556,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         const salvo = localStorage.getItem('tema_escuro') === '1';
+        sincronizarBotaoBolaAudio(localStorage.getItem(CHAVE_OCULTAR_BOLA_AUDIO) === '1');
         mutarEstadoTema(salvo);
     });
 
