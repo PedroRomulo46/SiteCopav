@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Negociacao;
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
+use App\Notifications\AlertaSistemaNotification;
 
 class PagamentoController extends Controller
 {
@@ -95,6 +96,19 @@ class PagamentoController extends Controller
 
         if ($negociacao->status !== 'pago' && $negociacao->status !== 'aprovado') {
             $negociacao->update(['status' => 'pago']);
+        }
+
+        $negociacao->loadMissing('oferta.fornecedor.usuario');
+        $donoOfertaUsuario = $negociacao->oferta?->fornecedor?->usuario;
+
+        if ($donoOfertaUsuario && (int) $donoOfertaUsuario->id !== (int) $usuario->id) {
+            $donoOfertaUsuario->notify(new AlertaSistemaNotification(
+                titulo: 'Pagamento efetuado',
+                mensagem: "O pagamento da negociação #{$negociacao->id} foi confirmado.",
+                url: route('negociacoes.show', $negociacao),
+                icone: 'payments',
+                tipo: 'pagamento'
+            ));
         }
 
         return redirect()->route('negociacoes.compras')->with('sucesso', 'Pagamento aprovado com sucesso!');

@@ -11,6 +11,7 @@ use App\Models\Oferta;
 use App\Models\Proposta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Notifications\AlertaSistemaNotification;
 
 class PropostaController extends Controller
 {
@@ -96,6 +97,17 @@ class PropostaController extends Controller
         ]);
 
         event(new PropostaCriada($proposta));
+
+        $donoOfertaUsuario = $negociacao->oferta?->fornecedor?->usuario;
+            if ($donoOfertaUsuario && (int) $donoOfertaUsuario->id !== (int) $usuario->id) {
+                $donoOfertaUsuario->notify(new AlertaSistemaNotification(
+                    titulo: 'Nova proposta recebida',
+                    mensagem: ($usuario->nome ?? $usuario->name) . ' enviou uma proposta de R$ ' . number_format((float) $proposta->valor, 2, ',', '.') . '.',
+                    url: route('negociacoes.show', $negociacao),
+                    icone: 'handshake',
+                    tipo: 'proposta'
+                ));
+            }
 
         return redirect()
             ->route('negociacoes.show', $negociacao)
@@ -206,6 +218,17 @@ class PropostaController extends Controller
             event(new OfertaAtualizada($ofertaAtualizada));
         }
 
+        $clienteProposta = $propostaAtualizada->usuario ?? $propostaAtualizada->negociacao?->cliente;
+            if ($clienteProposta && (int) $clienteProposta->id !== (int) auth()->id()) {
+                $clienteProposta->notify(new AlertaSistemaNotification(
+                    titulo: 'Proposta aceita',
+                    mensagem: 'Sua proposta na negociação #' . $propostaAtualizada->negociacao_id . ' foi aceita.',
+                    url: route('negociacoes.show', $propostaAtualizada->negociacao_id),
+                    icone: 'check_circle',
+                    tipo: 'proposta'
+                ));
+            }
+
         return redirect()
             ->route('negociacoes.show', $resultado['negociacao_id'])
             ->with('sucesso', 'Proposta aceita e estoque atualizado com sucesso!');
@@ -269,6 +292,18 @@ class PropostaController extends Controller
         $proposta->refresh();
 
         event(new PropostaAtualizada($proposta));
+
+        $proposta->loadMissing('negociacao.oferta.fornecedor.usuario');
+            $donoOfertaUsuario = $proposta->negociacao?->oferta?->fornecedor?->usuario;
+            if ($donoOfertaUsuario && (int) $donoOfertaUsuario->id !== (int) auth()->id()) {
+                $donoOfertaUsuario->notify(new AlertaSistemaNotification(
+                    titulo: 'Proposta cancelada',
+                    mensagem: 'Uma proposta da negociação #' . $proposta->negociacao_id . ' foi cancelada.',
+                    url: route('negociacoes.show', $proposta->negociacao_id),
+                    icone: 'block',
+                    tipo: 'proposta'
+                ));
+            }
 
         return redirect()
             ->route('negociacoes.show', $proposta->negociacao)

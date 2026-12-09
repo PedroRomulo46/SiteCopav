@@ -12,6 +12,7 @@ use App\Models\Proposta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Notifications\AlertaSistemaNotification;
 
 class ChatController extends Controller
 {
@@ -158,6 +159,22 @@ class ChatController extends Controller
             new MensagensGeraisAtualizadas($chatAtualizado)
         )->toOthers();
 
+        $chatAtualizado->loadMissing(['cliente', 'fornecedor.usuario']);
+
+        $destinatario = $this->ehCliente($chatAtualizado, $usuario)
+            ? $chatAtualizado->fornecedor?->usuario
+            : $chatAtualizado->cliente;
+
+        if ($destinatario && (int) $destinatario->id !== (int) $usuario->id) {
+            $destinatario->notify(new AlertaSistemaNotification(
+                titulo: 'Solicitação de chat geral',
+                mensagem: ($usuario->nome ?? 'Um participante') . ' solicitou a liberação das mensagens gerais.',
+                url: route('chat.show', $chatAtualizado->id),
+                icone: 'chat',
+                tipo: 'chat'
+            ));
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Solicitação enviada. Aguardando aprovação do outro participante.',
@@ -211,6 +228,18 @@ class ChatController extends Controller
         broadcast(
             new MensagensGeraisAtualizadas($chatAtualizado)
         )->toOthers();
+
+        $solicitante = \App\Models\User::find($chatAtualizado->mensagens_gerais_solicitado_por);
+
+        if ($solicitante && (int) $solicitante->id !== (int) $usuario->id) {
+            $solicitante->notify(new AlertaSistemaNotification(
+                titulo: 'Chat geral liberado',
+                mensagem: ($usuario->nome ?? 'O participante') . ' aprovou o acesso às mensagens gerais.',
+                url: route('chat.show', $chatAtualizado->id),
+                icone: 'mark_chat_read',
+                tipo: 'chat'
+            ));
+        }
 
         return response()->json([
             'success' => true,
