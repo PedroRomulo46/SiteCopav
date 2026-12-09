@@ -65,7 +65,7 @@
             Site Copav
           </a>
 
-          {{-- Busca Desktop Inteligente (Live Search - intacta como estava) --}}
+          {{-- Busca Desktop Inteligente --}}
           <div
               x-data="{
                   termo: @js(request('q', '')),
@@ -178,40 +178,40 @@
                           Ver todos os resultados para "<span x-text="termo"></span>"
                       </a>
                   </template>
-                </div>
-            </div>
+              </div>
+          </div>
 
           {{-- Lupa Mobile (expansiva) + Sino + Menu Hambúrguer --}}
-          <div class="flex items-center gap-1 lg:hidden">
-            <button
-                type="button"
-                @click="buscaMobileAberta = !buscaMobileAberta; if (buscaMobileAberta) $nextTick(() => $refs.inputBuscaMobile?.focus())"
-                :aria-expanded="buscaMobileAberta"
-                aria-label="Abrir ou fechar barra de pesquisa"
-                data-audio-desc="Abre ou fecha a barra de pesquisa."
-                class="sm:hidden p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none cursor-pointer"
-            >
-                <span class="material-symbols-outlined text-2xl" x-text="buscaMobileAberta ? 'search_off' : 'search'">search</span>
-            </button>
+          <div class="flex items-center justify-end gap-1 lg:hidden shrink-0">
+              <button
+                  type="button"
+                  @click="buscaMobileAberta = !buscaMobileAberta; if (buscaMobileAberta) $nextTick(() => $refs.inputBuscaMobile?.focus())"
+                  :aria-expanded="buscaMobileAberta"
+                  aria-label="Abrir ou fechar barra de pesquisa"
+                  data-audio-desc="Abre ou fecha a barra de pesquisa."
+                  class="sm:hidden w-10 h-10 inline-flex items-center justify-center text-white hover:bg-[#236350] dark:hover:bg-emerald-600 rounded-lg transition-colors focus:outline-none cursor-pointer shrink-0"
+              >
+                  <span class="material-symbols-outlined text-2xl leading-none" x-text="buscaMobileAberta ? 'search_off' : 'search'">search</span>
+              </button>
 
-            @auth
-                <x-notificacoes-dropdown />
-            @endauth
+              @auth
+                  <x-notificacoes-dropdown />
+              @endauth
 
-            <button
-                type="button"
-                @click="menuMobileAberto = !menuMobileAberto"
+              <button
+                  type="button"
+                  @click="menuMobileAberto = !menuMobileAberto"
                   :aria-expanded="menuMobileAberto"
                   data-audio-menu="true"
                   data-audio-desc="Abre o menu de navegação."
-                  class="p-2 text-white hover:bg-[#236350] rounded-lg transition-colors focus:outline-none"
+                  class="w-10 h-10 inline-flex items-center justify-center text-white hover:bg-[#236350] dark:hover:bg-emerald-600 rounded-lg transition-colors focus:outline-none cursor-pointer shrink-0"
               >
-                  <span class="material-symbols-outlined text-2xl" x-text="menuMobileAberto ? 'close' : 'menu'">menu</span>
+                  <span class="material-symbols-outlined text-2xl leading-none" x-text="menuMobileAberto ? 'close' : 'menu'">menu</span>
               </button>
           </div>
         </div>
 
-        {{-- Busca Mobile Expansiva (aparece só ao tocar na lupa) --}}
+        {{-- Busca Mobile Expansiva (abaixo da linha superior) --}}
         <div
             x-show="buscaMobileAberta"
             x-cloak

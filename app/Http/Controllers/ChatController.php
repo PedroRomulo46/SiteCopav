@@ -583,10 +583,19 @@ class ChatController extends Controller
         $usuario = $request->user();
 
         if ($usuario && \Illuminate\Support\Facades\Schema::hasColumn('users', 'last_seen_at')) {
-            $usuario->forceFill(['last_seen_at' => now()])->save();
+            $agora = now();
+            $usuario->forceFill(['last_seen_at' => $agora])->save();
+
+            return response()->json([
+                'ok' => true,
+                'last_seen_at' => $agora->toIso8601String(),
+            ]);
         }
 
-        return response()->json(['ok' => true]);
+        return response()->json([
+            'ok' => true,
+            'last_seen_at' => null,
+        ]);
     }
 
     /**
@@ -1261,28 +1270,6 @@ class ChatController extends Controller
             'chat' => $chat->id,
             'assunto_chat_id' => $assunto->id,
             'mostrar_conversa' => 1,
-        ]);
-    }
-
-    public function presenca()
-    {
-        $usuario = auth()->user();
-
-        if ($usuario) {
-            $agora = now();
-            $usuario->forceFill([
-                'last_seen_at' => $agora,
-            ])->save();
-
-            return response()->json([
-                'ok' => true,
-                'last_seen_at' => $agora->toIso8601String(),
-            ]);
-        }
-
-        return response()->json([
-            'ok' => true,
-            'last_seen_at' => null,
         ]);
     }
 }
