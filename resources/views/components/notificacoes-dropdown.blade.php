@@ -32,9 +32,9 @@
         @click="aberta = !aberta"
         aria-label="Notificações"
         data-audio-desc="Abrir notificações."
-        class="relative inline-flex items-center justify-center p-2 rounded-lg text-white hover:bg-[#236350] dark:hover:bg-emerald-600 transition-colors focus:outline-none cursor-pointer"
+        class="relative w-10 h-10 inline-flex items-center justify-center rounded-lg text-white hover:bg-[#236350] dark:hover:bg-emerald-600 transition-colors focus:outline-none cursor-pointer shrink-0"
     >
-        <span class="material-symbols-outlined text-2xl">notifications</span>
+        <span class="material-symbols-outlined text-2xl leading-none">notifications</span>
 
         <span
             x-show="total > 0"
