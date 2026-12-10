@@ -126,60 +126,60 @@
               @keydown.escape.window="aberto = false"
               class="hidden sm:flex flex-1 max-w-2xl relative items-center"
           >
-              <form action="{{ route('buscar') }}" method="GET" class="w-full relative flex items-center">
-                  <input
-                      type="text"
-                      name="q"
-                      x-model="termo"
-                      @input.debounce.300ms="pesquisar()"
-                      @focus="if (resultados.length > 0) aberto = true"
-                      autocomplete="off"
-                      placeholder="Buscar lotes, produtos ou compradores..."
-                      class="input w-full bg-white text-gray-800 placeholder-gray-400 pl-4 pr-10 py-2 rounded-md focus:outline-none shadow-sm text-sm"
-                  >
-                  <button type="submit" class="absolute right-3 text-gray-500 hover:text-gray-700 flex items-center cursor-pointer">
-                      <span class="material-symbols-outlined text-xl" x-show="!carregando">search</span>
-                      <span class="material-symbols-outlined text-xl animate-spin text-[#236350]" x-show="carregando" x-cloak>progress_activity</span>
-                  </button>
-              </form>
+                <form action="{{ route('buscar') }}" method="GET" class="w-full relative flex items-center">
+                    <input
+                        type="text"
+                        name="q"
+                        x-model="termo"
+                        @input.debounce.300ms="pesquisar()"
+                        @focus="if (resultados.length > 0) aberto = true"
+                        autocomplete="off"
+                        placeholder="Buscar lotes, produtos ou compradores..."
+                        class="input w-full bg-white text-gray-800 placeholder-gray-400 pl-4 pr-10 py-2 rounded-md focus:outline-none shadow-sm text-sm"
+                    >
+                    <button type="submit" class="absolute right-3 text-gray-500 hover:text-gray-700 flex items-center cursor-pointer">
+                        <span class="material-symbols-outlined text-xl" x-show="!carregando">search</span>
+                        <span class="material-symbols-outlined text-xl animate-spin text-[#236350]" x-show="carregando" x-cloak>progress_activity</span>
+                    </button>
+                </form>
 
-              {{-- Dropdown Flutuante de Resultados --}}
-              <div
-                  x-show="aberto"
-                  x-cloak
-                  x-transition.opacity.duration.150ms
-                  class="absolute left-0 right-0 top-full mt-2 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50"
-              >
-                  <template x-if="resultados.length > 0">
-                      <div class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
-                          <template x-for="item in resultados" :key="item.id">
-                              <a :href="item.url" class="flex items-center gap-3 p-3 hover:bg-emerald-50/70 transition-colors">
-                                  <img :src="item.imagem" :alt="item.nome" class="w-12 h-12 rounded-lg object-cover bg-gray-100 shrink-0 border border-gray-200">
-                                  <div class="flex-1 min-w-0 text-left">
-                                      <p class="text-sm font-bold text-gray-900 truncate" x-text="item.nome"></p>
-                                      <p class="text-xs text-gray-500 truncate">Fornecedor: <span x-text="item.fornecedor"></span></p>
-                                  </div>
-                                  <div class="text-right shrink-0">
-                                      <span class="text-sm font-extrabold text-[#236350] block" x-text="'R$ ' + item.valor"></span>
-                                      <span class="text-[11px] text-gray-400" x-text="'/ ' + item.unidade"></span>
-                                  </div>
-                              </a>
-                          </template>
-                      </div>
-                  </template>
+                {{-- Dropdown Flutuante de Resultados (Desktop) --}}
+                <div
+                    x-show="aberto"
+                    x-cloak
+                    x-transition.opacity.duration.150ms
+                    class="dropdown-busca-sugestoes absolute left-0 right-0 top-full mt-2 bg-white dark:bg-[#111827] text-gray-800 dark:text-gray-100 rounded-xl shadow-2xl border border-gray-200 dark:border-[#273449] overflow-hidden z-50"
+                >
+                    <template x-if="resultados.length > 0">
+                        <div class="divide-y divide-gray-100 dark:divide-[#273449] max-h-80 overflow-y-auto">
+                            <template x-for="item in resultados" :key="item.id">
+                                <a :href="item.url" class="flex items-center gap-3 p-3 hover:bg-emerald-50/70 dark:hover:bg-[#1c273b] transition-colors">
+                                    <img :src="item.imagem" :alt="item.nome" class="w-12 h-12 rounded-lg object-cover bg-gray-100 dark:bg-slate-800 shrink-0 border border-gray-200 dark:border-[#273449]">
+                                    <div class="flex-1 min-w-0 text-left">
+                                        <p class="text-sm font-bold text-gray-900 dark:text-gray-100 truncate" x-text="item.nome"></p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">Fornecedor: <span class="text-gray-700 dark:text-gray-300" x-text="item.fornecedor"></span></p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <span class="text-sm font-extrabold text-[#236350] dark:text-emerald-400 block" x-text="'R$ ' + item.valor"></span>
+                                        <span class="text-[11px] text-gray-400 dark:text-gray-500" x-text="'/ ' + item.unidade"></span>
+                                    </div>
+                                </a>
+                            </template>
+                        </div>
+                    </template>
 
-                  <template x-if="!carregando && resultados.length === 0 && termo.trim().length >= 2">
-                      <div class="p-4 text-center text-sm text-gray-500">
-                          Nenhum lote encontrado para "<span class="font-semibold text-gray-700" x-text="termo"></span>".
-                      </div>
-                  </template>
+                    <template x-if="!carregando && resultados.length === 0 && termo.trim().length >= 2">
+                        <div class="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                            Nenhum lote encontrado para "<span class="font-semibold text-gray-700 dark:text-gray-200" x-text="termo"></span>".
+                        </div>
+                    </template>
 
-                  <template x-if="resultados.length > 0">
-                      <a :href="`{{ route('buscar') }}?q=${encodeURIComponent(termo)}`" class="block bg-gray-50 hover:bg-gray-100 text-center py-2.5 text-xs font-bold text-[#236350] border-t border-gray-200 transition-colors">
-                          Ver todos os resultados para "<span x-text="termo"></span>"
-                      </a>
-                  </template>
-              </div>
+                    <template x-if="resultados.length > 0">
+                        <a :href="`{{ route('buscar') }}?q=${encodeURIComponent(termo)}`" class="block bg-gray-50 dark:bg-[#161f30] hover:bg-gray-100 dark:hover:bg-[#1c273b] text-center py-2.5 text-xs font-bold text-[#236350] dark:text-emerald-400 border-t border-gray-200 dark:border-[#273449] transition-colors">
+                            Ver todos os resultados para "<span x-text="termo"></span>"
+                        </a>
+                    </template>
+                </div>
           </div>
 
           {{-- Lupa Mobile (expansiva) + Sino + Menu Hambúrguer --}}
@@ -277,40 +277,40 @@
         >
             <form action="{{ route('buscar') }}" method="GET" class="w-full relative flex items-center">
                 <input
-                    x-ref="inputBuscaMobile"
                     type="text"
                     name="q"
                     x-model="termo"
                     @input.debounce.300ms="pesquisar()"
                     @focus="if (resultados.length > 0) aberto = true"
                     autocomplete="off"
-                    placeholder="Buscar no marketplace..."
-                    class="input w-full bg-white text-gray-800 placeholder-gray-400 pl-3 pr-9 py-2 rounded-md text-sm focus:outline-none shadow-sm"
+                    placeholder="Buscar lotes, produtos ou compradores..."
+                    class="input w-full bg-white text-gray-800 placeholder-gray-400 pl-4 pr-10 py-2 rounded-md focus:outline-none shadow-sm text-sm"
                 >
-                <button type="submit" class="absolute right-2.5 text-gray-500 flex items-center cursor-pointer">
-                    <span class="material-symbols-outlined text-lg" x-show="!carregando">search</span>
-                    <span class="material-symbols-outlined text-lg animate-spin text-[#236350]" x-show="carregando" x-cloak>progress_activity</span>
+                <button type="submit" class="absolute right-3 text-gray-500 hover:text-gray-700 flex items-center cursor-pointer">
+                    <span class="material-symbols-outlined text-xl" x-show="!carregando">search</span>
+                    <span class="material-symbols-outlined text-xl animate-spin text-[#236350]" x-show="carregando" x-cloak>progress_activity</span>
                 </button>
             </form>
 
+            {{-- Dropdown Flutuante de Resultados (Desktop) --}}
             <div
                 x-show="aberto"
                 x-cloak
                 x-transition.opacity.duration.150ms
-                class="absolute left-0 right-0 top-full mt-1.5 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50"
+                class="dropdown-busca-sugestoes absolute left-0 right-0 top-full mt-2 bg-white dark:bg-[#111827] text-gray-800 dark:text-gray-100 rounded-xl shadow-2xl border border-gray-200 dark:border-[#273449] overflow-hidden z-50"
             >
                 <template x-if="resultados.length > 0">
-                    <div class="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto overscroll-contain">
+                    <div class="divide-y divide-gray-100 dark:divide-[#273449] max-h-80 overflow-y-auto">
                         <template x-for="item in resultados" :key="item.id">
-                            <a :href="item.url" class="flex items-center gap-2.5 p-2.5 active:bg-emerald-50 transition-colors">
-                                <img :src="item.imagem" :alt="item.nome" class="w-10 h-10 rounded-lg object-cover bg-gray-100 shrink-0 border border-gray-200">
+                            <a :href="item.url" class="flex items-center gap-3 p-3 hover:bg-emerald-50/70 dark:hover:bg-[#1c273b] transition-colors">
+                                <img :src="item.imagem" :alt="item.nome" class="w-12 h-12 rounded-lg object-cover bg-gray-100 dark:bg-slate-800 shrink-0 border border-gray-200 dark:border-[#273449]">
                                 <div class="flex-1 min-w-0 text-left">
-                                    <p class="text-xs font-bold text-gray-900 truncate" x-text="item.nome"></p>
-                                    <p class="text-[11px] text-gray-500 truncate">Forn.: <span x-text="item.fornecedor"></span></p>
+                                    <p class="text-sm font-bold text-gray-900 dark:text-gray-100 truncate" x-text="item.nome"></p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate">Fornecedor: <span class="text-gray-700 dark:text-gray-300" x-text="item.fornecedor"></span></p>
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <span class="text-xs font-extrabold text-[#236350] block" x-text="'R$ ' + item.valor"></span>
-                                    <span class="text-[10px] text-gray-400" x-text="'/ ' + item.unidade"></span>
+                                    <span class="text-sm font-extrabold text-[#236350] dark:text-emerald-400 block" x-text="'R$ ' + item.valor"></span>
+                                    <span class="text-[11px] text-gray-400 dark:text-gray-500" x-text="'/ ' + item.unidade"></span>
                                 </div>
                             </a>
                         </template>
@@ -318,14 +318,14 @@
                 </template>
 
                 <template x-if="!carregando && resultados.length === 0 && termo.trim().length >= 2">
-                    <div class="p-3.5 text-center text-xs text-gray-500">
-                        Nenhum lote encontrado para "<span class="font-semibold text-gray-700" x-text="termo"></span>".
+                    <div class="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Nenhum lote encontrado para "<span class="font-semibold text-gray-700 dark:text-gray-200" x-text="termo"></span>".
                     </div>
                 </template>
 
                 <template x-if="resultados.length > 0">
-                    <a :href="`{{ route('buscar') }}?q=${encodeURIComponent(termo)}`" class="block bg-gray-50 active:bg-gray-100 text-center py-2.5 text-xs font-bold text-[#236350] border-t border-gray-200 transition-colors">
-                        Ver todos os resultados (<span x-text="resultados.length"></span>)
+                    <a :href="`{{ route('buscar') }}?q=${encodeURIComponent(termo)}`" class="block bg-gray-50 dark:bg-[#161f30] hover:bg-gray-100 dark:hover:bg-[#1c273b] text-center py-2.5 text-xs font-bold text-[#236350] dark:text-emerald-400 border-t border-gray-200 dark:border-[#273449] transition-colors">
+                        Ver todos os resultados para "<span x-text="termo"></span>"
                     </a>
                 </template>
             </div>

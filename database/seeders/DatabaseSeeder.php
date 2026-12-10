@@ -92,13 +92,13 @@ class DatabaseSeeder extends Seeder
             Cliente::updateOrCreate($lookupCliente, $clienteAttributes);
         }
 
-        // 4. Cria Categorias
+        // Cria Categorias
         $catGraos      = Categoria::firstOrCreate(['nome' => 'Grãos e Cereais']);
         $catFrutas     = Categoria::firstOrCreate(['nome' => 'Frutas e Hortaliças']);
         $catAdubos     = Categoria::firstOrCreate(['nome' => 'Adubos e Substratos']);
         $catMaquinario = Categoria::firstOrCreate(['nome' => 'Maquinários']);
 
-        // 5. Cria Produtos vinculados ao fornecedor "Empresa"
+        // Cria Produtos vinculados ao fornecedor "Empresa"
         $p1 = Produto::firstOrCreate(
             ['nome' => 'Milho Verde', 'fornecedor_id' => $fornecedorEmpresa->id],
             [
@@ -179,16 +179,82 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 6. Cria/atualiza Ofertas alinhadas às unidades do formulário (kg, saca, unidade, peca, conjunto)
+        $p9 = Produto::firstOrCreate(
+            ['nome' => 'Arroz Branco Selecionado', 'fornecedor_id' => $fornecedorEmpresa->id],
+            [
+                'descricao'    => 'Grãos selecionados com ótima padronização para venda no atacado.',
+                'unidade'      => 'Saca',
+                'categoria_id' => $catGraos->id,
+                'imagem'       => 'assets/arroz.jpg',
+            ]
+        );
+
+        $p10 = Produto::firstOrCreate(
+            ['nome' => 'Bananas Prata', 'fornecedor_id' => $fornecedorEmpresa->id],
+            [
+                'descricao'    => 'Bananas maduras no ponto ideal para comércio e distribuição.',
+                'unidade'      => 'Kg',
+                'categoria_id' => $catFrutas->id,
+                'imagem'       => 'assets/banana.jpg',
+            ]
+        );
+
+        $p11 = Produto::firstOrCreate(
+            ['nome' => 'Substrato Orgânico Premium', 'fornecedor_id' => $fornecedorEmpresa->id],
+            [
+                'descricao'    => 'Mistura leve e rica em matéria orgânica para mudas e sementeiras.',
+                'unidade'      => 'Kg',
+                'categoria_id' => $catAdubos->id,
+                'imagem'       => 'assets/substrato.png',
+            ]
+        );
+
+        $p12 = Produto::firstOrCreate(
+            ['nome' => 'Bicos de Pulverização Agrícola', 'fornecedor_id' => $fornecedorEmpresa->id],
+            [
+                'descricao'    => 'Peças de reposição para barras de pulverização de alta precisão.',
+                'unidade'      => 'Peça',
+                'categoria_id' => $catMaquinario->id,
+                'imagem'       => 'assets/bicos.png',
+            ]
+        );
+
+        $p13 = Produto::firstOrCreate(
+            ['nome' => 'Conjunto de Ferramentas de Campo', 'fornecedor_id' => $fornecedorEmpresa->id],
+            [
+                'descricao'    => 'Kit completo para manutenção rápida no campo e revisão de implementos.',
+                'unidade'      => 'Conjunto',
+                'categoria_id' => $catMaquinario->id,
+                'imagem'       => 'assets/ferramentas.jpg',
+            ]
+        );
+
+        $p14 = Produto::firstOrCreate(
+            ['nome' => 'Soja em Grãos', 'fornecedor_id' => $fornecedorEmpresa->id],
+            [
+                'descricao'    => 'Soja seca e limpa, pronta para armazenagem ou esmagamento.',
+                'unidade'      => 'Saca',
+                'categoria_id' => $catGraos->id,
+                'imagem'       => 'assets/soja.jpg',
+            ]
+        );
+
+        // Cria/atualiza Ofertas alinhadas às unidades do formulário (kg, saca, unidade, peca, conjunto)
         $ofertas = [
-            ['produto' => $p1, 'quantidade' => 100, 'valor' => 85.50,     'unidade' => 'saca',    'dias' => 15],
-            ['produto' => $p2, 'quantidade' => 50,  'valor' => 199.99,    'unidade' => 'saca',    'dias' => 30],
-            ['produto' => $p3, 'quantidade' => 50,  'valor' => 45.70,     'unidade' => 'saca',    'dias' => 30],
-            ['produto' => $p4, 'quantidade' => 50,  'valor' => 60.00,     'unidade' => 'saca',    'dias' => 30],
-            ['produto' => $p5, 'quantidade' => 1,   'valor' => 145000.00, 'unidade' => 'unidade', 'dias' => 30],
-            ['produto' => $p6, 'quantidade' => 50,  'valor' => 800.00,    'unidade' => 'kg',      'dias' => 30],
-            ['produto' => $p7, 'quantidade' => 120, 'valor' => 620.00,    'unidade' => 'saca',    'dias' => 30],
-            ['produto' => $p8, 'quantidade' => 1,   'valor' => 120000.00, 'unidade' => 'unidade', 'dias' => 30],
+            ['produto' => $p1,  'quantidade' => 100, 'valor' => 85.50,     'unidade' => 'saca',     'dias' => 15],
+            ['produto' => $p2,  'quantidade' => 50,  'valor' => 199.99,    'unidade' => 'saca',     'dias' => 30],
+            ['produto' => $p3,  'quantidade' => 50,  'valor' => 45.70,     'unidade' => 'saca',     'dias' => 30],
+            ['produto' => $p4,  'quantidade' => 50,  'valor' => 60.00,     'unidade' => 'saca',     'dias' => 30],
+            ['produto' => $p5,  'quantidade' => 1,   'valor' => 145000.00, 'unidade' => 'unidade',  'dias' => 30],
+            ['produto' => $p6,  'quantidade' => 50,  'valor' => 800.00,    'unidade' => 'kg',       'dias' => 30],
+            ['produto' => $p7,  'quantidade' => 120, 'valor' => 620.00,    'unidade' => 'saca',     'dias' => 30],
+            ['produto' => $p8,  'quantidade' => 1,   'valor' => 120000.00, 'unidade' => 'unidade',  'dias' => 30],
+            ['produto' => $p9,  'quantidade' => 80,  'valor' => 112.00,    'unidade' => 'saca',     'dias' => 20],
+            ['produto' => $p10, 'quantidade' => 250, 'valor' => 480.00,    'unidade' => 'kg',       'dias' => 10],
+            ['produto' => $p11, 'quantidade' => 150, 'valor' => 340.00,    'unidade' => 'kg',       'dias' => 25],
+            ['produto' => $p12, 'quantidade' => 40,  'valor' => 38.90,     'unidade' => 'peca',     'dias' => 45],
+            ['produto' => $p13, 'quantidade' => 6,   'valor' => 690.00,    'unidade' => 'conjunto', 'dias' => 40],
+            ['produto' => $p14, 'quantidade' => 200, 'valor' => 138.00,    'unidade' => 'saca',     'dias' => 20],
         ];
 
         $temUserIdEmOfertas = Schema::hasTable('ofertas') && Schema::hasColumn('ofertas', 'user_id');

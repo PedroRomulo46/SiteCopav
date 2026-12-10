@@ -3,7 +3,6 @@
 @section('title', 'Home')
 
 @section('conteudo')
-
 <style>
     [x-cloak] { display: none !important; }
 
@@ -20,18 +19,11 @@
     }
 
     @keyframes copav-pulse {
-        0%, 100% {
-            box-shadow: 0 0 0 0 rgba(251, 191, 36, .35);
-        }
-
-        50% {
-            box-shadow: 0 0 0 5px rgba(251, 191, 36, 0);
-        }
+        0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, .35); }
+        50% { box-shadow: 0 0 0 5px rgba(251, 191, 36, 0); }
     }
 
-    .proposta-nova {
-        animation: copav-pulse 1.8s infinite;
-    }
+    .proposta-nova { animation: copav-pulse 1.8s infinite; }
 </style>
 
 @php
@@ -49,6 +41,8 @@
 
     $listaOfertas = $ofertas ?? collect();
     $listaDemandas = $demandas ?? collect();
+    $listaProdutos = $produtos ?? $listaOfertas;
+    $totalNovasPropostas = $novasPropostas ?? 0;
 
     $minhasDemandas = $usuarioLogado
         ? $listaDemandas->filter(function ($demanda) use ($usuarioLogado) {
@@ -63,19 +57,12 @@
         })->values()
         : collect();
 
-    $listaProdutos = $produtos ?? $listaOfertas;
-    $totalNovasPropostas = $novasPropostas ?? 0;
-
-    $formatarQuantidadeComUnidade = function ($quantidade, $unidade) {
+    // Se já tiver um helper global, chame direto: formatarQuantidadeComUnidade(...)
+    $formatarQtd = $formatarQuantidadeComUnidade ?? function ($quantidade, $unidade) {
         $qtd = (float) ($quantidade ?? 0);
-        $qtdTexto = fmod($qtd, 1) == 0
-            ? number_format($qtd, 0, ',', '.')
-            : number_format($qtd, 2, ',', '.');
-
+        $qtdTexto = fmod($qtd, 1) == 0 ? number_format($qtd, 0, ',', '.') : number_format($qtd, 2, ',', '.');
         $chave = strtolower(trim((string) $unidade));
-        if ($chave === '') {
-            return $qtdTexto;
-        }
+        if ($chave === '') return $qtdTexto;
 
         $singular = abs($qtd - 1.0) < 0.00001;
         $mapa = [
@@ -90,17 +77,12 @@
             'conjuntos' => $singular ? 'Conjunto' : 'Conjuntos',
         ];
 
-        $unidadeTexto = $mapa[$chave] ?? ucfirst((string) $unidade);
-
-        return trim("{$qtdTexto} {$unidadeTexto}");
+        return trim("{$qtdTexto} " . ($mapa[$chave] ?? ucfirst((string) $unidade)));
     };
 @endphp
 
 <div
-    x-data="{
-        abaAtiva: '{{ $ehFornecedor ? 'lotes' : 'demandas' }}',
-        ordenarPor: 'recentes'
-    }"
+    x-data="{ abaAtiva: '{{ $ehFornecedor ? 'lotes' : 'demandas' }}' }"
     class="container-home w-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-5"
 >
     @auth
@@ -115,7 +97,6 @@
                         @endif
                     </div>
                 </div>
-
                 <a href="{{ route('fornecedores.create') }}"
                    class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white shrink-0 transition-colors">
                     Enviar nova solicitação
@@ -132,7 +113,6 @@
         @endif
     @endauth
 
-    {{-- Painel de gestão (apenas desktop, com opção de compactar) --}}
     @auth
         @if($ehFornecedor || $ehAdmin)
             <section
@@ -572,268 +552,42 @@
                 </div>
             </section>
 
+            @include('partials.home.painel-gestao')
         @elseif($ehCliente)
-            <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-row items-center justify-between gap-3">
+            <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-bold text-base">
-                        Quer vender no marketplace?
-                    </h2>
-
-                    <p class="text-sm text-emerald-50 dark:text-slate-300 mt-1">
+                    <h2 class="font-bold text-base">Quer vender no marketplace?</h2>
+                    <p class="hidden sm:block text-sm text-emerald-50 dark:text-slate-300 mt-1">
                         Torne-se um fornecedor para cadastrar lotes e gerenciar seus produtos.
                     </p>
                 </div>
-
                 <a href="{{ route('fornecedores.create') }}"
-                class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold shrink-0">
+                   class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold shrink-0 text-center">
                     Virar fornecedor
                 </a>
             </section>
         @endif
     @endauth
 
-    {{-- Mensagem para visitantes --}}
     @guest
         <section class="bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
             <div>
-                <h2 class="font-bold text-base">
-                    Quer comprar ou vender produtos agrícolas?
-                </h2>
-
+                <h2 class="font-bold text-base">Quer comprar ou vender produtos agrícolas?</h2>
                 <p class="text-sm text-emerald-50 dark:text-slate-300 mt-1">
                     Entre na sua conta ou cadastre-se para negociar no marketplace.
                 </p>
             </div>
-
             <div class="flex gap-2 shrink-0">
-                <a href="{{ route('login') }}"
-                data-audio-desc="Botão para entrar se você já tiver uma conta."
-                class="btn-copav text-white text-sm px-4 py-2 rounded-lg font-bold">
-                    Entrar
-                </a>
-
-                <a href="{{ route('register') }}"
-                data-audio-desc="Botão para criar conta."
-                class="bg-white/10 hover:bg-white/20 text-white text-sm px-4 py-2 rounded-lg font-bold transition-colors">
-                    Cadastrar
-                </a>
+                <a href="{{ route('login') }}" class="btn-copav text-white text-sm px-4 py-2 rounded-lg font-bold">Entrar</a>
+                <a href="{{ route('register') }}" class="bg-white/10 hover:bg-white/20 text-white text-sm px-4 py-2 rounded-lg font-bold transition-colors">Cadastrar</a>
             </div>
         </section>
     @endguest
 
-    {{-- Vitrine de lotes --}}
-    <section class="space-y-3">
-
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div class="w-full text-left">
-                <h2 class="text-lg sm:text-2xl font-bold text-gray-800 dark:text-gray-100 leading-snug">
-                    Produtos que você pode se interessar...
-                </h2>
-
-                <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                    Explore os lotes disponíveis no marketplace.
-                </p>
-            </div>
-
-            <div class="relative flex justify-start sm:justify-end shrink-0">
-                <label class="sr-only" for="ordenar-vitrine">
-                    Ordenar lotes
-                </label>
-
-                <div class="relative inline-flex items-center">
-                    <select
-                        id="ordenar-vitrine"
-                        data-audio-menu="true"
-                        data-audio-desc="Abre as opções para ordenar os lotes, mais recentes, menor preço ou maior preço."
-                        class="appearance-none bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-lg pl-3.5 pr-9 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-100 shadow-xs cursor-pointer transition focus:outline-none focus:border-[#236350] dark:focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40"
-                    >
-                        <option value="recentes">Mais recentes</option>
-                        <option value="menor-preco">Menor preço</option>
-                        <option value="maior-preco">Maior preço</option>
-                    </select>
-
-                    <span class="material-symbols-outlined pointer-events-none absolute right-2.5 text-lg text-gray-500 dark:text-gray-400">
-                        keyboard_arrow_down
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div id="grade-vitrine"
-             class="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
-
-            @forelse($listaProdutos as $item)
-                @php
-                    $produtoVitrine = $item->produto ?? null;
-                    $nomeVitrine = $produtoVitrine->nome ?? 'Produto sem nome';
-                    $nomeVendedor = $item->fornecedor->nome
-                        ?? $produtoVitrine->fornecedor->nome
-                        ?? 'Vendedor não informado';
-                    $imagemVitrine = $produtoVitrine->imagem ?? null;
-                    $valorVitrine = (float) ($item->valor ?? 0);
-                    $qtdUnidadeVitrine = $formatarQuantidadeComUnidade($item->quantidade ?? 0, $item->unidade ?? '');
-                @endphp
-
-                <a
-                    href="{{ route('ofertas.show', $item->id) }}"
-                    class="card-vitrine group block h-full"
-                    data-nome="{{ mb_strtolower($nomeVitrine) }}"
-                    data-valor="{{ $valorVitrine }}"
-                    data-id="{{ $item->id }}"
-                    data-audio-desc="Oferta {{ $nomeVitrine }}, vendedor {{ $nomeVendedor }}, quantidade {{ $qtdUnidadeVitrine }}, preço R$ {{ number_format($valorVitrine, 2, ',', '.') }}.">
-
-                    <div class="bg-white dark:bg-[#111827] rounded-xl shadow-sm group-hover:shadow-lg transition-all duration-300 border border-gray-200 dark:border-[#273449] overflow-hidden flex flex-col h-full group-hover:-translate-y-0.5">
-                        <div class="w-full aspect-square bg-gray-100 dark:bg-slate-800 overflow-hidden relative">
-                            <img
-                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
-                                src="{{ $imagemVitrine ? (str_contains($imagemVitrine, 'assets/') ? asset($imagemVitrine) : asset('storage/' . ltrim(str_replace('public/', '', $imagemVitrine), '/'))) : asset('assets/milho.png') }}"
-                                alt="{{ $nomeVitrine }}"
-                                loading="lazy"
-                                onerror="this.onerror=null; this.src='{{ asset('assets/milho.png') }}';">
-                        </div>
-
-                        <div class="p-2.5 sm:p-3 flex flex-col flex-1 justify-between gap-2">
-                            <div>
-                                <h3 class="font-bold text-xs sm:text-base text-gray-800 dark:text-gray-100 line-clamp-2 leading-tight group-hover:text-[#236350] dark:group-hover:text-emerald-400 transition-colors">
-                                    {{ $nomeVitrine }}
-                                </h3>
-
-                                <p class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">
-                                    Vendedor: <strong class="text-gray-700 dark:text-gray-200 font-semibold">{{ $nomeVendedor }}</strong>
-                                </p>
-                            </div>
-
-                            <div class="space-y-2">
-                                <div class="pt-2 border-t border-gray-200 dark:border-[#273449]">
-                                    <span class="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 block font-medium">
-                                        {{ $qtdUnidadeVitrine }}
-                                    </span>
-
-                                    <span class="text-sm sm:text-base font-extrabold text-[#1B4D3E] dark:text-emerald-400 block mt-0.5">
-                                        R$ {{ number_format($valorVitrine, 2, ',', '.') }}
-                                    </span>
-                                </div>
-
-                                <span class="block w-full text-center text-[11px] font-bold text-[#236350] dark:text-emerald-400 border border-emerald-700 dark:border-emerald-500/60 group-hover:bg-emerald-700 dark:group-hover:bg-emerald-600 group-hover:text-white rounded-md py-1.5 transition-colors">
-                                    Ver detalhes
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-
-            @empty
-                <div class="col-span-full bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] rounded-xl text-center py-10 px-4">
-                    <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">
-                        inventory_2
-                    </span>
-
-                    <p class="text-gray-600 dark:text-gray-300 font-semibold mt-2">
-                        Nenhum lote disponível no mercado.
-                    </p>
-
-                    <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">
-                        Quando houver ofertas publicadas, elas aparecerão aqui.
-                    </p>
-                </div>
-            @endforelse
-        </div>
-    </section>
+    @include('partials.home.vitrine')
 </div>
 
 @push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const grade = document.getElementById('grade-vitrine');
-        const ordenar = document.getElementById('ordenar-vitrine');
-
-        if (!grade || !ordenar) return;
-
-        const ordenarVitrine = () => {
-            const cards = Array.from(
-                grade.querySelectorAll('.card-vitrine')
-            );
-
-            cards.sort((a, b) => {
-                if (ordenar.value === 'menor-preco') {
-                    return Number(a.dataset.valor || 0) - Number(b.dataset.valor || 0);
-                }
-
-                if (ordenar.value === 'maior-preco') {
-                    return Number(b.dataset.valor || 0) - Number(a.dataset.valor || 0);
-                }
-
-                if (ordenar.value === 'nome') {
-                    return (a.dataset.nome || '').localeCompare(
-                        b.dataset.nome || '',
-                        'pt-BR'
-                    );
-                }
-
-                return Number(b.dataset.id || 0) - Number(a.dataset.id || 0);
-            });
-
-            cards.forEach(card => grade.appendChild(card));
-        };
-
-        ordenar.addEventListener('change', ordenarVitrine);
-        ordenarVitrine();
-    });
-
-    window.addEventListener('load', function () {
-        if (!window.Echo) {
-            console.info('Laravel Echo não está disponível nesta página.');
-            return;
-        }
-
-        @auth
-            @if(auth()->user()->isFornecedor() && auth()->user()->fornecedor)
-                const fornecedorId = {{ auth()->user()->fornecedor->id }};
-                const canal = window.Echo.private(`fornecedor.${fornecedorId}`);
-
-                canal.listen('.proposta.criada', (event) => {
-                    const proposta = event.proposta;
-
-                    if (!proposta || !proposta.oferta_id) return;
-
-                    const ofertaId = Number(proposta.oferta_id);
-                    const card = document.querySelector(
-                        `.card-oferta-fornecedor[data-oferta-id="${ofertaId}"]`
-                    );
-
-                    if (card) {
-                        const contador = card.querySelector('.contador-propostas-oferta');
-                        const atual = Number(card.dataset.novasPropostas || 0);
-                        const novoTotal = atual + 1;
-
-                        card.dataset.novasPropostas = novoTotal;
-
-                        if (contador) {
-                            contador.textContent = novoTotal;
-                            contador.classList.remove('hidden');
-                            contador.classList.add('inline-flex', 'proposta-nova');
-                            contador.style.display = 'inline-flex';
-                        }
-
-                        const lista = card.parentElement;
-                        if (lista) {
-                            lista.prepend(card);
-                        }
-                    }
-
-                    const contadorGeral = document.getElementById('contador-novas-propostas');
-                    const indicadorGeral = document.getElementById('indicador-novas-propostas');
-
-                    if (contadorGeral && indicadorGeral) {
-                        const novoTotal = Number(contadorGeral.textContent.trim() || 0) + 1;
-                        contadorGeral.textContent = novoTotal;
-                        indicadorGeral.style.display = 'inline-flex';
-                        indicadorGeral.title = `${novoTotal} ${novoTotal === 1 ? 'nova proposta' : 'novas propostas'}`;
-                    }
-                });
-            @endif
-        @endauth
-    });
-</script>
+    @include('partials.home.scripts')
 @endpush
 @endsection
