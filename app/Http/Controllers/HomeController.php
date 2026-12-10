@@ -12,10 +12,9 @@ class HomeController extends Controller
     {
         $usuario = auth()->user();
 
-        // 1. Vitrine pública de ofertas
+        // 1. Vitrine pública de ofertas (todos os lotes para paginação de 10 em 10 na view)
         $produtos = Oferta::with(['produto', 'fornecedor'])
             ->latest()
-            ->take(9)
             ->get();
 
         // 2. Ofertas e novas propostas apenas para Fornecedor comum (não para Admin)
