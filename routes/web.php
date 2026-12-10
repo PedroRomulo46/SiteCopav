@@ -147,6 +147,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/notificacoes', [NotificacaoController::class, 'index'])->name('notificacoes.index');
     Route::post('/notificacoes/{id}/ler', [NotificacaoController::class, 'marcarComoLida'])->name('notificacoes.ler');
     Route::post('/notificacoes/ler-todas', [NotificacaoController::class, 'marcarTodasComoLidas'])->name('notificacoes.lerTodas');
+    Route::post('/notificacoes/preferencias', [NotificacaoController::class, 'atualizarPreferencia'])
+        ->name('notificacoes.preferencias');
+    Route::get('/notificacoes/resumo', [NotificacaoController::class, 'resumo'])->name('notificacoes.resumo');
 
     // =====================================================================
     // ROTAS DE FORNECEDOR (Criar/Cadastrar Produtos, Ofertas e Ofertas Diretas)

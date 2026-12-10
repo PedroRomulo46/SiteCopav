@@ -42,6 +42,17 @@ return new class extends Migration
             $table->longText('payload');
             $table->integer('last_activity')->index();
         });
+        Schema::table('users', function (Blueprint $table) {
+            $table->json('preferencias_notificacoes')->nullable();
+        });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            // ... seus outros casts ...
+            'preferencias_notificacoes' => 'array',
+        ];
     }
 
     /**

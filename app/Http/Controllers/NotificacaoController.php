@@ -46,4 +46,44 @@ class NotificacaoController extends Controller
 
         return view('notificacoes.index', compact('notificacoes', 'tipoFiltro'));
     }
+
+    public function resumo(Request $request)
+    {
+        $usuario = $request->user();
+        $naoLidas = $usuario->unreadNotifications()->latest()->limit(15)->get();
+
+        return response()->json([
+            'total' => $usuario->unreadNotifications()->count(),
+            'itens' => $naoLidas->map(function ($n) {
+                $d = $n->data ?? [];
+                return [
+                    'id' => $n->id,
+                    'titulo' => $d['titulo'] ?? 'Notificação',
+                    'mensagem' => $d['mensagem'] ?? '',
+                    'url' => $d['url'] ?? route('home'),
+                    'icone' => $d['icone'] ?? 'notifications',
+                    'tempo' => $n->created_at?->diffForHumans() ?? 'Agora',
+                    'lerUrl' => route('notificacoes.ler', $n->id),
+                ];
+            })->values(),
+        ]);
+    }
+
+    public function atualizarPreferencia(Request $request)
+    {
+        $dados = $request->validate([
+            'tipo' => 'required|in:proposta,pagamento,chat,geral',
+        ]);
+
+        $usuario = $request->user();
+        $prefs = $usuario->preferencias_notificacoes ?? [];
+        $atual = (bool) ($prefs[$dados['tipo']] ?? true);
+        $prefs[$dados['tipo']] = ! $atual;
+
+        $usuario->forceFill([
+            'preferencias_notificacoes' => $prefs,
+        ])->save();
+
+        return back()->with('sucesso', 'Preferência de notificação atualizada.');
+    }
 }

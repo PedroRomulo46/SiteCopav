@@ -519,7 +519,7 @@
                                     <a href="{{ route('demandas.create') }}"
                                        class="inline-flex items-center gap-1 text-xs font-bold text-[#236350] dark:text-emerald-400 hover:underline">
                                         <span class="material-symbols-outlined text-sm leading-none">add</span>
-                                        Cadastrar demanda
+                                        Criar demanda
                                     </a>
                                 @endif
                             </div>

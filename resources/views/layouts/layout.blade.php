@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Meu Marketplace')</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
@@ -438,7 +439,7 @@
                             @endif
                         </div>
 
-                        <span class="font-semibold max-w-120px truncate">
+                        <span class="font-semibold max-w-[120px] truncate">
                             {{ $usuarioLayout->nome ?? $usuarioLayout->name }}
                         </span>
 
@@ -454,7 +455,7 @@
                         x-show="usuarioMenuAberto"
                         x-cloak
                         x-transition.origin.top.right
-                        class="absolute right-0 top-full mt-2 w-48 bg-white text-gray-800 rounded-xl shadow-xl border border-gray-200 p-2 z-100"
+                        class="absolute right-0 top-full mt-2 w-48 bg-white text-gray-800 rounded-xl shadow-xl border border-gray-200 p-2 z-[100]"
                     >
                         <a
                             href="{{ route('profile.show') }}"
@@ -494,12 +495,12 @@
             @endauth
 
             @guest
-              <div class="flex items-center gap-3">
-                <a href="{{ route('register') }}" class="nav-link transition-colors" data-audio-desc="Crie uma conta.">Crie a sua conta</a>
-                <span class="text-slate-300">|</span>
-                <a href="{{ route('login') }}" class="nav-link transition-colors font-semibold" data-audio-desc="Entrar em uma conta existente.">Entre</a>
-              </div>
-            @endguest
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('register') }}" class="nav-link transition-colors" data-audio-desc="Crie uma conta.">Crie a sua conta</a>
+                    <span class="text-slate-300">|</span>
+                    <a href="{{ route('login') }}" class="nav-link transition-colors font-semibold" data-audio-desc="Entrar em uma conta existente.">Entre</a>
+                </div>
+                @endguest
           </div>
 
         </div>
@@ -600,10 +601,14 @@
             @endauth
 
             @guest
-              <div class="flex flex-col gap-2 p-2">
-                <a href="{{ route('login') }}" class="btn bg-[#236350] hover:bg-[#123228] text-white btn-sm border-none w-full">Entre</a>
-                <a href="{{ route('register') }}" class="btn bg-[#236350] hover:bg-[#123228] text-white btn-sm border-none w-full">Crie a sua conta</a>
-              </div>
+            <div class="flex flex-col gap-1">
+                <a href="{{ route('login') }}" data-audio-desc="Entrar em uma conta existente." class="hover:bg-[#236350] p-2 rounded-md font-semibold">
+                Entre
+                </a>
+                <a href="{{ route('register') }}" data-audio-desc="Crie uma conta." class="hover:bg-[#236350] p-2 rounded-md">
+                Crie a sua conta
+                </a>
+            </div>
             @endguest
           </div>
         </div>

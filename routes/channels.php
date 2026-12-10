@@ -72,3 +72,7 @@ Broadcast::channel('chat.{chatId}', function (User $user, int $chatId) {
     return $user->fornecedor
         && (int) $chat->fornecedor_id === (int) $user->fornecedor->id;
 });
+
+Broadcast::channel('App.Models.User.{id}', function (User $user, $id) {
+    return (int) $user->id === (int) $id;
+});
