@@ -5,8 +5,15 @@
 @section('conteudo')
 @php
     $usuario = auth()->user();
-    $prefs = $usuario->preferencias_notificacoes ?? [];
-    $agruparPropostas = request()->boolean('agrupar', true);
+    $rawPrefs = $prefs ?? ($usuario->preferencias_notificacoes ?? []);
+    $prefsArray = is_string($rawPrefs)
+        ? (json_decode($rawPrefs, true) ?: [])
+        : (is_array($rawPrefs) ? $rawPrefs : (array) $rawPrefs);
+
+    $agruparPropostas = request()->has('agrupar')
+        ? request()->boolean('agrupar')
+        : (bool) ($prefsArray['agrupar_propostas'] ?? true);
+
     $tipoAtual = $tipoFiltro ?? 'todas';
 
     $abasTipo = [
@@ -15,13 +22,6 @@
         'pagamento' => ['label' => 'Pagamentos', 'icone' => 'payments'],
         'chat'      => ['label' => 'Chats', 'icone' => 'chat'],
         'geral'     => ['label' => 'Geral', 'icone' => 'info'],
-    ];
-
-    $tiposConfiguraveis = [
-        'proposta'  => 'Propostas / Ofertas',
-        'pagamento' => 'Pagamentos',
-        'chat'      => 'Chats',
-        'geral'     => 'Geral',
     ];
 
     // Monta os itens da página atual (agrupando propostas do mesmo produto quando ativo)
@@ -79,6 +79,7 @@
                 'url' => $entrada['url'],
                 'icone' => $entrada['icone'],
                 'tipo' => $entrada['tipo'],
+                'grupo_chave' => $grupoChave,
                 'naoLida' => $entrada['naoLida'],
                 'criadaEm' => $entrada['criadaEm'],
                 'dataCompleta' => $entrada['dataCompleta'],
@@ -112,10 +113,10 @@
         <div
             x-data="{
                 menuOpcoesAberto: false,
-                agruparLocal: @js($agruparPropostas),
+                agruparLocal: @js((bool) $agruparPropostas),
                 tiposPausados: @js(
                     collect(['proposta', 'pagamento', 'chat', 'geral'])
-                        ->filter(fn($t) => array_key_exists($t, $prefs) && ! (bool) $prefs[$t])
+                        ->filter(fn($t) => array_key_exists($t, $prefsArray) && ! (bool) $prefsArray[$t])
                         ->values()
                 ),
                 csrfToken: '{{ csrf_token() }}',
@@ -183,7 +184,7 @@
                     x-cloak
                     @click.outside="menuOpcoesAberto = false"
                     x-transition.opacity.duration.150ms
-                    class="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] shadow-xl z-40 overflow-hidden text-left"
+                    class="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-auto sm:top-full mt-2 w-auto sm:w-72 max-h-[70vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] border border-gray-200 dark:border-[#273449] shadow-xl z-40 text-left"
                 >
                     <div class="p-2 border-b border-gray-100 dark:border-[#1f2937]">
                         <button
@@ -268,16 +269,105 @@
         @endforeach
     </div>
 
+    {{-- Lista Reativa + Modal de Detalhes --}}
     <div
         x-data="{
+            itensLista: @js($itensExibicao->values()),
+            idsConhecidos: @js($notificacoes->pluck('id')->values()),
+            tipoAtual: @js($tipoAtual),
+            agruparAtivo: @js((bool) $agruparPropostas),
             modalAberto: false,
             notifSelecionada: null,
             csrfToken: '{{ csrf_token() }}',
+            lerBaseUrl: '{{ url('/notificacoes') }}',
+
+            get itensVisiveis() {
+                return this.itensLista.filter((item) => !this.tiposPausados.includes(item.tipo));
+            },
+
             tiposPausados: @js(
                 collect(['proposta', 'pagamento', 'chat', 'geral'])
-                    ->filter(fn($t) => array_key_exists($t, $prefs) && ! (bool) $prefs[$t])
+                    ->filter(fn($t) => array_key_exists($t, $prefsArray) && ! (bool) $prefsArray[$t])
                     ->values()
             ),
+
+            inserirOuAtualizarItem(payload) {
+                if (!payload) return;
+
+                const id = payload.id ?? null;
+                if (id && this.idsConhecidos.includes(id)) {
+                    return;
+                }
+                if (id) {
+                    this.idsConhecidos.push(id);
+                }
+
+                const tipoItem = payload.tipo ?? 'geral';
+                if (this.tipoAtual !== 'todas' && this.tipoAtual !== tipoItem) {
+                    return;
+                }
+
+                const grupoChave = payload.grupo_chave ?? null;
+                const lerUrl = payload.lerUrl ?? (id ? `${this.lerBaseUrl}/${id}/ler` : null);
+
+                const entrada = {
+                    id: id ?? Date.now(),
+                    titulo: payload.titulo ?? 'Notificação',
+                    mensagem: (payload.mensagem && payload.mensagem !== '')
+                        ? payload.mensagem
+                        : 'Sem detalhes adicionais para esta notificação.',
+                    url: payload.url ?? null,
+                    icone: payload.icone ?? 'notifications',
+                    tipo: tipoItem,
+                    grupo_chave: grupoChave,
+                    naoLida: true,
+                    criadaEm: payload.tempo ?? 'Agora',
+                    dataCompleta: 'Agora',
+                    statusTexto: 'Não lida',
+                    lerUrl,
+                };
+
+                if (this.agruparAtivo && tipoItem === 'proposta' && grupoChave) {
+                    const idx = this.itensLista.findIndex(
+                        (item) => item.tipo === 'proposta' && item.grupo_chave === grupoChave
+                    );
+                    if (idx !== -1) {
+                        const atual = this.itensLista[idx];
+                        const historico = Array.isArray(atual.historico)
+                            ? [entrada, ...atual.historico]
+                            : [entrada, atual];
+
+                        this.itensLista.splice(idx, 1);
+                        this.itensLista.unshift({
+                            ...atual,
+                            titulo: entrada.titulo,
+                            mensagem: entrada.mensagem,
+                            criadaEm: entrada.criadaEm,
+                            naoLida: true,
+                            statusTexto: 'Contém não lidas',
+                            quantidade: historico.length,
+                            historico,
+                        });
+                        return;
+                    }
+                }
+
+                this.itensLista.unshift({
+                    chave: (this.agruparAtivo && tipoItem === 'proposta' && grupoChave)
+                        ? `proposta:${grupoChave}`
+                        : `single:${entrada.id}`,
+                    ...entrada,
+                    quantidade: 1,
+                    historico: [entrada],
+                });
+            },
+
+            sincronizarDoResumo(itensResumo) {
+                if (!Array.isArray(itensResumo) || itensResumo.length === 0) return;
+                // Percorre do mais antigo para o mais novo para manter o mais recente no topo
+                [...itensResumo].reverse().forEach((item) => this.inserirOuAtualizarItem(item));
+            },
+
             abrirDetalhes(item) {
                 this.notifSelecionada = item;
                 this.modalAberto = true;
@@ -307,87 +397,101 @@
                     item.naoLida = false;
                     item.statusTexto = 'Lida agora';
                 }
+            },
+
+            marcarDireto(item) {
+                if (item.naoLida && item.lerUrl && navigator.sendBeacon) {
+                    navigator.sendBeacon(item.lerUrl, new URLSearchParams({ _token: this.csrfToken }));
+                    item.naoLida = false;
+                    item.statusTexto = 'Lida agora';
+                }
             }
         }"
-        @notif-preferencias-alteradas.window="tiposPausados = $event.detail?.tiposPausados ?? []"
-        @notificacao-recebida.window="window.location.reload()"
+        @notif-preferencias-alteradas.window="
+            tiposPausados = $event.detail?.tiposPausados ?? [];
+            if (typeof $event.detail?.agrupar === 'boolean') {
+                agruparAtivo = $event.detail.agrupar;
+            }
+        "
+        @notificacao-recebida.window="inserirOuAtualizarItem($event.detail)"
+        @notificacao-sincronizada.window="sincronizarDoResumo($event.detail?.itens)"
         @keydown.escape.window="modalAberto = false"
     >
         {{-- Lista do histórico --}}
         <div class="bg-white dark:bg-[#111827] rounded-2xl border border-gray-200 dark:border-[#273449] shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-[#1f2937]">
-            @forelse($itensExibicao as $item)
+            <template x-for="item in itensVisiveis" :key="item.chave">
                 <div
-                    x-show="!tiposPausados.includes('{{ $item['tipo'] }}')"
-                    @click='abrirDetalhes(@json($item))'
+                    @click="abrirDetalhes(item)"
                     role="button"
                     tabindex="0"
-                    @keydown.enter.prevent='abrirDetalhes(@json($item))'
-                    class="flex items-start justify-between gap-3 p-4 transition-colors cursor-pointer {{ $item['naoLida'] ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-gray-50 dark:hover:bg-gray-800/50' }}"
+                    @keydown.enter.prevent="abrirDetalhes(item)"
+                    :class="item.naoLida ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'"
+                    class="flex items-start justify-between gap-3 p-4 transition-colors cursor-pointer"
                 >
                     <div class="w-full text-left flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ $item['naoLida'] ? 'bg-emerald-100 text-[#1B4D3E] dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' }}">
-                            <span class="material-symbols-outlined text-xl leading-none">{{ $item['icone'] }}</span>
+                        <div
+                            :class="item.naoLida ? 'bg-emerald-100 text-[#1B4D3E] dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                        >
+                            <span class="material-symbols-outlined text-xl leading-none" x-text="item.icone"></span>
                         </div>
 
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">
-                                    {{ $item['titulo'] }}
-                                </span>
+                                <span class="text-sm font-bold text-gray-900 dark:text-gray-100" x-text="item.titulo"></span>
 
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide whitespace-nowrap {{ $item['naoLida'] ? 'bg-[#236350] text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300' }}">
-                                    {{ $item['tipo'] }}
-                                </span>
+                                <span
+                                    :class="item.naoLida ? 'bg-[#236350] text-white' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'"
+                                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide whitespace-nowrap"
+                                    x-text="item.tipo"
+                                ></span>
 
-                                @if($item['quantidade'] > 1)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 whitespace-nowrap">
-                                        {{ $item['quantidade'] }} propostas
-                                    </span>
-                                @endif
+                                <template x-if="item.quantidade > 1">
+                                    <span
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 whitespace-nowrap"
+                                        x-text="`${item.quantidade} propostas`"
+                                    ></span>
+                                </template>
 
-                                @if($item['naoLida'])
+                                <template x-if="item.naoLida">
                                     <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Não lida"></span>
-                                @endif
+                                </template>
                             </div>
 
-                            @if($item['mensagem'] !== '')
-                                <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
-                                    {{ $item['mensagem'] }}
-                                </p>
-                            @endif
+                            <p
+                                x-show="item.mensagem !== ''"
+                                x-text="item.mensagem"
+                                class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2"
+                            ></p>
 
                             <div class="flex items-center gap-3 mt-1.5 text-[11px] text-gray-400">
-                                <span>{{ $item['criadaEm'] }}</span>
+                                <span x-text="item.criadaEm"></span>
                                 <span>•</span>
-                                <span>{{ $item['statusTexto'] }}</span>
+                                <span x-text="item.statusTexto"></span>
                             </div>
                         </div>
 
-                        @if(filled($url))
+                        <template x-if="item.url">
                             <a
-                                href="{{ $url }}"
-                                @click.stop="
-                                    if ({{ $naoLida ? 'true' : 'false' }}) {
-                                        navigator.sendBeacon ? navigator.sendBeacon('{{ route('notificacoes.ler', $notif->id) }}', new URLSearchParams({ _token: '{{ csrf_token() }}' })) : null;
-                                    }
-                                "
+                                :href="item.url"
+                                @click.stop="marcarDireto(item)"
                                 title="Abrir página diretamente"
                                 aria-label="Abrir página diretamente"
                                 class="w-9 h-9 inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-[#236350] dark:text-gray-400 dark:hover:text-emerald-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0 self-center"
                             >
                                 <span class="material-symbols-outlined text-lg leading-none">open_in_new</span>
                             </a>
-                        @endif
+                        </template>
                     </div>
                 </div>
-            @empty
-                <div class="p-10 text-center">
-                    <span class="material-symbols-outlined text-4xl text-gray-400 block mb-2">notifications_off</span>
-                    <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
-                        Você ainda não tem notificações no histórico.
-                    </p>
-                </div>
-            @endforelse
+            </template>
+
+            <div x-show="itensVisiveis.length === 0" class="p-10 text-center">
+                <span class="material-symbols-outlined text-4xl text-gray-400 block mb-2">notifications_off</span>
+                <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
+                    Você ainda não tem notificações no histórico.
+                </p>
+            </div>
         </div>
 
         {{-- Pop-up / Modal de Detalhes --}}

@@ -1,3 +1,33 @@
+@php
+    $formatarQtdPainel = $formatarQuantidadeComUnidade
+        ?? $formatarQtd
+        ?? function ($quantidade, $unidade) {
+            $qtd = (float) ($quantidade ?? 0);
+            $qtdTexto = fmod($qtd, 1) == 0
+                ? number_format($qtd, 0, ',', '.')
+                : number_format($qtd, 2, ',', '.');
+
+            $chave = strtolower(trim((string) $unidade));
+            if ($chave === '') {
+                return $qtdTexto;
+            }
+
+            $singular = abs($qtd - 1.0) < 0.00001;
+            $mapa = [
+                'kg' => 'Kg',
+                'saca' => $singular ? 'Saca' : 'Sacas',
+                'sacas' => $singular ? 'Saca' : 'Sacas',
+                'unidade' => $singular ? 'Unidade' : 'Unidades',
+                'unidades' => $singular ? 'Unidade' : 'Unidades',
+                'peca' => $singular ? 'Peça' : 'Peças',
+                'peça' => $singular ? 'Peça' : 'Peças',
+                'conjunto' => $singular ? 'Conjunto' : 'Conjuntos',
+                'conjuntos' => $singular ? 'Conjunto' : 'Conjuntos',
+            ];
+
+            return trim("{$qtdTexto} " . ($mapa[$chave] ?? ucfirst((string) $unidade)));
+        };
+@endphp
 <section
     x-data="{
         compactado: false,
@@ -15,15 +45,14 @@
     }"
     class="hidden md:block bg-[#123228] dark:bg-[#0f172a] border border-transparent dark:border-[#1e293b] text-white p-4 sm:p-6 rounded-2xl shadow-md transition-all duration-200"
 >
-    {{-- Cabeçalho do painel --}}
     <div
-        class="flex flex-col md:flex-row md:items-center justify-between gap-4"
+        class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
         :class="compactado ? '' : 'mb-4 pb-4 border-b border-emerald-800 dark:border-[#1e293b]'"
     >
-        <div>
+        <div class="min-w-0">
             @if($ehFornecedor)
                 <h1 class="text-lg sm:text-2xl font-bold mt-1">
-                    Gestão de Ofertas
+                    Gestão Comercial
                 </h1>
 
                 <p x-show="!compactado" class="text-sm text-emerald-50 dark:text-slate-300 mt-1">
@@ -44,12 +73,12 @@
             @endif
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap md:flex-nowrap items-center gap-2 md:shrink-0">
             @if($ehFornecedor)
                 <template x-if="abaAtiva === 'demandas'">
                     <a
                         href="{{ route('demandas.create') }}"
-                        class="btn-copav inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all"
+                        class="btn-copav inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-white shadow-sm hover:opacity-95 transition-all whitespace-nowrap shrink-0"
                     >
                         <span class="material-symbols-outlined text-lg leading-none">add_circle</span>
                         <span>Criar demanda</span>
@@ -59,18 +88,20 @@
                 <template x-if="abaAtiva !== 'demandas'">
                     <a
                         href="{{ route('ofertas.create') }}"
-                        class="btn-copav inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white shadow-sm hover:opacity-95 transition-all"
+                        class="btn-copav inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-white shadow-sm hover:opacity-95 transition-all whitespace-nowrap shrink-0"
                     >
                         <span class="material-symbols-outlined text-lg leading-none">add_circle</span>
                         <span>Criar oferta</span>
                     </a>
                 </template>
 
-                <a href="{{ route('produtos.index') }}"
-                   class="btn-copav text-white text-sm px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-1.5 transition-colors"
-                   data-audio-desc="Mostra seus produtos, necessários para cadastrar uma oferta.">
-                    <span class="material-symbols-outlined text-lg">inventory_2</span>
-                    Meus Produtos
+                <a
+                    href="{{ route('produtos.index') }}"
+                    class="btn-copav inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold text-white transition-colors whitespace-nowrap shrink-0"
+                    data-audio-desc="Mostra seus produtos, necessários para cadastrar uma oferta."
+                >
+                    <span class="material-symbols-outlined text-lg leading-none">inventory_2</span>
+                    <span>Meus Produtos</span>
                 </a>
             @endif
 
@@ -79,15 +110,17 @@
                 @click="alternarCompactar()"
                 :aria-expanded="!compactado"
                 data-audio-desc="Compacta ou expande o painel de gestão."
-                class="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm px-3 py-2.5 rounded-lg font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="bg-white/10 hover:bg-white/20 text-white text-sm px-3.5 py-2.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-                <span class="material-symbols-outlined text-lg" x-text="compactado ? 'expand_more' : 'expand_less'">expand_less</span>
+                <span class="material-symbols-outlined text-lg leading-none" x-text="compactado ? 'expand_more' : 'expand_less'">expand_less</span>
                 <span x-text="compactado ? 'Expandir painel' : 'Compactar'">Compactar</span>
 
                 @if($totalNovasPropostas > 0)
-                    <span x-show="compactado"
-                          x-cloak
-                          class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-extrabold text-white">
+                    <span
+                        x-show="compactado"
+                        x-cloak
+                        class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-extrabold text-white"
+                    >
                         {{ $totalNovasPropostas }}
                     </span>
                 @endif
@@ -170,7 +203,7 @@
                         : 0;
 
                     $imagemProduto = $oferta->produto->imagem ?? null;
-                    $qtdUnidadeOferta = $formatarQuantidadeComUnidade($oferta->quantidade ?? 0, $oferta->unidade ?? '');
+                    $qtdUnidadeOferta = $formatarQtdPainel($oferta->quantidade ?? 0, $oferta->unidade ?? '');
                 @endphp
 
                 <article
@@ -283,8 +316,8 @@
                     </div>
 
                     <div class="flex justify-end sm:ml-auto">
-                        <a href="{{ route('ofertas.index') }}"
-                           class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-lg transition-colors">
+                        <a href="{{ route('ofertas.index', ['visao' => 'ofertas']) }}"
+                        class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-lg transition-colors">
                             Ver todas as ofertas
                             <span class="material-symbols-outlined text-sm">arrow_forward</span>
                         </a>
@@ -315,7 +348,7 @@
             @forelse($minhasDemandas as $index => $demanda)
                 @php
                     $imagemDemanda = $demanda->imagem ?? null;
-                    $qtdUnidadeDemanda = $formatarQuantidadeComUnidade($demanda->quantidade ?? 0, $demanda->unidade ?? '');
+                    $qtdUnidadeDemanda = $formatarQtdPainel($demanda->quantidade ?? 0, $demanda->unidade ?? '');
                 @endphp
 
                 <article
@@ -441,9 +474,9 @@
                     </div>
 
                     <div class="flex justify-end sm:ml-auto">
-                        <a href="{{ route('demandas.index') }}"
-                           class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-[#236350] dark:text-emerald-400 rounded-lg transition-colors">
-                            Ver todas as minhas demandas
+                        <a href="{{ route('ofertas.index', ['visao' => 'demandas']) }}"
+                        class="inline-flex items-center justify-center gap-1 text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-[#236350] dark:text-emerald-400 rounded-lg transition-colors">
+                            Ver todas as demandas
                             <span class="material-symbols-outlined text-sm">arrow_forward</span>
                         </a>
                     </div>

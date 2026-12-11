@@ -6,10 +6,9 @@
 
 @if($usuario)
 <div
-    x-data="{
-        aberta: false,
-        total: {{ $totalNaoLidas }},
-        itens: @js($naoLidas->map(function ($n) {
+    x-data="notificacoesSino({
+        totalInicial: {{ $totalNaoLidas }},
+        itensIniciais: @js($naoLidas->map(function ($n) {
             $d = $n->data ?? [];
             return [
                 'id' => $n->id,
@@ -21,101 +20,14 @@
                 'lerUrl' => route('notificacoes.ler', $n->id),
             ];
         })->values()),
-        _echoLigado: false,
-        _pollingTimer: null,
-        init() {
-            const ligarEcho = () => {
-                if (this._echoLigado || !window.Echo || !{{ (int) $usuario->id }}) {
-                    return false;
-                }
-                this._echoLigado = true;
-
-                window.Echo.private('App.Models.User.{{ (int) $usuario->id }}')
-                    .notification((payload) => {
-                        this.total = (this.total || 0) + 1;
-                        this.itens.unshift({
-                            id: payload.id ?? Date.now(),
-                            titulo: payload.titulo ?? 'Notificação',
-                            mensagem: payload.mensagem ?? '',
-                            url: payload.url ?? '{{ route('home') }}',
-                            icone: payload.icone ?? 'notifications',
-                            tempo: 'Agora',
-                            lerUrl: payload.id ? '{{ url('/notificacoes') }}/' + payload.id + '/ler' : null,
-                        });
-                        if (this.itens.length > 15) {
-                            this.itens.pop();
-                        }
-                        window.dispatchEvent(new CustomEvent('notificacao-sincronizada', {
-                            detail: { total: this.total, itens: this.itens }
-                        }));
-                        window.dispatchEvent(new CustomEvent('notificacao-recebida', { detail: payload }));
-                    });
-
-                return true;
-            };
-
-            if (!ligarEcho()) {
-                let tentativas = 0;
-                const esperaEcho = setInterval(() => {
-                    tentativas++;
-                    if (ligarEcho() || tentativas >= 20) {
-                        clearInterval(esperaEcho);
-                    }
-                }, 250);
-            }
-
-            if (!window.__notifPollingAtivo) {
-                window.__notifPollingAtivo = true;
-                this._pollingTimer = setInterval(async () => {
-                    if (document.hidden) return;
-                    try {
-                        const res = await fetch('{{ route('notificacoes.resumo') }}', {
-                            headers: {
-                                'Accept': 'application/json',
-                                'X-Requested-With': 'XMLHttpRequest'
-                            }
-                        });
-                        if (!res.ok) return;
-                        const data = await res.json();
-                        const houveNova = (data.total ?? 0) > (this.total ?? 0);
-
-                        this.total = data.total ?? 0;
-                        this.itens = Array.isArray(data.itens) ? data.itens : [];
-
-                        window.dispatchEvent(new CustomEvent('notificacao-sincronizada', {
-                            detail: { total: this.total, itens: this.itens }
-                        }));
-
-                        if (houveNova) {
-                            window.dispatchEvent(new CustomEvent('notificacao-recebida'));
-                        }
-                    } catch (_) {}
-                }, 12000);
-            }
-        },
-        async marcarTodas() {
-            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-            const resp = await fetch('{{ route('notificacoes.lerTodas') }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrf,
-                    'Accept': 'application/json',
-                },
-            });
-            if (resp.ok) {
-                this.total = 0;
-                this.itens = [];
-                window.dispatchEvent(new CustomEvent('notificacao-sincronizada', {
-                    detail: { total: 0, itens: [] }
-                }));
-                window.location.reload();
-            }
-        }
-    }"
-    @notificacao-sincronizada.window="
-        total = $event.detail.total;
-        itens = $event.detail.itens;
-    "
+        userId: {{ (int) $usuario->id }},
+        homeUrl: '{{ route('home') }}',
+        lerBaseUrl: '{{ url('/notificacoes') }}',
+        resumoUrl: '{{ route('notificacoes.resumo') }}',
+        lerTodasUrl: '{{ route('notificacoes.lerTodas') }}',
+        csrfToken: '{{ csrf_token() }}'
+    })"
+    @notificacao-sincronizada.window="total = $event.detail.total; itens = $event.detail.itens;"
     @keydown.escape.window="aberta = false"
     class="relative"
 >
@@ -204,3 +116,103 @@
     </div>
 </div>
 @endif
+<script>
+function registrarNotificacoesSino() {
+    if (!window.Alpine || window.__notificacoesSinoRegistrado) return;
+    window.__notificacoesSinoRegistrado = true;
+
+    window.Alpine.data('notificacoesSino', (config) => ({
+        aberta: false,
+        total: config.totalInicial,
+        itens: config.itensIniciais,
+        _echoLigado: false,
+        _pollingTimer: null,
+        init() {
+            const ligarEcho = () => {
+                if (this._echoLigado || !window.Echo || !config.userId) return false;
+                this._echoLigado = true;
+
+                window.Echo.private(`App.Models.User.${config.userId}`)
+                    .notification((payload) => {
+                        this.total = (this.total || 0) + 1;
+                        this.itens.unshift({
+                            id: payload.id ?? Date.now(),
+                            titulo: payload.titulo ?? 'Notificação',
+                            mensagem: payload.mensagem ?? '',
+                            url: payload.url ?? config.homeUrl,
+                            icone: payload.icone ?? 'notifications',
+                            tempo: 'Agora',
+                            lerUrl: payload.id ? `${config.lerBaseUrl}/${payload.id}/ler` : null,
+                        });
+                        if (this.itens.length > 15) this.itens.pop();
+                        window.dispatchEvent(new CustomEvent('notificacao-sincronizada', {
+                            detail: { total: this.total, itens: this.itens }
+                        }));
+                        window.dispatchEvent(new CustomEvent('notificacao-recebida', { detail: payload }));
+                    });
+
+                return true;
+            };
+
+            if (!ligarEcho()) {
+                let tentativas = 0;
+                const esperaEcho = setInterval(() => {
+                    tentativas++;
+                    if (ligarEcho() || tentativas >= 20) clearInterval(esperaEcho);
+                }, 250);
+            }
+
+            if (!window.__notifPollingAtivo) {
+                window.__notifPollingAtivo = true;
+                this._pollingTimer = setInterval(async () => {
+                    if (document.hidden) return;
+                    try {
+                        const res = await fetch(config.resumoUrl, {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const houveNova = (data.total ?? 0) > (this.total ?? 0);
+
+                        this.total = data.total ?? 0;
+                        this.itens = Array.isArray(data.itens) ? data.itens : [];
+
+                        window.dispatchEvent(new CustomEvent('notificacao-sincronizada', {
+                            detail: { total: this.total, itens: this.itens }
+                        }));
+
+                        if (houveNova) {
+                            window.dispatchEvent(new CustomEvent('notificacao-recebida'));
+                        }
+                    } catch (_) {}
+                }, 12000);
+            }
+        },
+        async marcarTodas() {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || config.csrfToken;
+            const resp = await fetch(config.lerTodasUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf,
+                    'Accept': 'application/json',
+                },
+            });
+            if (resp.ok) {
+                this.total = 0;
+                this.itens = [];
+                window.dispatchEvent(new CustomEvent('notificacao-sincronizada', {
+                    detail: { total: 0, itens: [] }
+                }));
+                window.location.reload();
+            }
+        },
+    }));
+}
+
+document.addEventListener('alpine:init', registrarNotificacoesSino);
+document.addEventListener('DOMContentLoaded', registrarNotificacoesSino);
+registrarNotificacoesSino();
+</script>

@@ -44,7 +44,6 @@
         $podeGerenciarDemandasLayout = auth()->check() && $usuarioLayout->podeGerenciarDemandas();
     @endphp
 
-@unless(View::hasSection('chat_layout'))
 
     {{-- Cabeçalho --}}
     <header
@@ -339,23 +338,17 @@
             <a href="{{ route('home') }}" data-audio-desc="Voltar para a tela inicial." class="nav-link transition-colors">Início</a>
 
             @auth
-              @if($isFornecedorLayout || $isAdminLayout)
-                <a href="{{ route('ofertas.index') }}"
-                data-audio-desc="Visualize as suas ofertas à venda."
-                class="nav-link transition-colors">Ofertas</a>
-              @endif
-
-              @if($podeGerenciarDemandasLayout)
-                <a href="{{ route('demandas.index') }}"
-                data-audio-desc="Acesse o menu de demandas."
-                class="nav-link transition-colors">Demandas</a>
-              @endif
+                @if($isFornecedorLayout || $isAdminLayout || $podeGerenciarDemandasLayout)
+                    <a href="{{ route('ofertas.index') }}"
+                    data-audio-desc="Acesse o painel de Gestão Comercial."
+                    class="nav-link transition-colors">Gestão Comercial</a>
+                @endif
             @endauth
 
             <a href="{{ route('categorias.index') }}"
             data-audio-desc="Acesse as categorias do site."
             class="nav-link transition-colors">Categorias</a>
-          </nav>
+        </nav>
 
           {{-- Ações do Usuário / Autenticação --}}
           <div class="flex items-center gap-6">
@@ -507,115 +500,64 @@
 
         {{-- Menu Desplegável Mobile --}}
         <div x-show="menuMobileAberto" x-cloak x-transition class="lg:hidden flex flex-col gap-3 border-t border-[#236350] pt-3 text-sm">
-          <nav class="flex flex-col gap-1 font-medium">
-            <a href="{{ route('home') }}" data-audio-desc="Voltar para a tela inicial." class="hover:bg-[#236350] p-2 rounded-md">Início</a>
+            <nav class="flex flex-col gap-1 font-medium">
+                <a href="{{ route('home') }}" data-audio-desc="Voltar para a tela inicial." class="hover:bg-[#236350] p-2 rounded-md">Início</a>
 
-            @auth
-              @if($isFornecedorLayout || $isAdminLayout)
-                <a href="{{ route('ofertas.index') }}"
-                data-audio-desc="Acesse as suas ofertas à venda."
-                class="hover:bg-[#236350] p-2 rounded-md">Ofertas</a>
-              @endif
+                @auth
+                    @if($isFornecedorLayout || $isAdminLayout || $podeGerenciarDemandasLayout)
+                        <a href="{{ route('ofertas.index') }}"
+                        data-audio-desc="Acesse a gestão de ofertas e demandas."
+                        class="hover:bg-[#236350] p-2 rounded-md">Gestão comercial</a>
+                    @endif
+                @endauth
 
-              @if($podeGerenciarDemandasLayout)
-                <a href="{{ route('demandas.index') }}"
-                data-audio-desc="Acesse o painel de demandas."
-                class="hover:bg-[#236350] p-2 rounded-md">Demandas</a>
-              @endif
-            @endauth
+                <a href="{{ route('categorias.index') }}"
+                data-audio-desc="Visualize as categorias do site."
+                class="hover:bg-[#236350] p-2 rounded-md">Categorias</a>
+            </nav>
 
-            <a href="{{ route('categorias.index') }}"
-            data-audio-desc="Visualize as categorias do site."
-            class="hover:bg-[#236350] p-2 rounded-md">Categorias</a>
-          </nav>
-
-          <div class="border-t border-[#236350] pt-2 flex flex-col gap-1">
-            @auth
-              <a href="{{ route('negociacoes.compras') }}"
-                data-audio-desc="Acesse suas compras realizadas."
-                class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                  <span class="material-symbols-outlined text-lg">shopping_bag</span>
-                  <span>Minhas Compras</span>
-              </a>
-
-                @if($isFornecedorLayout || $isAdminLayout)
-                    <a href="{{ route('negociacoes.vendas') }}"
-                        data-audio-desc="Acesse suas vendas."
-                        class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md">
-                        <span class="material-symbols-outlined text-lg">storefront</span>
-                        <span>Minhas Vendas</span>
-                    </a>
-                @endif
-
-                @if($isFornecedorLayout && $usuarioLayout->fornecedor)
-                    <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
-                        data-audio-desc="Edite suas informações como um fornecedor.">
-                        <span class="material-symbols-outlined text-lg">patient_list</span>
-                        <span>Menu Fornecedor</span>
-                    </a>
-                @elseif($solicitacaoFornecedorPendenteLayout && $usuarioLayout->fornecedor)
-                    <a href="{{ route('fornecedores.show', $usuarioLayout->fornecedor) }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md text-amber-200"
-                        data-audio-desc="Sua solicitação para virar fornecedor está em análise.">
-                        <span class="material-symbols-outlined text-lg">hourglass_top</span>
-                        <span>Solicitação Pendente</span>
-                    </a>
-                @else
-                    <a href="{{ route('fornecedores.create') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
-                        data-audio-desc="Preencha o formulário para virar um fornecedor.">
-                        <span class="material-symbols-outlined text-lg">patient_list</span>
-                        <span>Virar Fornecedor</span>
-                    </a>
-                @endif
-                
-                @if($isAdminLayout)
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
+            <div class="border-t border-[#236350] pt-2 flex flex-col gap-1">
+                @auth
+                    @if($isAdminLayout)
+                        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 p-2 hover:bg-[#236350] rounded-md"
                         data-audio-desc="Menu de administrador.">
-                        <span class="material-symbols-outlined text-lg">dashboard</span>
-                        <span>Menu Admin</span>
+                            <span class="material-symbols-outlined text-lg">dashboard</span>
+                            <span>Menu Admin</span>
+                        </a>
+                    @endif
+
+                    <a href="{{ route('profile.edit') }}"
+                    data-audio-desc="Acesse as configurações gerais do site."
+                    class="flex w-full items-center gap-2 p-2 rounded-md text-white hover:bg-[#236350] transition-colors duration-200">
+                        <span class="material-symbols-outlined text-lg">settings</span>
+                        <span>Configurações</span>
                     </a>
-                @endif
 
-              <a href="{{ route('profile.show') }}"
-                data-audio-desc="Acesse seu perfil."
-                class="flex w-full items-center gap-2 p-2 rounded-md text-white hover:bg-[#236350] transition-colors duration-200">
-                  <span class="material-symbols-outlined text-lg">person</span>
-                  <span>Perfil</span>
-              </a>
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                        @csrf
+                        <button type="submit"
+                                data-audio-desc="Sair da sua conta."
+                                class="flex w-full items-center gap-2 p-2 rounded-md text-left text-white hover:bg-[#236350] transition-colors duration-200">
+                            <span class="material-symbols-outlined text-lg">logout</span>
+                            <span>Sair</span>
+                        </button>
+                    </form>
+                @endauth
 
-              <a href="{{ route('profile.edit') }}"
-                data-audio-desc="Acesse as configurações gerais do site."
-                class="flex w-full items-center gap-2 p-2 rounded-md text-white hover:bg-[#236350] transition-colors duration-200">
-                  <span class="material-symbols-outlined text-lg">settings</span>
-                  <span>Configurações</span>
-              </a>
-
-              <form method="POST" action="{{ route('logout') }}" class="w-full">
-                  @csrf
-                  <button type="submit"
-                    data-audio-desc="Sair da sua conta." 
-                    class="flex w-full items-center gap-2 p-2 rounded-md text-left text-white hover:bg-[#236350] transition-colors duration-200">
-                      <span class="material-symbols-outlined text-lg">logout</span>
-                      <span>Sair</span>
-                  </button>
-              </form>
-            @endauth
-
-            @guest
-            <div class="flex flex-col gap-1">
-                <a href="{{ route('login') }}" data-audio-desc="Entrar em uma conta existente." class="hover:bg-[#236350] p-2 rounded-md font-semibold">
-                Entre
-                </a>
-                <a href="{{ route('register') }}" data-audio-desc="Crie uma conta." class="hover:bg-[#236350] p-2 rounded-md">
-                Crie a sua conta
-                </a>
+                @guest
+                    <div class="flex flex-col gap-1">
+                        <a href="{{ route('login') }}" data-audio-desc="Entrar em uma conta existente." class="hover:bg-[#236350] p-2 rounded-md font-semibold">
+                            Entre
+                        </a>
+                        <a href="{{ route('register') }}" data-audio-desc="Crie uma conta." class="hover:bg-[#236350] p-2 rounded-md">
+                            Crie a sua conta
+                        </a>
+                    </div>
+                @endguest
             </div>
-            @endguest
-          </div>
         </div>
-
       </div>
     </header>
-@endunless
 
 <!-- Conteúdo Principal -->
 <main class="flex-1 min-h-0 w-full
@@ -633,9 +575,24 @@
         @auth
             @include('partials.chat-flutuante')
         @endauth
-
-        @include('partials.rodape-mobile')
     @endunless
+
+    @php
+        $exibirRodapeMobile = !View::hasSection('chat_layout') || request()->routeIs('chat');
+    @endphp
+
+    @if($exibirRodapeMobile)
+        <div
+            x-data="{ conversaAberta: false }"
+            @conversa-selecionada.window="conversaAberta = Boolean($event.detail?.aberta ?? true)"
+            @conversa-fechada.window="conversaAberta = false"
+            x-show="!conversaAberta"
+            x-cloak
+            class="relative z-50 md:hidden"
+        >
+            @include('partials.rodape-mobile')
+        </div>
+    @endif
 
     @stack('scripts')
 

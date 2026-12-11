@@ -34,6 +34,15 @@ class NotificacaoController extends Controller
         $usuario = $request->user();
         $tipoFiltro = $request->query('tipo', 'todas');
 
+        $rawPrefs = $usuario->preferencias_notificacoes ?? [];
+        $prefs = is_string($rawPrefs)
+            ? (json_decode($rawPrefs, true) ?: [])
+            : (is_array($rawPrefs) ? $rawPrefs : (array) $rawPrefs);
+
+        $agruparPropostas = $request->has('agrupar')
+            ? $request->boolean('agrupar')
+            : (bool) ($prefs['agrupar_propostas'] ?? false);
+
         $query = $usuario->notifications()->latest();
 
         if (in_array($tipoFiltro, ['proposta', 'pagamento', 'chat', 'geral'], true)) {
@@ -44,7 +53,7 @@ class NotificacaoController extends Controller
 
         $notificacoes = $query->paginate(20)->withQueryString();
 
-        return view('notificacoes.index', compact('notificacoes', 'tipoFiltro'));
+        return view('notificacoes.index', compact('notificacoes', 'tipoFiltro', 'prefs', 'agruparPropostas'));
     }
 
     public function resumo(Request $request)
@@ -62,6 +71,8 @@ class NotificacaoController extends Controller
                     'mensagem' => $d['mensagem'] ?? '',
                     'url' => $d['url'] ?? route('home'),
                     'icone' => $d['icone'] ?? 'notifications',
+                    'tipo' => $d['tipo'] ?? 'geral',
+                    'grupo_chave' => $d['grupo_chave'] ?? null,
                     'tempo' => $n->created_at?->diffForHumans() ?? 'Agora',
                     'lerUrl' => route('notificacoes.ler', $n->id),
                 ];

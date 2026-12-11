@@ -7,6 +7,13 @@
     <div
         x-data="chatIndex()"
         x-init="inicializar()"
+        x-effect="
+            if (conversaSelecionada) {
+                window.dispatchEvent(new CustomEvent('conversa-selecionada', { detail: { aberta: true } }));
+            } else {
+                window.dispatchEvent(new CustomEvent('conversa-fechada'));
+            }
+        "
         class="flex min-h-0 flex-1 overflow-hidden rounded-none border-y border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
         {{-- PAINEL ESQUERDO --}}
@@ -350,7 +357,7 @@
                 <header class="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
                     <button
                         type="button"
-                        @click="voltarLista()"
+                        @click="voltarLista(); window.dispatchEvent(new CustomEvent('conversa-fechada'))"
                         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#236350] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-400 md:hidden"
                         title="Voltar às conversas"
                         aria-label="Voltar às conversas"
@@ -2555,6 +2562,16 @@ window.chatIndex = function () {
                 await this.carregarContadores();
             }, 15000);
         }
+    }
+};
+
+window.notificarEstadoConversaMobile = function (aberta) {
+    if (aberta) {
+        window.dispatchEvent(new CustomEvent('conversa-selecionada', {
+            detail: { aberta: true }
+        }));
+    } else {
+        window.dispatchEvent(new CustomEvent('conversa-fechada'));
     }
 };
 </script>

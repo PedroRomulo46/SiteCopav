@@ -14,25 +14,66 @@ class OfertaController extends Controller
 {
    public function index()
     {
-    $usuario = auth()->user();
+        $usuario = auth()->user();
+        $ofertas = collect();
+        $demandas = collect();
+        $novasPropostas = 0;
+        $ofertasComNovasPropostas = collect();
 
-    if ($usuario?->isAdmin()) {
-        $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
-            ->latest()
-            ->get();
-    } elseif ($usuario?->isFornecedor() && $usuario->fornecedor) {
-        $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
-            ->where('fornecedor_id', $usuario->fornecedor->id)
-            ->latest()
-            ->get();
-    } else {
-        $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
-            ->where('status', 'publicada')
-            ->latest()
-            ->get();
-    }
+        if ($usuario?->isAdmin()) {
+            $ofertas = Oferta::with(['fornecedor', 'produto.categoria', 'negociacoes'])
+                ->latest()
+                ->get();
+            $demandas = \App\Models\Demanda::latest()->get();
+        } elseif ($usuario?->isFornecedor() && $usuario->fornecedor) {
+            $fornecedorId = $usuario->fornecedor->id;
 
-    return view('ofertas.index', compact('ofertas'));
+            $ofertas = Oferta::with(['fornecedor', 'produto.categoria', 'negociacoes'])
+                ->where('fornecedor_id', $fornecedorId)
+                ->latest()
+                ->get();
+
+            $propostasNaoVisualizadas = \App\Models\Proposta::whereNull('visualizada_em')
+                ->where('status', 'pendente')
+                ->whereHas('negociacao.oferta', function ($query) use ($fornecedorId) {
+                    $query->where('fornecedor_id', $fornecedorId);
+                })
+                ->with('negociacao')
+                ->get();
+
+            $novasPropostas = $propostasNaoVisualizadas->count();
+
+            $ofertasComNovasPropostas = $propostasNaoVisualizadas
+                ->groupBy(fn ($proposta) => $proposta->negociacao->oferta_id)
+                ->map(fn ($propostas) => $propostas->count());
+
+            $ofertas = $ofertas->sort(function ($a, $b) use ($ofertasComNovasPropostas) {
+                $novasA = $ofertasComNovasPropostas->get($a->id, 0);
+                $novasB = $ofertasComNovasPropostas->get($b->id, 0);
+
+                if ($novasA !== $novasB) {
+                    return $novasB <=> $novasA;
+                }
+
+                return $b->id <=> $a->id;
+            })->values();
+
+            $demandas = \App\Models\Demanda::where('status', 'aberta')
+                ->latest()
+                ->get();
+        } else {
+            $ofertas = Oferta::with(['fornecedor', 'produto.categoria'])
+                ->where('status', 'publicada')
+                ->latest()
+                ->get();
+        }
+
+        return view('ofertas.index', compact(
+            'ofertas',
+            'demandas',
+            'novasPropostas',
+            'ofertasComNovasPropostas'
+        ));
     }
 
     public function create()
