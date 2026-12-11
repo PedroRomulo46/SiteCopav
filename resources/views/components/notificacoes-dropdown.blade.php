@@ -94,7 +94,7 @@
             }
         },
         async marcarTodas() {
-            const csrf = document.querySelector('meta[name=\"csrf-token\"]')?.getAttribute('content') || '{{ csrf_token() }}';
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
             const resp = await fetch('{{ route('notificacoes.lerTodas') }}', {
                 method: 'POST',
                 headers: {

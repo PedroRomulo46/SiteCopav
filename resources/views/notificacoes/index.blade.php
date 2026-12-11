@@ -112,22 +112,52 @@
         <div
             x-data="{
                 menuOpcoesAberto: false,
-                agruparLocal: localStorage.getItem('notif_agrupar_propostas') !== '0',
-                tiposPausados: JSON.parse(localStorage.getItem('notif_tipos_pausados') || '[]'),
+                agruparLocal: @js($agruparPropostas),
+                tiposPausados: @js(
+                    collect(['proposta', 'pagamento', 'chat', 'geral'])
+                        ->filter(fn($t) => array_key_exists($t, $prefs) && ! (bool) $prefs[$t])
+                        ->values()
+                ),
+                csrfToken: '{{ csrf_token() }}',
+
+                async salvarPreferencia(payload) {
+                    try {
+                        await fetch('{{ route('notificacoes.preferencias') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': this.csrfToken,
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: JSON.stringify(payload),
+                        });
+                    } catch (_) {}
+                },
+
                 alternarAgrupar() {
                     this.agruparLocal = !this.agruparLocal;
                     localStorage.setItem('notif_agrupar_propostas', this.agruparLocal ? '1' : '0');
-                    window.dispatchEvent(new CustomEvent('notif-preferencias-alteradas'));
+                    this.salvarPreferencia({ agrupar_propostas: this.agruparLocal });
+                    window.dispatchEvent(new CustomEvent('notif-preferencias-alteradas', {
+                        detail: { agrupar: this.agruparLocal, tiposPausados: this.tiposPausados }
+                    }));
                 },
+
                 alternarTipo(tipo) {
-                    if (this.tiposPausados.includes(tipo)) {
+                    const vaiAtivar = this.tiposPausados.includes(tipo);
+                    if (vaiAtivar) {
                         this.tiposPausados = this.tiposPausados.filter((t) => t !== tipo);
                     } else {
                         this.tiposPausados.push(tipo);
                     }
                     localStorage.setItem('notif_tipos_pausados', JSON.stringify(this.tiposPausados));
-                    window.dispatchEvent(new CustomEvent('notif-preferencias-alteradas'));
+                    this.salvarPreferencia({ tipo, habilitado: vaiAtivar });
+                    window.dispatchEvent(new CustomEvent('notif-preferencias-alteradas', {
+                        detail: { agrupar: this.agruparLocal, tiposPausados: this.tiposPausados }
+                    }));
                 },
+
                 tipoAtivo(tipo) {
                     return !this.tiposPausados.includes(tipo);
                 }
@@ -243,6 +273,11 @@
             modalAberto: false,
             notifSelecionada: null,
             csrfToken: '{{ csrf_token() }}',
+            tiposPausados: @js(
+                collect(['proposta', 'pagamento', 'chat', 'geral'])
+                    ->filter(fn($t) => array_key_exists($t, $prefs) && ! (bool) $prefs[$t])
+                    ->values()
+            ),
             abrirDetalhes(item) {
                 this.notifSelecionada = item;
                 this.modalAberto = true;
@@ -274,6 +309,7 @@
                 }
             }
         }"
+        @notif-preferencias-alteradas.window="tiposPausados = $event.detail?.tiposPausados ?? []"
         @notificacao-recebida.window="window.location.reload()"
         @keydown.escape.window="modalAberto = false"
     >
@@ -281,6 +317,7 @@
         <div class="bg-white dark:bg-[#111827] rounded-2xl border border-gray-200 dark:border-[#273449] shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-[#1f2937]">
             @forelse($itensExibicao as $item)
                 <div
+                    x-show="!tiposPausados.includes('{{ $item['tipo'] }}')"
                     @click='abrirDetalhes(@json($item))'
                     role="button"
                     tabindex="0"
